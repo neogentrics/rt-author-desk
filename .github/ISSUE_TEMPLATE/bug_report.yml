@@ -1,33 +1,86 @@
-name: Bug report
-description: Something shows wrong or the app misbehaves
+name: "Bug report"
+description: "Something broke, doesn't work, or crashed"
+title: "[Bug] "
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Please don't paste real sales reports, account numbers, logins or anything private. Describe what you did, or use made-up numbers.
+        Please don't paste or show real sales reports, account numbers, logins or anything private. Describe what you did, or use made-up numbers. Hide anything private in a screenshot first.
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What did you expect to see, and what did you see instead? Screenshots help a lot.
+      label: "What happened?"
+      description: "What did you see? Tell it in your own words."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps that cause it
-      description: What you clicked or entered, in order.
+      label: "How can it be made to happen again?"
+      description: "The steps, one per line. If it only happens sometimes, say so."
+      placeholder: |
+        1. Open …
+        2. Choose …
+        3. Click …
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect to happen?"
+  - type: textarea
+    id: shots
+    attributes:
+      label: "Screenshots or a screen recording"
+      description: "Drag and drop images or a short video into this box, or click here and paste with Ctrl+V (Cmd+V on a Mac). PNG, JPG, GIF, MP4, MOV, and .log, .txt or .zip files work. Keep each file under 10 MB to be safe."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where in the app?"
+      options:
+        - "Importing reports"
+        - "Charts and totals"
+        - "Books and listings"
+        - "Linked apps"
+        - "Look, themes and settings"
+        - "Installing or updating"
+        - "Something else"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: "Which build are you using?"
+      options:
+        - "An installed release"
+        - "A pre-release (alpha or beta)"
+        - "Built from source"
+        - "I'm not sure"
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
-      label: App version
-      description: The version in the name of the file you installed, for example 1.0.0-alpha.1.
-      placeholder: "1.0.0-alpha.1"
+      label: "App version"
+      description: "Help → About, or the version in the name of the file you installed"
+      placeholder: "1.2.1"
+    validations:
+      required: true
   - type: dropdown
     id: os
     attributes:
-      label: Operating system
-      options: [Windows 11, Windows 10, macOS, Linux]
+      label: "Operating system"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS (Apple silicon)"
+        - "macOS (Intel)"
+        - "Linux (AppImage)"
+        - "Linux (.deb)"
+        - "Other"
     validations:
       required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: "Anything else?"
+      description: "Did it start after an update? Does it happen every time?"
