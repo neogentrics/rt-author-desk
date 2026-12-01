@@ -54,7 +54,7 @@
     const size = h('input', { id: 'pref-size', type: 'range', min: String(low), max: String(high), step: '1' });
     size.addEventListener('input', () => change({ textSize: Number(size.value) }));
     const sizeText = h('output', { for: 'pref-size' });
-    const lookHelp = h('p', { class: 'help', id: 'pref-surface-note', role: 'status' });
+    const lookHelp = h('p', { class: 'help', id: 'pref-surface-note' });
 
     // ---- Backups ----
     const folder = h('span', { class: 'backup-folder' });
