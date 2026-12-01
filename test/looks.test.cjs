@@ -1,0 +1,223 @@
+'use strict';
+// The words on the app's own screens, over every theme in the list and each of the three looks, measured as they are really painted. A checker
+// can't judge text over a gradient, so this does it the suite's way (recon-theme's test/looks/looks.e2e.cjs, copied and pointed at this app):
+// it hides the text, takes a picture of the window, and tests each part's real text colour against the worst pixel behind its words, 4.5 to 1
+// for text and 3 to 1 for icons and large text. The themes added since the suite's first release are held to 4.7 and 3.2, as the suite asks,
+// because fonts and layout move words onto different shading on another computer.
+// It needs a display and an installed Electron, so it runs when asked: npm run test:looks (on Linux without a screen, under xvfb-run -a).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { launch } = require('./e2e/driver.cjs');
+const { LIST } = require('./helpers/theme-css.cjs');
+
+const enabled = process.env.RTAD_LOOKS === '1' || process.env.npm_lifecycle_event === 'test:looks';
+const SURFACES = ['solid', 'metallic', 'glass'];
+// LOOKS_THEMES=cyber,slate measures just those.
+const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
+const marginFor = (theme) => (theme.since === '0.1.0' ? 0 : 0.2);
+
+// What is measured on each screen. A group that matches nothing fails the test: it would be looking at nothing.
+const SCREENS = {
+  desk: {
+    'toolbar buttons': '.toolbar .tb-btn', 'the app\'s name in the sidebar': '.side .brand', 'screens in the sidebar': '.side a', 'marks in the sidebar': '.side .tally, .side .count',
+    'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'quiet words': 'main .lead, main .action, main .note', 'chips': 'main .chip', 'links': 'main .card a', 'buttons': 'main button',
+  },
+  book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
+  popup: { 'pop-up labels': '.popover label, .popover .label', 'the theme box': '.popover select', 'the three looks': '.popover .seg button', 'pop-up links': '.popover button.link' },
+  preferences: { 'dialog headings': 'dialog h2, dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
+  goto: { 'the matches': '.palette .pi-label', 'where each one is': '.palette .pi-detail', 'the help line': '.palette .palette-hint' },
+};
+
+// Runs in the page. Marks every part to be measured that can be seen where the window is now, and says how many of each there are.
+const TAG = `(groups) => {
+  document.querySelectorAll('[data-m]').forEach((e) => e.removeAttribute('data-m'));
+  const counts = {};
+  let n = 0;
+  for (const [name, selector] of Object.entries(groups)) {
+    counts[name] = 0;
+    for (const el of document.querySelectorAll(selector)) {
+      const r = el.getBoundingClientRect();
+      if (el.disabled || r.width < 6 || r.height < 6 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      // Not scrolled out of sight inside a box that scrolls: that part isn't painted, and a measurement would land on what is behind.
+      let clipped = false;
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        if (getComputedStyle(a).overflowY === 'visible') continue;
+        const ar = a.getBoundingClientRect();
+        const top = ar.top + a.clientTop, left = ar.left + a.clientLeft;
+        if (r.top < top - 0.5 || r.bottom > top + a.clientHeight + 0.5 || r.left < left - 0.5 || r.right > left + a.clientWidth + 0.5) { clipped = true; break; }
+      }
+      if (clipped) continue;
+      // Not even partly under something else (the bar at the top, a pop-up): what would be measured there is the thing on top. So the middle
+      // of each edge is asked about as well as the middle.
+      const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+      const covered = [[cx, cy], [cx, r.top + 2], [cx, r.bottom - 2], [r.left + 3, cy], [r.right - 3, cy]].some(([x, y]) => {
+        const at = document.elementFromPoint(x, y);
+        return at && !el.contains(at) && !at.contains(el);
+      });
+      if (!el.closest('[inert]') && covered) continue;
+      el.setAttribute('data-m', name + '|' + (n += 1));
+      counts[name] += 1;
+    }
+  }
+  return counts;
+}`;
+// Hides the words and the icons, so what is left under them is the surface itself. The page's policy allows a stylesheet made by script.
+const HIDE = `() => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; } svg, svg * { stroke: transparent !important; fill: transparent !important; } ::placeholder { color: transparent !important; }');
+  window.hidingSheet = sheet;
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+}`;
+const JUDGE = `async (shot, margin) => {
+  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.hidingSheet);
+  const bytes = Uint8Array.from(atob(shot), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
+  g.drawImage(bitmap, 0, 0);
+  const scale = bitmap.width / innerWidth;
+  const probe = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  const rgba = (color) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = color; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const failures = [];
+  const judged = {};
+  for (const el of document.querySelectorAll('[data-m]')) {
+    const name = el.getAttribute('data-m').split('|')[0];
+    const cs = getComputedStyle(el);
+    const field = el.matches('select, input');
+    const icon = !field && !el.textContent.trim() && el.querySelector('svg');
+    const fg = rgba(icon ? getComputedStyle(icon).stroke : cs.color);
+    let alpha = fg[3];
+    for (let e = el; e; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity);
+    const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    const need = (icon || size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5) + margin;
+    // Where the words (or the icon) are: the boxes of their text, not the whole control, which can have a rim.
+    const boxes = [];
+    if (icon || field) boxes.push(el.getBoundingClientRect());
+    else {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        // Words inside a part with a colour of its own (a link or a chip in a sentence) are that part's, and are measured as it.
+        if (!node.textContent.trim() || node.parentElement.closest('select, option') || getComputedStyle(node.parentElement).color !== cs.color) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        boxes.push(...range.getClientRects());
+      }
+      if (!boxes.length) continue;
+    }
+    const r = el.getBoundingClientRect();
+    const radius = Math.max(...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map((c) => parseFloat(cs['border' + c + 'Radius']) || 0));
+    const inset = icon || field ? 3 + 0.3 * Math.min(radius, Math.min(r.width, r.height) / 2) : 0;
+    let worst = Infinity, behind = null;
+    for (const box of boxes) {
+      const x = Math.max(0, Math.round((box.left + inset) * scale)), y = Math.max(0, Math.round((box.top + inset) * scale));
+      const w = Math.max(1, Math.round((box.width - 2 * inset) * scale)), h = Math.max(1, Math.round((box.height - 2 * inset) * scale));
+      const px = g.getImageData(x, y, w, h).data;
+      for (let i = 0; i < px.length; i += 4 * Math.max(1, Math.floor(px.length / 4 / 600))) {
+        const ground = [px[i], px[i + 1], px[i + 2]];
+        const c = ratio([0, 1, 2].map((k) => alpha * fg[k] + (1 - alpha) * ground[k]), ground);
+        if (c < worst) { worst = c; behind = ground; }
+      }
+    }
+    judged[name] = (judged[name] || 0) + 1;
+    if (worst < need) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" ' + worst.toFixed(2) + ' to 1, needs ' + need.toFixed(1) + ' (text ' + cs.color + ' on rgb(' + behind + '))');
+  }
+  return { failures, judged };
+}`;
+
+async function measure(app, groups, margin) {
+  const counts = await app.run(`(${TAG})(${JSON.stringify(groups)})`);
+  await app.run(`(${HIDE})()`);
+  const shot = await app.capture();
+  const { failures, judged } = await app.run(`(${JUDGE})(${JSON.stringify(shot)}, ${margin})`);
+  return { counts, judged, failures };
+}
+
+const settle = (app) => app.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => done(true), 60))))');
+
+// How to bring each screen up, and how to put it away.
+const OPEN = {
+  desk: async (app) => { await app.goTo('#/'); await app.until("document.querySelector('main h1') && document.querySelector('main .card')", 'the Desk'); },
+  book: async (app, bookId) => {
+    await app.goTo(`#/book/${bookId}`);
+    await app.until("document.querySelector('main table')", 'the store grid');
+    await app.run("document.querySelector('main table').scrollIntoView({ block: 'center' })"); // the grid is below the window's first view
+  },
+  popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
+  preferences: async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); },
+  goto: async (app) => { await app.run("void AD.openPalette('>the')"); await app.until("document.querySelector('dialog#palette[open] .palette-item .pi-detail')", 'Go to with matches'); },
+};
+const CLOSE = {
+  popup: (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
+  preferences: (app) => app.run("document.querySelector('dialog#preferences').close()"),
+  goto: (app) => app.run("document.querySelector('dialog#palette').close()"),
+};
+
+// Puts the window in a theme and a look, checks that the finish really is on, and measures every screen. Gives back what falls short.
+async function everyScreen(app, bookId, theme, surface, brand = { accent: '', panel: '', background: '' }) {
+  await app.run(`AD.setLook(${JSON.stringify({ theme: theme.id, surface, brand })}).then(() => true)`);
+  await settle(app);
+  const shown = await app.run(`({ theme: document.documentElement.dataset.theme, surface: document.documentElement.dataset.surface,
+    metallic: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--m-sheen-bar').trim() !== '', glass: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--g-sheen').trim() !== '' })`);
+  const solid = theme.flat || (surface === 'glass' && Boolean(brand.panel || brand.background));
+  const expected = solid ? 'solid' : surface;
+  assert.deepEqual([shown.theme, shown.surface], [theme.id, expected]);
+  assert.equal(shown.metallic, expected === 'metallic', `${theme.id}: the Metallic finish is on only when it is the look`);
+  assert.equal(shown.glass, expected === 'glass', `${theme.id}: the Glass finish is on only when it is the look`);
+  const bad = [];
+  for (const [screen, groups] of Object.entries(SCREENS)) {
+    await OPEN[screen](app, bookId);
+    await settle(app);
+    const { counts, judged, failures } = await measure(app, groups, marginFor(theme));
+    // Found is not enough: each group has to have had words or an icon really measured, or the test is looking at nothing.
+    for (const name of Object.keys(counts)) assert.ok(judged[name] > 0, `${screen}: nothing was measured for "${name}" (${counts[name]} found)`);
+    bad.push(...failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
+    await CLOSE[screen]?.(app);
+  }
+  return bad;
+}
+
+test('the words on the app\'s screens can be read in every theme in the list, in Solid, Metallic and Glass, and with colours of your own',
+  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 15 * 60_000 }, async (t) => {
+    let bookId = null;
+    const app = await launch({
+      seed: async (userData) => {
+        const { Library } = require('../src/main/storage/library');
+        const library = new Library(path.join(userData, 'library')).open();
+        require('../src/main/sample').fillSample(library, '2027-01-10');
+        bookId = library.list('books')[0].id;
+        library.close();
+      },
+    });
+    try {
+      await app.viewport(1180, 860);
+      // The finishes are kept off for people who ask their computer for less transparency or more contrast. This computer asks for neither.
+      await app.media([{ name: 'prefers-reduced-transparency', value: 'no-preference' }, { name: 'prefers-contrast', value: 'no-preference' }, { name: 'forced-colors', value: 'none' }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
+      const themes = LIST.themes.filter((theme) => !ONLY || ONLY.includes(theme.id));
+      for (const theme of themes) {
+        await t.test(theme.id, async () => {
+          const bad = [];
+          for (const surface of theme.flat ? ['solid'] : SURFACES) bad.push(...await everyScreen(app, bookId, theme, surface));
+          assert.deepEqual(bad, [], `words that can't be read well:\n  ${bad.join('\n  ')}`);
+        });
+      }
+      if (!ONLY) {
+        // Customize Theme: a pale panel with a dark page behind, and a dark panel with a bright accent, on a light theme and a dark one.
+        const own = [{ accent: '#e8590c', panel: '#e6dcc8', background: '#14161c' }, { accent: '#ffd166', panel: '#12355b', background: '' }];
+        for (const theme of LIST.themes.filter((item) => ['0.1.0'].includes(item.since) && !item.flat).filter((item, at, all) => at === 0 || at === all.findIndex((x) => x.tone === 'dark'))) {
+          await t.test(`your own colours on ${theme.id}`, async () => {
+            const bad = [];
+            for (const brand of own) for (const surface of SURFACES) bad.push(...await everyScreen(app, bookId, { ...theme, since: '0.1.0' }, surface, brand));
+            assert.deepEqual(bad, [], `words that can't be read well:\n  ${bad.join('\n  ')}`);
+          });
+        }
+      }
+      assert.deepEqual(app.problems, [], 'the page reported no errors');
+    } finally {
+      await app.close();
+    }
+  });

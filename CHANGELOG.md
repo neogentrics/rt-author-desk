@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **The themes are now the Recon Towers suite's shared package** (recon-theme v0.4.0). There are 26 themes and **Auto** (what was Follow System), grouped in the theme button's pop-up, in Preferences and in the View menu. Light and Dark are now **Paper** and **Night**, and the first ten take the suite's colours, so they look a little different. New here: Cyber, Obsidian, Ocean, Azure, Evergreen, Crimson, Scarlet, Solar, Aero Sky and two colour-blind friendly themes.
+- **Metallic** joins Solid and Glass as a finish on top of any theme but High Contrast. View has a **Look** menu in place of the Glass tick.
+- **Your saved look is carried over, once.** This app's Evergreen is now **Evergreen Soft** (the new Evergreen is a different, deeper green). Blue/Orange is the same theme under the shared name. **Aero** used to be see-through by itself: if you used it, **Glass** is turned on so it still is, and you can turn it off.
+- **Customize Theme** works as before on every theme but High Contrast. A filled button now takes exactly the colour you pick, with black or white words on it. Your colour used as links and marks on the page is still changed only as much as it takes to be read.
+
 ## [1.2.1] - 2026-11-27
 
 Readers for two more stores' sales reports: Barnes & Noble Press and Lulu. **Neither has been checked on a real file yet.** Each was built from the store's own description of its report

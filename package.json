@@ -29,6 +29,7 @@
     "check:install": "node scripts/check-install.cjs",
     "icons": "electron scripts/make-icons.cjs",
     "test:e2e": "node --test test/e2e.test.cjs",
+    "test:looks": "node --test test/looks.test.cjs",
     "screenshots": "node scripts/screenshots.cjs",
     "test:packaged": "node --test test/packaged.test.cjs",
     "notices": "node scripts/make-notices.cjs"

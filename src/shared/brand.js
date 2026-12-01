@@ -1,8 +1,9 @@
 'use strict';
-// Customize Theme: your own accent, panel and background colours, laid over any theme but High Contrast. The colour maths is RT Markdown
-// Reader's (src/renderer/brand.js), copied: whatever colour is picked, the text on it is changed only as much as it takes to be read, so
-// no choice can leave something unreadable, and a test measures that over a great many colours. Kept apart from the window so it can be
-// tested on its own, and so the window can only ever set the few variables named here, each to a colour worked out from a checked hex.
+// Customize Theme: your own accent, panel and background colours, over any theme but High Contrast. The suite's shared brand.js
+// (src/renderer/shared/theme/brand.js) writes the CSS for your panels, your background and your filled buttons, and keeps the words on them
+// readable. What is kept here is this app's own part: which colours are saved, and your accent as links and marks on the page, changed only as
+// much as it takes to be read on the theme in use. So whatever colour is picked, nothing is left unreadable, and tests measure that over
+// every theme and a great many colours.
 (function defineBrand(root) {
   const HEX = /^#[0-9a-f]{6}$/i;
   const KEYS = ['accent', 'panel', 'background'];
@@ -45,12 +46,6 @@
     const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (high + 0.05) / (low + 0.05);
   };
-  /** A theme's colour with its transparency (#rrggbbaa) laid over what is behind it, as a plain #rrggbb. */
-  const opaque = (color, behind) => {
-    if (color.length < 9) return color;
-    const alpha = parseInt(color.slice(7, 9), 16) / 255;
-    return blend(behind, color.slice(0, 7), alpha);
-  };
   /** How well a colour reads on the worst of several. */
   const worst = (color, stops) => Math.min(...stops.map((stop) => contrast(color, stop)));
   /** Black or white, whichever reads better. One of them always reaches 4.5. */
@@ -63,67 +58,24 @@
     }
     return ink;
   };
-  /** The ink faded towards the panel, as far as it can go and still be read. */
-  const faded = (ink, stops, amount) => {
-    for (let share = amount; share > 0; share -= 0.05) {
-      const mixed = blend(ink, stops[0], share);
-      if (worst(mixed, stops) >= 4.5) return mixed;
-    }
-    return ink;
-  };
-  /**
-   * A wash over the panel for a hover or a count, as strong as `most` percent. It goes toward the ink, as far as `text` can still be read
-   * on it. A middle-grey panel has no room for that, so there it goes the other way, away from the ink, which only makes the text clearer.
-   */
-  const wash = (stops, ink, text, most) => {
-    for (let percent = most; percent > 0; percent -= 1) {
-      if (stops.every((stop) => contrast(text, blend(stop, ink, percent / 100)) >= 4.5)) return `color-mix(in srgb, ${ink} ${percent}%, transparent)`;
-    }
-    return `color-mix(in srgb, ${ink === WHITE ? BLACK : WHITE} ${most}%, transparent)`;
-  };
 
   /**
-   * The CSS variables that put the custom colours on a theme, as { '--t-accent': '#...' }. Nothing for High Contrast, which keeps its own
-   * colours because plain contrast is the point of it, and nothing when no colour is set.
+   * Everywhere your accent is read on the page: the page itself, the cards and fields that sit a little off it toward the text, and, under
+   * Glass, the page where one of `behind` (the colours frosted behind it, your accent among them) shows through.
    */
-  function brandTokens(theme, input) {
-    const brand = cleanBrand(input);
-    if (!theme || theme.flat || !hasBrand(brand)) return {};
-    const out = {};
-    const desk = opaque(theme.desk, WHITE);
-    const sheet = opaque(theme.sheet, desk);
-    const ink = opaque(theme.ink, desk);
+  const pageGrounds = ({ page, text, behind = [] }, accent) => [page, blend(page, text, 0.03), blend(page, text, 0.07),
+    ...[...behind, accent].filter((color) => HEX.test(color)).map((color) => blend(color, page, 0.86))];
 
-    if (brand.accent) {
-      // It has to be read as a link on the page and the cards, and as a ring around a focused button, so it is measured on those. Glass
-      // lets a little of the desk through the page, so the page over each of the desk's colours counts too.
-      const stops = [sheet, blend(sheet, ink, 0.03), blend(sheet, ink, 0.07), ...(theme.deskStops ?? []).map((stop) => blend(stop, sheet, 0.86))];
-      const color = readable(brand.accent, stops, ink);
-      out['--t-accent'] = color;
-      out['--t-on-accent'] = inkFor([color]);
-    }
-
-    if (brand.panel) {
-      const text = inkFor([brand.panel]);
-      const shade = blend(brand.panel, text === WHITE ? BLACK : WHITE, 0.14);
-      const stops = [brand.panel, shade];
-      const onPanel = faded(text, stops, 0.06);
-      out['--t-panel'] = brand.panel;
-      out['--t-panel-end'] = shade;
-      out['--t-panel-edge'] = blend(brand.panel, text, 0.24);
-      out['--t-on-panel'] = onPanel;
-      out['--t-on-panel-soft'] = faded(text, stops, 0.16);
-      out['--t-hover'] = wash(stops, text, onPanel, 14);
-      out['--t-chip'] = wash(stops, text, onPanel, 22);
-    }
-
-    if (brand.background) {
-      const c = brand.background;
-      out['--t-desk'] = c;
-      out['--t-desk-image'] = `linear-gradient(135deg, ${c}, ${blend(c, inkFor([c]) === WHITE ? BLACK : WHITE, 0.14)})`;
-    }
-    return out;
+  /** Your accent as links, marks and rings on the theme's page, with the words that go on it. `colors` are the theme's page and text. */
+  function pageAccent(input, colors) {
+    const { accent } = cleanBrand({ accent: input });
+    if (!accent || !HEX.test(colors?.page || '') || !HEX.test(colors?.text || '')) return null;
+    const color = readable(accent, pageGrounds(colors, accent), colors.text);
+    return { accent: color, link: color, onAccent: inkFor([color]) };
   }
+
+  /** The same as CSS for the page. The panels have accents of their own, from the suite's brand.js. */
+  const pageCss = (found) => (found ? `:root[data-theme][data-flat="false"] { --accent: ${found.accent}; --link: ${found.link}; --on-accent: ${found.onAccent}; }` : '');
 
   /** Frosted panels would take on whatever is behind them, which could leave their text unreadable over a colour that was chosen. */
   const solidSurface = (theme, input) => {
@@ -131,12 +83,7 @@
     return !theme?.flat && Boolean(brand.panel || brand.background);
   };
 
-  /** The colours people often pick, shown as swatches. They are Reader's. */
-  const ACCENTS = ['#3b5bdb', '#0b7285', '#2b8a3e', '#e8590c', '#c2255c', '#7048e8', '#1d2330'];
-  const PANELS = ['#1d2330', '#12355b', '#14432f', '#3d1f5c', '#6b1d2a', '#e6dcc8', '#dbe4f0'];
-  const BACKGROUNDS = ['#14161c', '#0f2a43', '#123a2c', '#2d1a47', '#4d1518', '#efe6d4', '#e1e8f1'];
-
-  const brandApi = { ACCENTS, BACKGROUNDS, KEYS, PANELS, blend, brandTokens, cleanBrand, contrast, hasBrand, inkFor, mergeBrand, solidSurface };
+  const brandApi = { KEYS, blend, cleanBrand, contrast, hasBrand, inkFor, mergeBrand, pageAccent, pageCss, pageGrounds, solidSurface };
   // The main process and the tests load this as a module, and the window loads it as a plain script.
   if (typeof module !== 'undefined' && module.exports) module.exports = brandApi;
   else root.ADBrand = brandApi;

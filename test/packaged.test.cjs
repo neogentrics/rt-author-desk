@@ -39,6 +39,12 @@ test('the window of the built app opens and draws, with nothing wrong in the con
     const fonts = await app.run("document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family))");
     assert.ok(fonts.length >= 1, `the fonts that travel with the app load (${fonts})`);
 
+    // The shared themes are in the build and take effect: a theme, a finish, and the suite's colour code, which is loaded on its own.
+    await app.run("AD.setLook({ theme: 'plum', surface: 'metallic', brand: { accent: '#ffd166', panel: '#12355b' } }).then(() => true)");
+    const themed = await app.run(`({ theme: document.documentElement.dataset.theme, metal: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--m-sheen-bar').trim() !== '',
+      panel: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--page').trim(), fill: getComputedStyle(document.documentElement).getPropertyValue('--accent-fill').trim() })`);
+    assert.deepEqual(themed, { theme: 'plum', metal: true, panel: '#12355b', fill: '#ffd166' });
+
     // It is the built copy that is running, with its own version and a library it could open.
     const info = await app.run('window.desk.info()');
     assert.match(info.version, /^\d+\.\d+\.\d+/);

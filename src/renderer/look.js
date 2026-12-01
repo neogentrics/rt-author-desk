@@ -1,19 +1,39 @@
 'use strict';
-// Puts a theme on the page. The colours, font and text size come from the settings, so every screen follows them, and the
-// stylesheet never names a colour of its own. Changing a CSS variable from a script is allowed by the page's policy;
-// writing a style attribute into the page's HTML is not, and nothing here does.
+// Puts a theme on the page. The themes are the suite's shared ones: their colours are in shared/theme/theme.css, picked by data-theme on the
+// root element, with the Metallic and Glass looks picked by data-surface. The font and text size come from the settings. Your own colours from
+// Customize Theme go in a stylesheet made here: the page's policy allows that, and writing a style into the page's HTML it does not, which
+// nothing here does.
 (() => {
-  const { THEMES, UI_FONTS } = window.ADThemes;
-  const { brandTokens, solidSurface } = window.ADBrand;
-  // The variables the stylesheet gives a value of its own, and Customize Theme may replace. They go back to it when the colour is cleared.
-  const OPTIONAL = ['--t-panel-edge', '--t-hover', '--t-chip'];
+  const { AUTO, AUTO_THEMES, UI_FONTS } = window.ADThemes;
+  const { hasBrand, pageAccent, pageCss, solidSurface } = window.ADBrand;
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   let current = null;
+  let list = { groups: [], themes: [] };
+  let suite = null; // the suite's brand.js, which writes the CSS for your own colours
 
-  AD.themeName = (settings) => (settings.theme === 'system' ? (dark.matches ? 'dark' : 'light') : settings.theme);
+  const own = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, own];
 
-  // The themes as a list to choose from: Follow System first, then each theme by its name.
-  AD.themeChoices = () => [['system', 'Follow System'], ...Object.entries(THEMES).map(([key, theme]) => [key, theme.label])];
+  // The list of themes and the suite's colour code, fetched once before anything is drawn.
+  AD.loadThemes = async () => {
+    const [themes, shared] = await Promise.all([window.desk.themes(), import('./shared/theme/brand.js')]);
+    list = themes;
+    suite = shared;
+  };
+
+  AD.theme = (id) => list.themes.find((theme) => theme.id === id) ?? null;
+  AD.themeName = (settings) => {
+    if (settings.theme !== AUTO) return settings.theme;
+    return dark.matches ? AUTO_THEMES.dark : AUTO_THEMES.light; // by what the computer asks for
+  };
+  AD.suiteColors = () => suite;
+
+  // The themes to choose from, as the list has them: Auto first, then a heading for each group in the list's order.
+  AD.themeOptions = () => [
+    AD.h('option', { value: AUTO }, 'Auto (follow the system)'),
+    ...list.groups.map((group) => AD.h('optgroup', { label: group.label },
+      list.themes.filter((theme) => theme.group === group.id).map((theme) => AD.h('option', { value: theme.id }, theme.label)))),
+  ];
 
   // The look as it is now, for anything that shows it.
   AD.currentLook = () => current;
@@ -27,45 +47,52 @@
     return settings;
   };
 
-  AD.applyLook = (settings) => {
-    current = settings;
-    const name = AD.themeName(settings);
-    const theme = THEMES[name];
-    const root = document.documentElement;
-    // Your own colours from Customize Theme, worked out so the text on them can still be read, take the place of the theme's.
-    const custom = brandTokens(theme, settings.brand);
-    const set = (variable, value) => root.style.setProperty(variable, custom[variable] ?? value);
-    for (const variable of OPTIONAL) {
-      if (custom[variable]) root.style.setProperty(variable, custom[variable]);
-      else root.style.removeProperty(variable);
-    }
-    set('--t-desk', theme.desk);
-    set('--t-desk-image', theme.deskStops ? `linear-gradient(135deg, ${theme.deskStops.join(', ')})` : 'none');
-    set('--t-panel', theme.panel);
-    set('--t-panel-end', theme.panelEnd);
-    set('--t-edge', theme.edge);
-    set('--t-ink', theme.ink);
-    set('--t-ink-soft', theme.inkSoft);
-    set('--t-sheet', theme.sheet);
-    set('--t-accent', theme.accent);
-    set('--t-on-accent', theme.onAccent);
-    set('--t-on-panel', theme.onPanel ?? theme.ink);
-    set('--t-on-panel-soft', theme.onPanelSoft ?? theme.inkSoft);
-    set('--t-danger', theme.danger);
-    set('--t-danger-bg', theme.dangerBg);
-    set('--ui-font', UI_FONTS[settings.uiFont].stack);
-    set('--text-size', `${settings.textSize}px`);
-    root.style.colorScheme = theme.tone;
-    root.dataset.theme = name;
-    root.dataset.tone = theme.tone;
-    root.dataset.colors = settings.colorSafe ? 'safe' : 'normal';
-    // High Contrast stays solid: frosted colour would only make it harder to read.
-    // Frosted panels would take on the colour behind them, so they stay solid while your own panel or background colour is in use.
-    root.dataset.surface = (theme.glass || (settings.glass && !theme.flat)) && !solidSurface(theme, settings.brand) ? 'glass' : 'solid';
+  // The finish in use. A flat theme (High Contrast) takes none. Frosted panels would take on the colour behind them, so Glass stays solid
+  // while your own panel or background colour is in use.
+  const surfaceFor = (theme, settings) => {
+    if (theme.flat) return 'solid';
+    return settings.surface === 'glass' && solidSurface(theme, settings.brand) ? 'solid' : settings.surface;
   };
 
-  // Follow System follows the computer when it switches between light and dark.
+  // Why the look on the page is not the one chosen, or nothing when it is.
+  AD.lookNote = (settings) => {
+    const theme = AD.theme(AD.themeName(settings));
+    if (theme?.flat) return `${theme.label} stays solid, because a finish would only make it harder to read.`;
+    if (theme && settings.surface === 'glass' && solidSurface(theme, settings.brand)) return 'Glass stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.';
+    return '';
+  };
+
+  // Your own colours. The suite's code does the panels, the background and the filled buttons. Your accent on the page itself is worked out
+  // against this theme's own page, read from the stylesheet, so it can be read whatever you chose.
+  const paintOwn = (theme, brand) => {
+    own.replaceSync('');
+    if (theme.flat || !suite || !hasBrand(brand)) return;
+    const css = suite.appCss(brand);
+    own.replaceSync(css);
+    if (!brand.accent) return;
+    const style = getComputedStyle(document.documentElement);
+    const value = (name) => style.getPropertyValue(name).trim();
+    const behind = value('--glass-desk').match(/#[0-9a-f]{6}\b/gi) ?? [];
+    own.replaceSync(`${css}\n${pageCss(pageAccent(brand.accent, { page: value('--page'), text: value('--text'), behind }))}`);
+  };
+
+  AD.applyLook = (settings) => {
+    current = settings;
+    const theme = AD.theme(AD.themeName(settings));
+    if (!theme) return; // the list has not arrived: the stylesheet's own colours stay
+    const root = document.documentElement;
+    root.dataset.theme = theme.id;
+    root.dataset.tone = theme.tone;
+    root.dataset.flat = String(theme.flat);
+    root.dataset.colors = settings.colorSafe ? 'safe' : 'normal';
+    root.dataset.surface = surfaceFor(theme, settings);
+    root.style.setProperty('--ui-font', UI_FONTS[settings.uiFont].stack);
+    root.style.setProperty('--text-size', `${settings.textSize}px`);
+    paintOwn(theme, settings.brand);
+  };
+
+  // Auto follows the computer when it switches between light and dark.
   dark.addEventListener('change', () => {
-    if (current?.theme === 'system') AD.applyLook(current);
+    if (current?.theme === AUTO) AD.applyLook(current);
   });
 })();

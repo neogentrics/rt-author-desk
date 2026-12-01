@@ -17,6 +17,8 @@
       else if (child != null && child !== false) el.append(child instanceof Node ? child : document.createTextNode(String(child)));
     };
     children.forEach(add);
+    // The suite's looks finish a part by its class: a main button has to be called big-btn, or it stays plain.
+    if (tag === 'button' && el.classList.contains('primary')) el.classList.add('big-btn');
     return el;
   };
   const { h } = AD;
@@ -42,7 +44,7 @@
   AD.dialog = (title, body, { wide = false } = {}) => {
     dialogs += 1;
     const titleId = `dialog-title-${dialogs}`;
-    const dialog = h('dialog', { class: wide ? 'wide' : '', 'aria-labelledby': titleId },
+    const dialog = h('dialog', { class: wide ? 'shortcuts wide' : 'shortcuts', 'aria-labelledby': titleId },
       h('h2', { id: titleId }, title), body);
     dialog.addEventListener('close', () => dialog.remove());
     document.body.append(dialog);

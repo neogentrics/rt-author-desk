@@ -7,6 +7,7 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } = requi
 const { createApi } = require('./api');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { Settings } = require('./settings');
+const { THEME_LIST } = require('../shared/themes');
 const { BookImportError } = require('./books-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
 const { ExportError, exportAll } = require('./export');
@@ -228,6 +229,8 @@ if (selfTestArg) {
     // How it looks lives beside the library, so it's right before anything is opened.
     settings = new Settings(app.getPath('userData'));
     ipcMain.handle('desk:settings', (event) => (fromApp(event) ? settings.values : null));
+    // The suite's list of themes. The window builds its choices from it, and can't read the file itself: its page may fetch nothing.
+    ipcMain.handle('desk:themes', (event) => (fromApp(event) ? THEME_LIST : null));
     ipcMain.handle('desk:save-settings', (event, changes) => {
       if (!fromApp(event)) return null;
       const values = settings.saveFromWindow(changes);

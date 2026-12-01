@@ -21,7 +21,7 @@
     }
     const copy = h('button', { type: 'button', class: 'link', id: 'about-copy' }, 'Copy details');
     const done = h('button', { type: 'button', class: 'primary', id: 'about-done' }, 'Done');
-    const dialog = h('dialog', { class: 'about', id: 'about', 'aria-labelledby': 'about-title' },
+    const dialog = h('dialog', { class: 'about shortcuts', id: 'about', 'aria-labelledby': 'about-title' },
       h('div', { class: 'about-top' },
         h('img', { class: 'about-logo', src: 'icon.svg', alt: '', width: '64', height: '64' }),
         h('div', null,

@@ -1,16 +1,16 @@
 'use strict';
 // View → Customize Theme: your own accent, panel and background colours, laid over any theme but High Contrast. The layout and the wording
 // are RT Markdown Reader's. A colour is tried on the page as it is dragged and kept when it is let go. The words on it change only as much
-// as it takes to stay readable (that is worked out in shared/brand.js and tested over a great many colours), so no choice can go wrong.
+// as it takes to stay readable (the suite's brand.js and shared/brand.js work that out, tested over a great many colours), so no choice can go wrong.
 (() => {
   const { h } = AD;
-  const { ACCENTS, BACKGROUNDS, PANELS, cleanBrand, solidSurface } = window.ADBrand;
-  const { THEMES } = window.ADThemes;
+  const { cleanBrand } = window.ADBrand;
 
-  const ROWS = [
-    { key: 'accent', name: 'Accent colour', noun: 'accent', colors: ACCENTS, start: '#3b5bdb', help: 'Buttons, links and what you have chosen.' },
-    { key: 'panel', name: 'Panel colour', noun: 'panel', colors: PANELS, start: '#12355b', help: 'The sidebar and the toolbar.' },
-    { key: 'background', name: 'Background colour', noun: 'background', colors: BACKGROUNDS, start: '#0f2a43', help: 'Behind the page.' },
+  // The swatches are the suite's, from its brand.js.
+  const rowsFor = ({ ACCENTS, BACKGROUNDS, PANELS }) => [
+    { key: 'accent', name: 'Accent colour', noun: 'accent', colors: ACCENTS, start: ACCENTS[0], help: 'Buttons, links and what you have chosen.' },
+    { key: 'panel', name: 'Panel colour', noun: 'panel', colors: PANELS, start: PANELS[1], help: 'The sidebar and the toolbar.' },
+    { key: 'background', name: 'Background colour', noun: 'background', colors: BACKGROUNDS, start: BACKGROUNDS[1], help: 'Behind the page.' },
   ];
   const NONE = cleanBrand({});
 
@@ -31,7 +31,7 @@
       return button;
     };
 
-    const parts = ROWS.map((row) => {
+    const parts = rowsFor(AD.suiteColors()).map((row) => {
       const picker = h('input', { type: 'color', id: `custom-${row.key}`, value: row.start, 'aria-label': `Custom ${row.noun} colour` });
       picker.addEventListener('input', () => tryOut(row.key, picker.value));
       picker.addEventListener('change', () => keep(row.key, picker.value));
@@ -51,10 +51,8 @@
         for (const button of swatches) button.setAttribute('aria-pressed', String(button.dataset.color === brand[row.key]));
         picker.value = brand[row.key] || row.start;
       }
-      const theme = THEMES[AD.themeName(look)];
-      note.textContent = theme.flat
-        ? 'You are using High Contrast, which keeps its own colours. Yours apply as soon as you pick another theme.'
-        : look.glass && solidSurface(theme, brand) ? 'Glass stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.' : '';
+      const theme = AD.theme(AD.themeName(look));
+      note.textContent = theme?.flat ? `You are using ${theme.label}, which keeps its own colours. Yours apply as soon as you pick another theme.` : AD.lookNote({ ...look, brand });
     };
     const follow = () => refresh();
     document.addEventListener('ad:look', follow);
@@ -64,8 +62,8 @@
     const body = h('div', null,
       h('p', { class: 'hint' }, 'Your colours go on every theme except High Contrast. The words on them change only as much as it takes to stay readable.'),
       h('div', { class: 'customize-sample', inert: true }, // a picture of the colours: nothing in it can be pressed, focused or read out
-        h('div', { class: 'panel' }, 'Sidebar'),
-        h('div', { class: 'page' }, h('button', { type: 'button', class: 'primary' }, 'A button'), h('a', { href: '#/' }, 'A link'), h('span', { class: 'chip live' }, 'live'))),
+        h('div', { class: 'sample-panel sidebar' }, 'Sidebar'),
+        h('div', { class: 'sample-page' }, h('button', { type: 'button', class: 'primary' }, 'A button'), h('a', { href: '#/' }, 'A link'), h('span', { class: 'chip live' }, 'live'))),
       parts.map((part) => part.fieldset), note,
       h('div', { class: 'actions' }, reset, done));
     const dialog = AD.dialog('Customize Theme', body);
