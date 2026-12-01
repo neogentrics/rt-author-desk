@@ -1,36 +1,95 @@
 'use strict';
+// The look of the app on the suite's shared themes: every pair of colours the app draws, measured on every theme in themes.json, and the
+// settings that say which theme is in use, with the names saved by 1.2.1 and before moved to today's.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { Settings } = require('../src/main/settings');
-const { DEFAULT_SETTINGS, LIMITS, THEMES, UI_FONTS, cleanSettings } = require('../src/shared/themes');
+const { blend, contrast } = require('../src/shared/brand');
+const { DEFAULT_SETTINGS, LIMITS, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, themeNamed } = require('../src/shared/themes');
+const { LIST, leastFor, pageTokens, panelStops, panelTokensOf } = require('./helpers/theme-css.cjs');
 
 const renderer = path.join(__dirname, '..', 'src', 'renderer');
 const css = fs.readFileSync(path.join(renderer, 'style.css'), 'utf8');
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-test-'));
 
-// WCAG contrast, on the real values. A colour with transparency is laid over what's behind it first.
-function channels(hex) {
-  const values = [1, 3, 5, 7].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
-  return { rgb: values.slice(0, 3), alpha: Number.isNaN(values[3]) ? 1 : values[3] };
+// The status colours are the app's own and live in style.css, so that is where they are read.
+function cssColors(selector) {
+  const at = css.indexOf(`${selector} {`);
+  assert.ok(at >= 0, `style.css has no ${selector}`);
+  return Object.fromEntries([...css.slice(at, css.indexOf('}', at)).matchAll(/--([a-z-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
 }
-function solid(hex, behind) {
-  const { rgb, alpha } = channels(hex);
-  if (alpha === 1) return rgb;
-  const under = channels(behind).rgb;
-  return rgb.map((value, at) => value * alpha + under[at] * (1 - alpha));
+const baseAlerts = Object.fromEntries([...css.matchAll(/^  (--check: #[^\n]+)$/gm)][0][1].split(';').map((d) => /--([a-z-]+): (#[0-9a-f]{6})/.exec(d)).filter(Boolean).map((m) => [m[1], m[2]]));
+
+// How style.css mixes its own colours from the theme's. A test below checks it still does.
+const mixes = (t) => ({ surface: blend(t.page, t.text, 0.03), field: blend(t.page, t.text, 0.07), line: blend(t.page, t.text, 0.66) });
+
+test('the app mixes its cards, fields and field borders the way these tests work them out', () => {
+  assert.match(css, /--surface: color-mix\(in srgb, var\(--page\) 97%, var\(--text\)\);/);
+  assert.match(css, /--field: color-mix\(in srgb, var\(--page\) 93%, var\(--text\)\);/);
+  assert.match(css, /--field-line: color-mix\(in srgb, var\(--text\) 66%, var\(--page\)\);/);
+});
+
+test('every theme in the list has its colours in the shared stylesheet', () => {
+  assert.equal(THEME_LIST.themes.length, 26);
+  for (const theme of LIST.themes) assert.ok(pageTokens(theme.id).page, theme.id);
+});
+
+for (const theme of LIST.themes) {
+  test(`${theme.id}: every text colour the app draws can be read, on the page, the cards, the fields and the panels`, () => {
+    const t = pageTokens(theme.id);
+    const panel = panelTokensOf(theme.id);
+    const { surface, field } = mixes(t);
+    const least = leastFor(theme);
+    const pairs = [];
+    for (const [where, ground] of [['the page', t.page], ['a card', surface], ['a field or table heading', field]]) {
+      pairs.push([`text on ${where}`, t.text, ground, least], [`quiet text on ${where}`, t['text-soft'], ground, least]);
+    }
+    for (const [where, ground] of [['the page', t.page], ['a card', surface]]) pairs.push([`a link on ${where}`, t.link, ground, least]);
+    pairs.push(
+      ['headings on the page', t.heading, t.page, least],
+      ['a main button', t['on-accent'], t.accent, least],
+      ['the look that is chosen', t.text, t['accent-soft'], 4.5],
+      ['a message at the foot of the window', t.page, t.text, 4.5],
+      ['the screen you are on, in the sidebar', panel['on-accent'], panel.accent, 4.5],
+      ['a count on the screen you are on', panel.text, panel.page, 4.5],
+    );
+    for (const stop of panelStops(theme.id)) {
+      pairs.push([`panel text on ${stop}`, panel.text, stop, 4.5], [`the app's name in the sidebar on ${stop}`, panel.heading, stop, 4.5]);
+    }
+    for (const [label, ink, ground, floor] of pairs) {
+      const ratio = contrast(ink, ground);
+      assert.ok(ratio >= floor, `${theme.id}, ${label}: ${ratio.toFixed(2)} is under ${floor}`);
+    }
+  });
+
+  test(`${theme.id}: the mark for a needed field can be read on a card`, () => {
+    const t = pageTokens(theme.id);
+    const alerts = theme.flat ? { problem: t.accent } : theme.tone === 'dark' ? cssColors(':root[data-tone="dark"]') : baseAlerts;
+    const ratio = contrast(alerts.problem, mixes(t).surface);
+    assert.ok(ratio >= 4.5, `${theme.id}: ${ratio.toFixed(2)}`);
+  });
 }
-const mix = (a, b, share) => a.map((value, at) => value * (1 - share) + b[at] * share); // share of b
-function luminance(rgb) {
-  const linear = rgb.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-}
-function contrast(a, b) {
-  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (high + 0.05) / (low + 0.05);
-}
-function hue([r, g, b]) {
+
+test('good news, a check and a problem can be read in every mode', () => {
+  const sets = {
+    light: baseAlerts,
+    dark: cssColors(':root[data-tone="dark"]'),
+    'colour-safe light': cssColors(':root[data-colors="safe"]'),
+    'colour-safe dark': cssColors(':root[data-colors="safe"][data-tone="dark"]'),
+  };
+  for (const [mode, c] of Object.entries(sets)) {
+    for (const name of ['good', 'check', 'problem']) {
+      const ratio = contrast(c[name], c[`${name}-bg`]);
+      assert.ok(ratio >= 4.5, `${mode}, ${name}: ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
+function hue(hex) {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   if (max === min) return 0;
@@ -38,112 +97,90 @@ function hue([r, g, b]) {
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return (h * 60 + 360) % 360;
 }
-
-for (const [name, theme] of Object.entries(THEMES)) {
-  test(`${name}: every text colour can be read, on the page, the cards and the panel`, () => {
-    const on = (color) => solid(color, theme.desk);
-    const sheet = on(theme.sheet);
-    const ink = on(theme.ink);
-    // The cards and the fields sit a little off the page, toward the ink, as style.css works them out.
-    const card = mix(sheet, ink, 0.03);
-    const field = mix(sheet, ink, 0.07);
-    const pairs = [
-      ['text on the page', ink, sheet, 7],
-      ['quiet text on the page', on(theme.inkSoft), sheet, 4.5],
-      ['text on a card', ink, card, 7],
-      ['quiet text on a card', on(theme.inkSoft), card, 4.5],
-      ['quiet text on a field or heading', on(theme.inkSoft), field, 4.5],
-      ['links on the page', on(theme.accent), sheet, 4.5],
-      ['links on a card', on(theme.accent), card, 4.5],
-      ['panel text', on(theme.onPanel ?? theme.ink), on(theme.panel), 4.5],
-      ['panel text, lower down', on(theme.onPanel ?? theme.ink), on(theme.panelEnd), 4.5],
-      ['quiet panel text', on(theme.onPanelSoft ?? theme.inkSoft), on(theme.panel), 4.5],
-      ['quiet panel text, lower down', on(theme.onPanelSoft ?? theme.inkSoft), on(theme.panelEnd), 4.5],
-      ['buttons', on(theme.onAccent), on(theme.accent), 4.5],
-      ['warnings', on(theme.danger), on(theme.dangerBg), 4.5],
-    ];
-    for (const [label, text, ground, least] of pairs) {
-      const ratio = contrast(text, ground);
-      assert.ok(ratio >= least, `${name}, ${label}: ${ratio.toFixed(2)} is under ${least}`);
-    }
-  });
-}
-
-// Glass lays the panel and the page over the colours behind them, so the text is measured on the worst of those.
-for (const [name, theme] of Object.entries(THEMES).filter(([, item]) => !item.flat)) {
-  test(`${name}: can still be read as glass`, () => {
-    const over = (color, share, stop) => {
-      const under = channels(stop).rgb;
-      return solid(color, stop).map((value, at) => value * share + under[at] * (1 - share));
-    };
-    for (const stop of theme.deskStops) {
-      for (const panel of [theme.panel, theme.panelEnd]) {
-        const ratio = contrast(solid(theme.onPanelSoft ?? theme.inkSoft, stop), over(panel, 0.72, stop));
-        assert.ok(ratio >= 4.5, `${name}, quiet panel text over ${stop}: ${ratio.toFixed(2)}`);
-      }
-      const ratio = contrast(solid(theme.ink, stop), over(theme.sheet, 0.86, stop));
-      assert.ok(ratio >= 7, `${name}, the page over ${stop}: ${ratio.toFixed(2)}`);
-    }
-  });
-}
-
-test('only High Contrast is one flat colour', () => {
-  for (const [name, theme] of Object.entries(THEMES)) {
-    assert.equal(theme.panel === theme.panelEnd && theme.barStart === theme.barEnd, Boolean(theme.flat), name);
-  }
-});
-
-test('all the suite\'s themes are here', () => {
-  assert.deepEqual(Object.keys(THEMES), ['light', 'dark', 'sepia', 'mist', 'slate', 'forest', 'dusk', 'blue', 'red', 'yellow',
-    'blueOrange', 'plum', 'evergreen', 'aero', 'contrast']);
-});
-
-// The status colours live in style.css, so that is where they are measured.
-function cssColors(selector) {
-  const line = css.split('\n').find((l) => l.startsWith(selector));
-  assert.ok(line, `style.css has no ${selector}`);
-  return Object.fromEntries([...line.matchAll(/--([a-z-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
-}
-test('good news, a check and a problem can be read in every mode', () => {
-  const base = css.slice(css.indexOf('--check: #'), css.indexOf('}', css.indexOf('--check: #')));
-  const light = Object.fromEntries([...base.matchAll(/--([a-z-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
-  const sets = {
-    'light': light,
-    'dark': cssColors(':root[data-tone="dark"]'),
-    'colour-safe light': cssColors(':root[data-colors="safe"] {'),
-    'colour-safe dark': cssColors(':root[data-colors="safe"][data-tone="dark"]'),
-  };
-  for (const [mode, c] of Object.entries(sets)) {
-    for (const [fg, bg] of [['good', 'good-bg'], ['check', 'check-bg'], ['problem', 'problem-bg']]) {
-      if (!c[fg] || !c[bg]) continue; // the light set gets its problem colours from the theme
-      const ratio = contrast(channels(c[fg]).rgb, channels(c[bg]).rgb);
-      assert.ok(ratio >= 4.5, `${mode}, ${fg}: ${ratio.toFixed(2)}`);
-    }
-  }
-  assert.ok(sets['colour-safe light'].problem);
-});
-
 test('colour-safe colours are blue, orange and purple, never red and green', () => {
-  for (const selector of [':root[data-colors="safe"] {', ':root[data-colors="safe"][data-tone="dark"]']) {
+  for (const selector of [':root[data-colors="safe"]', ':root[data-colors="safe"][data-tone="dark"]']) {
     const c = cssColors(selector);
-    const h = (name) => hue(channels(c[name]).rgb);
-    assert.ok(h('good') > 190 && h('good') < 250, `good is blue (${h('good').toFixed(0)}°)`);
-    assert.ok(h('problem') > 10 && h('problem') < 35, `problem is orange (${h('problem').toFixed(0)}°)`);
-    assert.ok(h('check') > 290 && h('check') < 335, `check is purple (${h('check').toFixed(0)}°)`);
+    assert.ok(hue(c.good) > 190 && hue(c.good) < 250, `good is blue (${hue(c.good).toFixed(0)}°)`);
+    assert.ok(hue(c.problem) > 10 && hue(c.problem) < 35, `problem is orange (${hue(c.problem).toFixed(0)}°)`);
+    assert.ok(hue(c.check) > 290 && hue(c.check) < 335, `check is purple (${hue(c.check).toFixed(0)}°)`);
   }
 });
 
 test('settings survive anything in the file, and anything the window sends', () => {
   assert.deepEqual(cleanSettings(null), DEFAULT_SETTINGS);
-  assert.deepEqual(cleanSettings({ theme: 'nope', uiFont: 'constructor', textSize: 900, glass: 'yes', colorSafe: 1 }), DEFAULT_SETTINGS);
-  assert.deepEqual(cleanSettings({ theme: '__proto__', uiFont: '__proto__' }), DEFAULT_SETTINGS);
+  assert.deepEqual(cleanSettings({ theme: 'nope', surface: 'chrome', uiFont: 'constructor', textSize: 900, colorSafe: 1 }), DEFAULT_SETTINGS);
+  assert.deepEqual(cleanSettings({ theme: '__proto__', surface: '__proto__', uiFont: '__proto__' }), DEFAULT_SETTINGS);
   assert.equal(cleanSettings({ theme: 'plum' }).theme, 'plum');
   assert.equal(cleanSettings({ theme: 'system' }).theme, 'system');
-  assert.equal(cleanSettings({ glass: true, colorSafe: true }).glass, true);
+  for (const surface of Object.keys(SURFACES)) assert.equal(cleanSettings({ surface }).surface, surface);
   assert.equal(cleanSettings({ colorSafe: true }).colorSafe, true);
   assert.equal(cleanSettings({ textSize: '17' }).textSize, 17);
   assert.equal(cleanSettings({ textSize: LIMITS.textSize[1] + 1 }).textSize, DEFAULT_SETTINGS.textSize);
   assert.ok(UI_FONTS.inter && UI_FONTS.atkinson);
+});
+
+// ---- Names saved by 1.2.1 and before -----------------------------------------------------------------------------------------
+
+// Every theme 1.2.1 could save, and what it is now.
+const OLD = {
+  system: 'system', light: 'light', dark: 'dark', sepia: 'sepia', mist: 'mist', slate: 'slate', forest: 'forest', dusk: 'dusk', blue: 'blue', red: 'red',
+  yellow: 'yellow', contrast: 'contrast', plum: 'plum', blueOrange: 'blue-orange', evergreen: 'evergreen-soft', aero: 'aero',
+};
+const from121 = (theme, glass = false) => ({ theme, glass, colorSafe: false, uiFont: 'inter', textSize: 15, brand: { accent: '', panel: '', background: '' }, welcomed: true });
+const fileWith = (saved) => {
+  const root = temp();
+  fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify(saved));
+  return root;
+};
+const onDisk = (root) => JSON.parse(fs.readFileSync(path.join(root, 'settings.json'), 'utf8'));
+
+test('every theme 1.2.1 could save opens as the theme that looks as it did, and keeps Glass as it was', () => {
+  assert.equal(Object.keys(OLD).length, 16);
+  for (const [old, now] of Object.entries(OLD)) {
+    for (const glass of [false, true]) {
+      const settings = new Settings(fileWith(from121(old, glass)));
+      assert.equal(settings.values.theme, now, old);
+      assert.equal(settings.values.surface, glass || old === 'aero' ? 'glass' : 'solid', `${old} with glass ${glass}`);
+      assert.equal(settings.values.welcomed, true, 'the other settings are kept');
+      if (now !== 'system') assert.ok(themeNamed(now), `${now} is in the list`);
+    }
+  }
+});
+
+test('the new names are saved at once, so they are moved one time only', () => {
+  const root = fileWith(from121('aero'));
+  new Settings(root);
+  assert.deepEqual([onDisk(root).theme, onDisk(root).surface, onDisk(root).themeNames, 'glass' in onDisk(root)], ['aero', 'glass', THEME_NAMES, false]);
+});
+
+test('someone who turns Glass off under Aero keeps it off, however often the app starts', () => {
+  const root = fileWith(from121('aero'));
+  new Settings(root).save({ surface: 'solid' });
+  assert.equal(new Settings(root).values.surface, 'solid');
+  assert.equal(new Settings(root).values.theme, 'aero');
+});
+
+test('someone who picks the new Evergreen keeps it, and it is not turned back into Evergreen Soft', () => {
+  const root = fileWith(from121('evergreen'));
+  const settings = new Settings(root);
+  assert.equal(settings.values.theme, 'evergreen-soft');
+  settings.save({ theme: 'evergreen' });
+  assert.equal(new Settings(root).values.theme, 'evergreen');
+  assert.equal(new Settings(root).values.theme, 'evergreen', 'and again');
+});
+
+test('a new installation has nothing to move and writes nothing until something changes', () => {
+  const root = temp();
+  assert.deepEqual(new Settings(root).values, DEFAULT_SETTINGS);
+  assert.equal(fs.existsSync(path.join(root, 'settings.json')), false);
+  assert.deepEqual(migrateSettings({}), {});
+  for (const nonsense of [null, 5, 'x', []]) assert.equal(migrateSettings(nonsense), nonsense);
+});
+
+test('a name the list does not know falls back to Auto, and an older name the list knows is always understood', () => {
+  assert.equal(new Settings(fileWith(from121('a-theme-that-never-was'))).values.theme, 'system');
+  assert.equal(cleanSettings({ theme: 'blueOrange' }).theme, 'blue-orange');
+  assert.equal(cleanSettings({ theme: 'colorblind-cyan-magenta' }).theme, 'colour-blind-cyan-magenta');
 });
 
 test('settings are kept in a file beside the library, and a damaged file just means the usual look', () => {
@@ -151,8 +188,8 @@ test('settings are kept in a file beside the library, and a damaged file just me
   fs.writeFileSync(path.join(root, 'settings.json'), 'not json');
   const settings = new Settings(root);
   assert.deepEqual(settings.values, DEFAULT_SETTINGS);
-  settings.save({ theme: 'sepia', textSize: 18, colorSafe: true });
-  assert.deepEqual(new Settings(root).values, { ...DEFAULT_SETTINGS, theme: 'sepia', textSize: 18, colorSafe: true });
+  settings.save({ theme: 'sepia', textSize: 18, colorSafe: true, surface: 'metallic' });
+  assert.deepEqual(new Settings(root).values, { ...DEFAULT_SETTINGS, theme: 'sepia', textSize: 18, colorSafe: true, surface: 'metallic' });
   settings.save({ theme: 'nope', textSize: 'huge' });
   assert.equal(new Settings(root).values.theme, 'sepia', 'a bad value changes nothing');
   assert.equal(new Settings(root).values.textSize, 18, 'and so does the next one');
@@ -168,6 +205,7 @@ test('every file the page loads is in the build, fonts included', () => {
   const html = fs.readFileSync(path.join(renderer, 'index.html'), 'utf8');
   const files = [...html.matchAll(/(?:src|href)="([^"#][^"]*)"/g)].map((m) => m[1]).filter((f) => !f.startsWith('http'));
   assert.ok(files.includes('fonts.css') && files.includes('../shared/themes.js') && files.includes('look.js') && files.includes('prefs.js'));
+  files.push('shared/theme/brand.js', 'shared/theme/themes.json'); // loaded by a script and by the main process
   const fonts = [...fs.readFileSync(path.join(renderer, 'fonts.css'), 'utf8').matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]);
   assert.equal(fonts.length, 6);
   for (const file of [...files, ...fonts]) assert.ok(fs.existsSync(path.join(renderer, file)), `${file} is missing`);

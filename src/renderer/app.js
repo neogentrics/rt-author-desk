@@ -87,6 +87,7 @@
     // How it looks comes first, so nothing is drawn in the wrong colours.
     let settings = null;
     try {
+      await AD.loadThemes();
       settings = await window.desk.settings();
       AD.applyLook(settings);
     } catch { /* the stylesheet's own colours are fine */ }

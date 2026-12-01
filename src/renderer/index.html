@@ -6,7 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RT Author Desk</title>
 <link rel="stylesheet" href="fonts.css">
+<!-- The suite's themes first, then this app's own styles, then the suite's two looks. The files in shared/ are never edited here. -->
+<link rel="stylesheet" href="shared/theme/theme.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shared/theme/glass.css">
+<link rel="stylesheet" href="shared/theme/metallic.css">
 </head>
 <body>
 <a class="skip" href="#view">Skip to the page</a>
@@ -15,11 +19,11 @@
   <div class="toolbar" id="toolbar" role="group" aria-label="Common commands"></div>
 </div>
 <div class="shell">
-  <nav class="side" aria-label="Main">
+  <nav class="side sidebar" aria-label="Main">
     <p class="brand">RT Author Desk</p>
     <ul id="nav"></ul>
   </nav>
-  <main id="view" tabindex="-1"><p class="lead">Opening your library…</p></main>
+  <main id="view" class="page" tabindex="-1"><p class="lead">Opening your library…</p></main>
 </div>
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
 <script src="dom.js"></script>

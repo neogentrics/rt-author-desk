@@ -4,13 +4,24 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { mergeBrand } = require('../shared/brand');
-const { DEFAULT_SETTINGS, cleanSettings } = require('../shared/themes');
+const { DEFAULT_SETTINGS, cleanSettings, migrateSettings } = require('../shared/themes');
 const { writeFileSafely } = require('./storage/keys');
 
 class Settings {
   constructor(root) {
     this.file = path.join(root, 'settings.json');
-    this.values = cleanSettings(this.read());
+    const saved = this.read();
+    const current = migrateSettings(saved);
+    this.values = cleanSettings(current);
+    // A file an older version wrote is rewritten at once, so its theme names are changed one time only. If it can't be written now, it is
+    // changed the same way next time, and the next save writes it.
+    if (current !== saved) {
+      try { this.write(); } catch { /* the look is still right for now */ }
+    }
+  }
+
+  write() {
+    writeFileSafely(this.file, `${JSON.stringify(this.values, null, 2)}\n`);
   }
 
   read() {
@@ -36,7 +47,7 @@ class Settings {
       if (cleaned !== DEFAULT_SETTINGS[key] || String(raw) === String(DEFAULT_SETTINGS[key])) next[key] = cleaned;
     }
     this.values = cleanSettings(next);
-    writeFileSafely(this.file, `${JSON.stringify(this.values, null, 2)}\n`);
+    this.write();
     return this.values;
   }
 }

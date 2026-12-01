@@ -6,23 +6,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { blend, brandTokens, contrast } = require('../src/shared/brand');
-const { THEMES } = require('../src/shared/themes');
+const { blend, contrast } = require('../src/shared/brand');
+const { LIST, pageTokens, panelStops, panelTokensOf } = require('./helpers/theme-css.cjs');
 
 const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'style.css'), 'utf8');
-
-// A theme's colours as plain #rrggbb, with any transparency laid over the desk.
-const flat = (color, behind) => (color.length < 9 ? color : blend(behind, color.slice(0, 7), parseInt(color.slice(7, 9), 16) / 255));
-function colours(theme) {
-  const desk = flat(theme.desk, '#ffffff');
-  const sheet = flat(theme.sheet, desk);
-  const ink = flat(theme.ink, desk);
-  return {
-    desk, sheet, ink, card: blend(sheet, ink, 0.03), field: blend(sheet, ink, 0.07),
-    panel: flat(theme.panel, desk), panelEnd: flat(theme.panelEnd, desk), onPanel: flat(theme.onPanel ?? theme.ink, desk),
-    accent: flat(theme.accent, desk), onAccent: flat(theme.onAccent, desk),
-  };
-}
 
 // The block of a media query, found by counting braces.
 function block(opening) {
@@ -39,50 +26,34 @@ function block(opening) {
   return assert.fail(`${opening} is never closed`);
 }
 
-for (const [name, theme] of Object.entries(THEMES)) {
-  test(`${name}: a field's border can be seen on the page, a card and a heading, which is how you know where to type`, () => {
-    const c = colours(theme);
-    // style.css: --field-line is the ink mixed into the page, 66 percent of it. Sepia needs at least 60, and the rest need less.
-    const line = blend(c.sheet, c.ink, 0.66);
-    for (const [where, ground] of [['the page', c.sheet], ['a card', c.card], ['a field', c.field]]) {
-      assert.ok(contrast(line, ground) >= 3, `${name}: a border on ${where} is ${contrast(line, ground).toFixed(2)} to 1, and WCAG asks for 3`);
+for (const { id } of LIST.themes) {
+  test(`${id}: a field's border can be seen on the page, a card and a heading, which is how you know where to type`, () => {
+    const t = pageTokens(id);
+    // style.css: --field-line is the text mixed into the page, 66 percent of it.
+    const line = blend(t.page, t.text, 0.66);
+    for (const [where, ground] of [['the page', t.page], ['a card', blend(t.page, t.text, 0.03)], ['a field', blend(t.page, t.text, 0.07)]]) {
+      assert.ok(contrast(line, ground) >= 3, `${id}: a border on ${where} is ${contrast(line, ground).toFixed(2)} to 1, and WCAG asks for 3`);
     }
   });
 
-  test(`${name}: the ring around what has the focus can be seen where it is drawn: on the page, on the panel and on a bar`, () => {
-    const c = colours(theme);
-    for (const ground of [c.sheet, c.card, c.field]) assert.ok(contrast(c.accent, ground) >= 3, `${name}: the ring on the page and cards: ${contrast(c.accent, ground).toFixed(2)}`);
-    for (const ground of [c.panel, c.panelEnd]) assert.ok(contrast(c.onPanel, ground) >= 3, `${name}: the ring on the toolbar and sidebar: ${contrast(c.onPanel, ground).toFixed(2)}`);
-    assert.ok(contrast(c.onAccent, c.accent) >= 3, `${name}: the ring on the bars: ${contrast(c.onAccent, c.accent).toFixed(2)}`);
+  test(`${id}: the ring around what has the focus can be seen where it is drawn: on the page, on the panels and on a bar`, () => {
+    const t = pageTokens(id);
+    const panel = panelTokensOf(id);
+    for (const ground of [t.page, blend(t.page, t.text, 0.03), blend(t.page, t.text, 0.07)]) assert.ok(contrast(t.accent, ground) >= 3, `${id}: the ring on the page and cards: ${contrast(t.accent, ground).toFixed(2)}`);
+    for (const ground of panelStops(id)) assert.ok(contrast(panel.text, ground) >= 3, `${id}: the ring on the toolbar and sidebar: ${contrast(panel.text, ground).toFixed(2)}`);
+    assert.ok(contrast(t['on-accent'], t.accent) >= 3, `${id}: the ring on the bars: ${contrast(t['on-accent'], t.accent).toFixed(2)}`);
   });
 }
 
 test('the ring is as thick as WCAG asks and is drawn in the right colour where the page colour would hide it', () => {
-  assert.match(css, /:focus-visible \{ outline: 3px solid var\(--focus\); outline-offset: 2px; \}/);
-  assert.match(css, /\.toolbar :focus-visible \{ outline-color: var\(--t-on-panel\); \}/, 'on the toolbar, the colour of its words');
-  assert.match(css, /\.side :focus-visible \{ outline-color: var\(--t-on-panel\); \}/, 'on the sidebar, the colour of its words');
-  assert.match(css, /\.bar :focus-visible \{ outline-color: var\(--t-on-accent\); \}/, 'on a bar, the colour of its words');
-});
-
-test('your own colours keep the ring readable too, on the page, the panel and a bar', () => {
-  const sweep = ['#000000', '#ffffff', '#777777', '#ffff00', '#e8590c', '#3b5bdb', '#14432f', '#e6dcc8', '#808080', '#0000ff'];
-  for (const [name, theme] of Object.entries(THEMES).filter(([, t]) => !t.flat)) {
-    for (const color of sweep) {
-      const t = { ...colours(theme), ...Object.fromEntries(Object.entries(brandTokens(theme, { accent: color, panel: color })).map(([k, v]) => [k, v])) };
-      const tokens = brandTokens(theme, { accent: color, panel: color });
-      assert.ok(contrast(tokens['--t-on-panel'], tokens['--t-panel']) >= 3 && contrast(tokens['--t-on-panel'], tokens['--t-panel-end']) >= 3, `${name} ${color}: panel ring`);
-      assert.ok(contrast(tokens['--t-on-accent'], tokens['--t-accent']) >= 3, `${name} ${color}: bar ring`);
-      assert.ok(t['--t-accent'] && contrast(t['--t-accent'], colours(theme).sheet) >= 3, `${name} ${color}: page ring`);
-    }
-  }
+  assert.match(css, /:focus-visible \{ outline: 3px solid var\(--accent\); outline-offset: 2px; \}/);
+  assert.match(css, /\.toolbar :focus-visible \{ outline-color: var\(--text\); \}/, 'on the toolbar, the colour of its words');
+  assert.match(css, /\.side :focus-visible \{ outline-color: var\(--text\); \}/, 'on the sidebar, the colour of its words');
+  assert.match(css, /\.bar :focus-visible \{ outline-color: var\(--on-accent\); \}/, 'on a bar, the colour of its words');
 });
 
 test('a hint inside a field is readable, not the browser\'s pale grey', () => {
-  assert.match(css, /input::placeholder, textarea::placeholder \{ color: var\(--ink-soft\); opacity: 1; \}/);
-  for (const [name, theme] of Object.entries(THEMES)) {
-    const c = colours(theme);
-    assert.ok(contrast(flat(theme.inkSoft, c.desk), c.field) >= 4.5, `${name}: a hint on a field`);
-  }
+  assert.match(css, /input::placeholder, textarea::placeholder \{ color: var\(--text-soft\); opacity: 1; \}/);
 });
 
 test('Windows high contrast has rules of its own that use only the system\'s colours, and show what colour alone showed', () => {
@@ -99,7 +70,7 @@ test('Windows high contrast has rules of its own that use only the system\'s col
 
 test('a request for more contrast makes the faint lines as strong as the quiet text', () => {
   const more = block('@media (prefers-contrast: more)');
-  assert.match(more, /--line: var\(--ink-soft\)/);
+  assert.match(more, /--rule-strong: var\(--text-soft\)/);
 });
 
 test('nothing moves unless the person has not asked for less motion', () => {
@@ -132,13 +103,10 @@ const declared = (selector) => Object.fromEntries([...css.slice(css.indexOf(sele
 // The words of good news, a check and a problem are what is compared (the chips and the dots beside them also say what they mean).
 const pairs = [['good', 'check'], ['good', 'problem'], ['check', 'problem']];
 const closest = (colours, matrix) => Math.min(...pairs.map(([a, b]) => difference(seen(rgb(colours[a]), matrix), seen(rgb(colours[b]), matrix))));
-// The usual colours, as style.css has them, with the theme's own red for a problem.
-const [, usualCheck, usualGood] = /^\s*--check: (#[0-9a-f]{6}); --check-bg: #[0-9a-f]{6}; --good: (#[0-9a-f]{6})/m.exec(css);
-const [, darkCheck, darkGood] = /:root\[data-tone="dark"\] \{ --check: (#[0-9a-f]{6}); --check-bg: #[0-9a-f]{6}; --good: (#[0-9a-f]{6})/.exec(css);
-const normal = {
-  light: { good: usualGood, check: usualCheck, problem: THEMES.light.danger },
-  dark: { good: darkGood, check: darkCheck, problem: THEMES.dark.danger },
-};
+// The usual colours, as style.css has them, for a light theme and a dark one.
+const usual = [...css.matchAll(/--check: (#[0-9a-f]{6}); --check-bg: #[0-9a-f]{6}; --good: (#[0-9a-f]{6}); --good-bg: #[0-9a-f]{6}; --problem: (#[0-9a-f]{6})/g)]
+  .map(([, check, good, problem]) => ({ check, good, problem }));
+const normal = { light: usual[0], dark: usual[1] };
 
 for (const [mode, selector] of [['light', ':root[data-colors="safe"] {'], ['dark', ':root[data-colors="safe"][data-tone="dark"]']]) {
   test(`colour-safe, ${mode}: good news, a check and a problem stay clearly apart with each common kind of colour blindness, and further apart than the usual colours`, () => {

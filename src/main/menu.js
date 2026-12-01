@@ -4,17 +4,23 @@
 // Edit, View and Help, rarely used things in submenus, and Help in the suite's order. There's no Reload on purpose: it would throw
 // away whatever is half typed.
 const { SCREENS } = require('../shared/screens');
-const { THEMES } = require('../shared/themes');
+const { AUTO, SURFACES, THEME_LIST } = require('../shared/themes');
 
 const NAME = 'RT Author Desk';
 
-// The themes as Reader's Theme menu lists them: Follow System, then the light ones, the dark ones, and High Contrast.
-function themeGroups() {
-  const keys = Object.keys(THEMES);
+/**
+ * The Theme menu, drawn from the suite's list of themes: Auto first, then the themes every app has, then a menu for each other group in the
+ * list's own order. A theme a later release adds appears by itself. `choice(id, label, theme)` makes one item.
+ */
+function themeMenu(choice, list = THEME_LIST) {
+  const of = (group) => list.themes.filter((theme) => theme.group === group.id).map((theme) => choice(theme.id, theme.label));
+  const [shared, ...more] = list.groups;
   return [
-    keys.filter((key) => THEMES[key].tone === 'light' && key !== 'contrast'),
-    keys.filter((key) => THEMES[key].tone === 'dark' && key !== 'contrast'),
-    keys.filter((key) => key === 'contrast'),
+    choice(AUTO, 'Auto (follow the system)'),
+    { type: 'separator' },
+    ...of(shared),
+    { type: 'separator' },
+    ...more.map((group) => ({ label: group.label, submenu: of(group) })),
   ];
 }
 
@@ -30,8 +36,9 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
   const about = act('about', `About ${name} ${version}`.trim(), null, () => actions.about?.());
   const preferences = (accelerator) => tell('preferences', 'Preferences…', accelerator);
 
-  const radio = (key, label) => act(`theme-${key}`, label, null, () => actions.changeSettings?.({ theme: key }), { type: 'radio', checked: settings.theme === key });
-  const [lights, darks, contrast] = themeGroups();
+  // One choice out of several. The menu draws it as a ticked box, because Electron ticks the first of any group of radio items that has
+  // nothing chosen, which would show a theme in use in every group. `choice` says what it is to Go to, which calls the chosen one "Current".
+  const pick = (id, label, chosen, change) => act(id, label, null, () => actions.changeSettings?.(change), { type: 'checkbox', choice: true, checked: chosen });
 
   return [
     ...(isMac
@@ -61,19 +68,8 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
         tell('go-to', 'Go to…', 'CmdOrCtrl+K', 'palette', ''),
         { label: 'Screens', submenu: SCREENS.map((screen) => tell(`go-${screen.key}`, screen.label, screen.accelerator, 'go', screen.key)) },
         separator,
-        {
-          label: 'Theme',
-          submenu: [
-            radio('system', 'Follow System'),
-            separator,
-            ...lights.map((key) => radio(key, THEMES[key].label)),
-            separator,
-            ...darks.map((key) => radio(key, THEMES[key].label)),
-            separator,
-            ...contrast.map((key) => radio(key, THEMES[key].label)),
-          ],
-        },
-        act('glass', 'Glass', null, () => actions.changeSettings?.({ glass: !settings.glass }), { type: 'checkbox', checked: Boolean(settings.glass) }),
+        { label: 'Theme', submenu: themeMenu((id, label) => pick(`theme-${id}`, label, settings.theme === id, { theme: id })) },
+        { label: 'Look', submenu: Object.entries(SURFACES).map(([key, look]) => pick(`look-${key}`, look.label, settings.surface === key, { surface: key })) },
         act('colour-safe', 'Colour-safe Colours', null, () => actions.changeSettings?.({ colorSafe: !settings.colorSafe }), { type: 'checkbox', checked: Boolean(settings.colorSafe) }),
         tell('customize-theme', 'Customize Theme…'),
         separator,
@@ -114,7 +110,7 @@ function collectCommands(items, trail = [], out = new Map()) {
     if (typeof item.click !== 'function' || !item.id || out.has(item.id)) continue;
     out.set(item.id, {
       key: item.id, label: item.label, path: trail.join(' › '), accelerator: item.accelerator ?? '',
-      kind: item.type ?? 'command', checked: Boolean(item.checked), click: item.click,
+      kind: item.choice ? 'radio' : item.type ?? 'command', checked: Boolean(item.checked), click: item.click,
     });
   }
   return out;
@@ -139,4 +135,4 @@ function buildMenu(options) {
   return collectCommands(template);
 }
 
-module.exports = { NAME, buildMenu, collectCommands, commandList, menuTemplate, runCommand, themeGroups };
+module.exports = { NAME, buildMenu, collectCommands, commandList, menuTemplate, runCommand, themeMenu };

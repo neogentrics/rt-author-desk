@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('desk', {
   info: () => ipcRenderer.invoke('desk:info'),
   call: (name, args) => ipcRenderer.invoke('desk:call', name, args),
   settings: () => ipcRenderer.invoke('desk:settings'),
+  themes: () => ipcRenderer.invoke('desk:themes'),
   saveSettings: (changes) => ipcRenderer.invoke('desk:save-settings', changes),
   // The menu bar tells the window what to do by name. The listener never sees the event itself.
   // It hands back nothing, so the page never holds the channel it listens on.

@@ -93,6 +93,11 @@ async function launch({ seed, env: extraEnv = {}, userData: given = null, welcom
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await sleep(200);
     },
+    // A picture of the window as base64, for a test that measures what is really painted.
+    async capture() {
+      const { result } = await send('Page.captureScreenshot', { format: 'png' });
+      return result.data;
+    },
     // Saves a picture of the window, for looking at a screen rather than testing it.
     async screenshot(file) {
       const { result } = await send('Page.captureScreenshot', { format: 'png' });

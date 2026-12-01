@@ -40,6 +40,14 @@ jobs:
         run: xvfb-run -a npm run test:e2e
         env:
           RTAD_E2E: '1'
+      # The words on the app's own screens, over every theme under Solid, Metallic and Glass, measured as painted. It runs on all three
+      # systems, because their fonts and layout put the same words on different shading.
+      - name: Measure the words over every theme and look (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:looks
+      - name: Measure the words over every theme and look (Windows and Mac)
+        if: runner.os != 'Linux'
+        run: npm run test:looks
 
   # Nothing of the project or its dependencies runs here (no install scripts), and only the registry's own records are read.
   audit:

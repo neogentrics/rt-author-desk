@@ -828,13 +828,14 @@ e2e('Go to runs a command by name: > lists the menu commands with where each is 
   assert.equal(find(everything, 'Go to…').detail, 'View  ·  Ctrl+K');
   assert.equal(find(everything, 'Books').detail, 'View › Screens  ·  Ctrl+2');
   assert.equal(find(everything, 'Help Center').detail, 'Help  ·  F1');
-  assert.equal(find(everything, 'Glass').detail, 'View  ·  Off');
-  assert.equal(find(everything, 'Follow System').detail, 'View › Theme  ·  Current');
+  assert.equal(find(everything, 'Colour-safe Colours').detail, 'View  ·  Off');
+  assert.equal(find(everything, 'Solid').detail, 'View › Look  ·  Current');
+  assert.equal(find(everything, 'Auto (follow the system)').detail, 'View › Theme  ·  Current');
   assert.ok(!everything.some((r) => /^(Quit|Copy|Paste|Undo)$/.test(r.label)), 'standard items are not offered');
 
   // A theme, by name: it changes at once, and is kept.
-  await app.fill('#palette-input', '>dark');
-  assert.deepEqual([(await paletteRows(app))[0].label, (await paletteRows(app))[0].detail], ['Dark', 'View › Theme']);
+  await app.fill('#palette-input', '>night');
+  assert.deepEqual([(await paletteRows(app))[0].label, (await paletteRows(app))[0].detail], ['Night', 'View › Theme']);
   await app.key('Enter');
   await app.until("document.documentElement.dataset.theme === 'dark'", 'the page to turn dark');
   assert.equal((await app.run('window.desk.settings()')).theme, 'dark');
@@ -849,14 +850,21 @@ e2e('Go to runs a command by name: > lists the menu commands with where each is 
 
   // Something that is on or off says which, and running it flips it.
   await openPalette(app);
-  await app.fill('#palette-input', '>glass');
+  await app.fill('#palette-input', '>colour-safe');
   assert.equal((await paletteRows(app))[0].detail, 'View  ·  Off');
   await app.key('Enter');
-  await app.until("document.documentElement.dataset.surface === 'glass'", 'Glass to come on');
+  await app.until("document.documentElement.dataset.colors === 'safe'", 'colour-safe to come on');
   await openPalette(app);
-  await app.fill('#palette-input', '>glass');
+  await app.fill('#palette-input', '>colour-safe');
   assert.equal((await paletteRows(app))[0].detail, 'View  ·  On');
   await app.key('Escape');
+
+  // A look, by name.
+  await openPalette(app);
+  await app.fill('#palette-input', '>metallic');
+  assert.deepEqual([(await paletteRows(app))[0].label, (await paletteRows(app))[0].detail], ['Metallic', 'View › Look']);
+  await app.key('Enter');
+  await app.until("document.documentElement.dataset.surface === 'metallic'", 'Metallic to come on');
 
   // A command that opens something opens it.
   await openPalette(app);
@@ -967,20 +975,24 @@ e2e('the shortcuts the toolbar shows are the ones that work: Ctrl+N adds a book 
   await app.until("document.querySelector('dialog#preferences')", 'Preferences');
 });
 
-e2e('the theme button opens a pop-up with the theme, Glass and colour-safe colours, which change at once, and Escape closes it and puts the focus back', async (app) => {
+e2e('the theme button opens a pop-up with the theme, the look and colour-safe colours, which change at once, and Escape closes it and puts the focus back', async (app) => {
   // From the keyboard: the button is reached, and Enter opens the pop-up.
   await app.run("document.getElementById('theme-button').focus()");
   await app.key('Enter');
   await app.until("document.querySelector('#theme-pop:popover-open')", 'the pop-up');
   assert.equal(await app.run("document.activeElement.id"), 'tb-theme', 'the focus is on the first thing to change');
   assert.equal(await app.run("document.querySelector('#tb-theme').value"), 'system');
-  assert.equal(await app.run("document.querySelector('#tb-theme option').textContent"), 'Follow System');
-  assert.equal(await app.run("document.querySelectorAll('#tb-theme option').length"), 16, 'Follow System and the fifteen themes');
+  assert.equal(await app.run("document.querySelector('#tb-theme option').textContent"), 'Auto (follow the system)');
+  const listed = require('../src/renderer/shared/theme/themes.json');
+  assert.equal(await app.run("document.querySelectorAll('#tb-theme option').length"), listed.themes.length + 1, 'Auto and every theme in the list');
+  assert.deepEqual(await app.run("[...document.querySelectorAll('#tb-theme optgroup')].map((g) => g.label)"), listed.groups.map((g) => g.label), 'a heading for each group, in the list\'s order');
   assert.equal(await app.run("document.querySelector('#tb-solid').getAttribute('aria-pressed')"), 'true');
 
   await app.fill('#tb-theme', 'sepia');
   await app.until("document.documentElement.dataset.theme === 'sepia'", 'the page to change');
   assert.equal((await app.run('window.desk.settings()')).theme, 'sepia', 'and it is kept');
+  await app.click('#tb-metallic');
+  await app.until("document.documentElement.dataset.surface === 'metallic'", 'Metallic');
   await app.click('#tb-glass');
   await app.until("document.documentElement.dataset.surface === 'glass'", 'Glass');
   assert.equal(await app.run("document.querySelector('#tb-glass').getAttribute('aria-pressed')"), 'true');
@@ -992,7 +1004,9 @@ e2e('the theme button opens a pop-up with the theme, Glass and colour-safe colou
   await app.fill('#tb-theme', 'contrast');
   await app.until("document.documentElement.dataset.theme === 'contrast'");
   assert.equal(await app.run("document.querySelector('#tb-glass').disabled"), true);
-  assert.match(await app.run("document.querySelector('#tb-glass-note').textContent"), /High Contrast stays solid/);
+  assert.equal(await app.run("document.querySelector('#tb-metallic').disabled"), true);
+  assert.equal(await app.run("document.documentElement.dataset.surface"), 'solid');
+  assert.match(await app.run("document.querySelector('#tb-look-note').textContent"), /High Contrast stays solid/);
 
   await app.key('Escape');
   await app.until("!document.querySelector('#theme-pop:popover-open')", 'Escape to close the pop-up');
@@ -1002,7 +1016,8 @@ e2e('the theme button opens a pop-up with the theme, Glass and colour-safe colou
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('#pref-theme')");
   assert.equal(await app.run("document.querySelector('#pref-theme').value"), 'contrast');
-  assert.equal(await app.run("document.querySelector('#pref-theme option').textContent"), 'Follow System');
+  assert.equal(await app.run("document.querySelector('#pref-theme option').textContent"), 'Auto (follow the system)');
+  assert.equal(await app.run("document.querySelector('#pref-surface').disabled"), true, 'High Contrast takes no finish');
   await app.fill('#pref-theme', 'plum');
   await app.until("document.documentElement.dataset.theme === 'plum'");
   await app.run("document.querySelector('dialog#preferences').close()");
@@ -1042,11 +1057,15 @@ e2e('the sidebar starts below the bars and the toolbar, and keeps below them whe
 // A colour picker being dragged says "input" over and over, and "change" only when it is let go.
 const drag = (app, selector, colour) => app.run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.value = ${JSON.stringify(colour)}; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 const variable = (app, name) => app.run(`getComputedStyle(document.documentElement).getPropertyValue('${name}').trim()`);
+const panelColor = (app, name = '--page') => app.run(`getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('${name}').trim()`);
+const PANEL_IS = (colour) => `getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--page').trim() === '${colour}'`;
+const colours = async (app) => ({ accent: await variable(app, '--accent'), panel: await panelColor(app), desk: await variable(app, '--desk') });
+const change = (app, changes) => app.run(`window.desk.saveSettings(${JSON.stringify(changes)}).then((s) => { AD.applyLook(s); document.dispatchEvent(new CustomEvent('ad:look', { detail: s })); })`);
 
 e2e('Customize Theme: a swatch or any colour changes the page, stays readable, is kept, and goes back', async (app) => {
   assert.equal(await app.run('window.desk.runCommand("customize-theme")'), true, 'it is a command in the View menu');
   await app.until("document.querySelector('dialog#customize[open]')", 'Customize Theme to open');
-  const plain = { accent: await variable(app, '--t-accent'), panel: await variable(app, '--t-panel'), desk: await variable(app, '--t-desk') };
+  const plain = await colours(app);
 
   // Every swatch and picker has a name, and nothing is chosen yet: "the theme's own" is the one pressed.
   const names = await app.run("[...document.querySelectorAll('#customize .swatch, #customize input[type=color]')].map((e) => e.getAttribute('aria-label'))");
@@ -1056,23 +1075,23 @@ e2e('Customize Theme: a swatch or any colour changes the page, stays readable, i
 
   // An accent swatch: the page takes it (changed only as much as it takes to be read), and it is kept.
   await app.run("document.querySelector('#customize [aria-label=\"Accent colour #e8590c\"]').click()");
-  await app.until(`getComputedStyle(document.documentElement).getPropertyValue('--t-accent').trim() !== '${plain.accent}'`, 'the accent to change');
-  const accent = await variable(app, '--t-accent');
-  const expected = await app.run("ADBrand.brandTokens(ADThemes.THEMES[AD.themeName(AD.currentLook())], { accent: '#e8590c' })['--t-accent']");
-  assert.equal(accent, expected);
+  await app.until(`getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() !== '${plain.accent}'`, 'the accent to change');
+  const READS = "ADBrand.contrast(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), getComputedStyle(document.documentElement).getPropertyValue('--page').trim()) >= 4.5";
+  assert.equal(await variable(app, '--accent-fill'), '#e8590c', 'a filled button is exactly the colour picked');
+  assert.equal(await app.run("ADBrand.contrast(getComputedStyle(document.documentElement).getPropertyValue('--on-fill').trim(), '#e8590c') >= 4.5"), true, 'and its words can be read');
   assert.equal((await app.run('window.desk.settings()')).brand.accent, '#e8590c', 'kept');
   assert.equal(await app.run("document.querySelector('#customize [aria-label=\"Accent colour #e8590c\"]').getAttribute('aria-pressed')"), 'true');
-  assert.equal(await app.run("ADBrand.contrast(getComputedStyle(document.documentElement).getPropertyValue('--t-accent').trim(), ADThemes.THEMES.light.sheet) >= 4.5"), true, 'a link in it can be read on the page');
+  assert.equal(await app.run(READS), true, 'a link in it can be read on the page');
 
   // A panel swatch changes the sidebar and the toolbar, and its words follow.
   await app.run("document.querySelector('#customize [aria-label=\"Panel colour #12355b\"]').click()");
-  await app.until("getComputedStyle(document.documentElement).getPropertyValue('--t-panel').trim() === '#12355b'", 'the panel to change');
-  assert.equal(await variable(app, '--t-on-panel') === '#ffffff' || (await app.run("ADBrand.contrast(getComputedStyle(document.documentElement).getPropertyValue('--t-on-panel').trim(), '#12355b') >= 4.5")), true);
+  await app.until(PANEL_IS('#12355b'), 'the panel to change');
+  assert.equal(await app.run(`ADBrand.contrast(${JSON.stringify(await panelColor(app, '--text'))}, '#12355b') >= 4.5`), true);
   assert.equal(await app.run("getComputedStyle(document.querySelector('.side')).color === getComputedStyle(document.querySelector('.toolbar')).color"), true, 'the sidebar and the toolbar agree');
 
   // Any colour, from the picker: it shows while it is dragged, and is kept when it is let go.
   await drag(app, '#custom-background', '#2d1a47');
-  assert.equal(await variable(app, '--t-desk'), '#2d1a47', 'shown as it is dragged');
+  assert.equal(await variable(app, '--desk'), '#2d1a47', 'shown as it is dragged');
   assert.equal((await app.run('window.desk.settings()')).brand.background, '', 'not kept yet');
   await app.run("document.querySelector('#custom-background').dispatchEvent(new Event('change', { bubbles: true }))");
   for (let i = 0; i < 30 && (await app.run('window.desk.settings()')).brand.background !== '#2d1a47'; i += 1) await new Promise((r) => setTimeout(r, 100));
@@ -1082,24 +1101,26 @@ e2e('Customize Theme: a swatch or any colour changes the page, stays readable, i
   await drag(app, '#custom-accent', '#ffff00');
   await app.run("document.querySelector('#custom-accent').dispatchEvent(new Event('change', { bubbles: true }))");
   for (let i = 0; i < 30 && (await app.run('window.desk.settings()')).brand.accent !== '#ffff00'; i += 1) await new Promise((r) => setTimeout(r, 100));
-  assert.notEqual(await variable(app, '--t-accent'), '#ffff00');
-  assert.equal(await app.run("ADBrand.contrast(getComputedStyle(document.documentElement).getPropertyValue('--t-accent').trim(), ADThemes.THEMES.light.sheet) >= 4.5"), true);
+  assert.notEqual(await variable(app, '--accent'), '#ffff00');
+  assert.equal(await app.run(READS), true);
 
   // Glass stays solid while a panel or background colour is in use, and the dialog says so.
-  await app.run("window.desk.saveSettings({ glass: true }).then((s) => { AD.applyLook(s); document.dispatchEvent(new CustomEvent('ad:look', { detail: s })); })");
+  await change(app, { surface: 'glass' });
   await app.until("document.documentElement.dataset.surface === 'solid' && /Glass stays solid/.test(document.querySelector('#customize .note').textContent)", 'the note about Glass');
 
   // High Contrast keeps its own colours, and says so.
-  await app.run("window.desk.saveSettings({ theme: 'contrast' }).then((s) => { AD.applyLook(s); document.dispatchEvent(new CustomEvent('ad:look', { detail: s })); })");
+  await change(app, { theme: 'contrast' });
   await app.until("/High Contrast, which keeps its own colours/.test(document.querySelector('#customize .note').textContent)", 'the note about High Contrast');
-  assert.equal(await variable(app, '--t-accent'), '#ffff00', 'High Contrast\'s own yellow');
-  assert.equal(await variable(app, '--t-panel'), '#000000');
-  await app.run("window.desk.saveSettings({ theme: 'system' }).then((s) => { AD.applyLook(s); document.dispatchEvent(new CustomEvent('ad:look', { detail: s })); })");
+  const highContrast = require('../src/renderer/shared/theme/themes.json').themes.find((t) => t.flat);
+  assert.equal(await variable(app, '--accent'), highContrast.swatch.accent, 'High Contrast\'s own yellow');
+  assert.equal(await panelColor(app), '#000000');
+  assert.equal(await app.run('document.adoptedStyleSheets.reduce((n, sheet) => n + sheet.cssRules.length, 0)'), 0, 'none of your colours are on it');
+  await change(app, { theme: 'system', surface: 'solid' });
 
   // Back to the theme's own: all three at once.
   await app.click('#customize-reset');
-  await app.until(`getComputedStyle(document.documentElement).getPropertyValue('--t-panel').trim() === '${plain.panel}'`, 'the panel to go back');
-  assert.deepEqual({ accent: await variable(app, '--t-accent'), panel: await variable(app, '--t-panel'), desk: await variable(app, '--t-desk') }, plain);
+  await app.until(PANEL_IS(plain.panel), 'the panel to go back');
+  assert.deepEqual(await colours(app), plain);
   assert.deepEqual((await app.run('window.desk.settings()')).brand, { accent: '', panel: '', background: '' });
   assert.equal(await app.run("document.querySelectorAll('#customize .swatch[aria-pressed=\"true\"]').length"), 3);
   await app.key('Escape');
@@ -1111,12 +1132,12 @@ e2e('a colour that was only being tried does not stay when the dialog is closed,
   await app.until("document.querySelector('#theme-pop:popover-open')");
   await app.click('#tb-customize');
   await app.until("document.querySelector('dialog#customize[open]')", 'Customize Theme from the pop-up');
-  const plain = await variable(app, '--t-desk');
+  const plain = await variable(app, '--desk');
   await drag(app, '#custom-background', '#4d1518');
-  assert.equal(await variable(app, '--t-desk'), '#4d1518');
+  assert.equal(await variable(app, '--desk'), '#4d1518');
   await app.key('Escape'); // without letting the colour go
   await app.until("!document.querySelector('dialog#customize')");
-  await app.until(`getComputedStyle(document.documentElement).getPropertyValue('--t-desk').trim() === '${plain}'`, 'the tried colour to go');
+  await app.until(`getComputedStyle(document.documentElement).getPropertyValue('--desk').trim() === '${plain}'`, 'the tried colour to go');
   assert.equal((await app.run('window.desk.settings()')).brand.background, '');
 
   await app.run('void AD.openPreferences()');
@@ -1127,12 +1148,53 @@ e2e('a colour that was only being tried does not stay when the dialog is closed,
 
 e2e('Back to the usual in Preferences takes your colours off too', async (app) => {
   await app.run("window.desk.saveSettings({ brand: { accent: '#e8590c', panel: '#14432f' }, theme: 'sepia' }).then((s) => { AD.applyLook(s); })");
-  await app.until("getComputedStyle(document.documentElement).getPropertyValue('--t-panel').trim() === '#14432f'");
+  await app.until(PANEL_IS('#14432f'));
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('#pref-theme')");
   await app.clickText('Back to the usual', 'dialog');
-  await app.until("document.documentElement.dataset.theme !== 'sepia' && getComputedStyle(document.documentElement).getPropertyValue('--t-panel').trim() !== '#14432f'", 'the usual look to come back');
+  await app.until(`document.documentElement.dataset.theme !== 'sepia' && !(${PANEL_IS('#14432f')})`, 'the usual look to come back');
   assert.deepEqual((await app.run('window.desk.settings()')).brand, { accent: '', panel: '', background: '' });
+});
+
+// ---- Settings from 1.2.1 ----
+
+test('settings from 1.2.1 open as they looked, and a choice made afterwards is not moved back on the next start', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 120_000 }, async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-old-'));
+  const saved = () => JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+  const old = (theme, glass) => fs.writeFileSync(path.join(userData, 'settings.json'), JSON.stringify({ theme, glass, colorSafe: false, uiFont: 'inter', textSize: 15, welcomed: true }));
+  const open = async (what) => {
+    const app = await launch({ userData });
+    try {
+      await what(app);
+      assert.deepEqual(app.problems, [], 'the page reported no errors');
+    } finally {
+      await app.close();
+    }
+  };
+  const look = (app) => app.run('({ theme: document.documentElement.dataset.theme, surface: document.documentElement.dataset.surface })');
+  try {
+    // Aero was see-through with Glass off. It keeps that look by getting Glass, which can then be turned off, and stays off.
+    old('aero', false);
+    await open(async (app) => {
+      assert.deepEqual(await look(app), { theme: 'aero', surface: 'glass' });
+      await app.run("AD.setLook({ surface: 'solid' }).then(() => true)");
+    });
+    await open(async (app) => assert.deepEqual(await look(app), { theme: 'aero', surface: 'solid' }));
+
+    // This app's Evergreen is now Evergreen Soft. Someone who then picks the new Evergreen keeps it.
+    old('evergreen', true);
+    await open(async (app) => {
+      assert.deepEqual(await look(app), { theme: 'evergreen-soft', surface: 'glass' });
+      assert.equal(saved().theme, 'evergreen-soft', 'saved at once');
+      await app.run("AD.setLook({ theme: 'evergreen' }).then(() => true)");
+    });
+    await open(async (app) => assert.equal((await look(app)).theme, 'evergreen'));
+
+    old('blueOrange', false);
+    await open(async (app) => assert.deepEqual(await look(app), { theme: 'blue-orange', surface: 'solid' }));
+  } finally {
+    try { fs.rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left for the system's own cleanup */ }
+  }
 });
 
 // ---- Accessibility: what a program can check, on the real page ----
@@ -1368,7 +1430,7 @@ e2e('Windows high contrast: the current screen, a chosen choice and the swatches
 });
 
 e2e('a request for more contrast makes the faint lines as strong as the quiet text, in a light theme and a dark one', async (app) => {
-  const lines = () => app.run("(() => { const s = getComputedStyle(document.documentElement); return { line: s.getPropertyValue('--line').trim(), soft: s.getPropertyValue('--ink-soft').trim() }; })()");
+  const lines = () => app.run("(() => { const s = getComputedStyle(document.documentElement); return { line: s.getPropertyValue('--rule-strong').trim(), soft: s.getPropertyValue('--text-soft').trim() }; })()");
   const usual = await lines();
   assert.notEqual(usual.line, usual.soft);
   await app.media([{ name: 'prefers-contrast', value: 'more' }]);
@@ -1386,22 +1448,19 @@ const rgbToHex = (text) => `#${text.match(/\d+/g).slice(0, 3).map((n) => Number(
 
 e2e('in every theme, the ring around what has the focus can be seen where it is: on the toolbar, the sidebar, a bar and the page', async (app) => {
   const { blend, contrast } = require('../src/shared/brand');
-  const { THEMES } = require('../src/shared/themes');
+  const { LIST, pageTokens, panelStops } = require('./helpers/theme-css.cjs');
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await app.until("document.querySelector('.bar button')");
   await app.goTo('#/books');
   await app.until("document.querySelector('main h1')?.textContent === 'Books'");
-  const flat = (color, behind) => (color.length < 9 ? color : blend(behind, color.slice(0, 7), parseInt(color.slice(7, 9), 16) / 255));
   const regions = [['toolbar', '#tb-prefs'], ['sidebar', '#nav a'], ['bar', '.bar button'], ['page', 'main button.primary']];
   const problems = [];
-  for (const [name, theme] of Object.entries(THEMES)) {
-    await app.run(`AD.applyLook({ ...AD.currentLook(), theme: ${JSON.stringify(name)}, glass: false })`);
-    const desk = flat(theme.desk, '#ffffff');
-    const sheet = flat(theme.sheet, desk);
-    const ink = flat(theme.ink, desk);
+  for (const { id: name } of LIST.themes) {
+    await app.run(`AD.applyLook({ ...AD.currentLook(), theme: ${JSON.stringify(name)}, surface: 'solid' })`);
+    const t = pageTokens(name);
     const grounds = {
-      toolbar: [flat(theme.panel, desk), flat(theme.panelEnd, desk)], sidebar: [flat(theme.panel, desk), flat(theme.panelEnd, desk)],
-      bar: [flat(theme.accent, desk)], page: [sheet, blend(sheet, ink, 0.03), blend(sheet, ink, 0.07)],
+      toolbar: panelStops(name), sidebar: panelStops(name),
+      bar: [t.accent], page: [t.page, blend(t.page, t.text, 0.03), blend(t.page, t.text, 0.07)],
     };
     for (const [region, selector] of regions) {
       await app.key('Tab'); // the keys were last used, so what is focused next shows its ring

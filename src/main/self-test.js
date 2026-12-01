@@ -111,15 +111,18 @@ function runChecks(dir, version) {
   const listed = readInstalled(shared)[0];
   check('the installed-list file says which version is here', wrote && listed?.id === 'rt-author-desk' && listed.version === String(version ?? '0'));
   const looks = new Settings(dir);
-  looks.save({ theme: 'dusk', textSize: 17, brand: { accent: '#e8590c' } });
-  check('the look is remembered, with your own colours', new Settings(dir).values.theme === 'dusk' && new Settings(dir).values.textSize === 17 && new Settings(dir).values.brand.accent === '#e8590c');
+  const picked = require('../shared/themes').THEME_LIST.themes.at(-1).id;
+  looks.save({ theme: picked, surface: 'metallic', textSize: 17, brand: { accent: '#e8590c' } });
+  check('the look is remembered, with your own colours', new Settings(dir).values.theme === picked && new Settings(dir).values.surface === 'metallic' && new Settings(dir).values.textSize === 17 && new Settings(dir).values.brand.accent === '#e8590c');
   // The menus and the commands Go to can run, your own colours worked out to be readable, and what About says and shows are all in the build.
   const { collectCommands, menuTemplate } = require('./menu');
   const commands = collectCommands(menuTemplate({ send() {}, version: version ?? '0', platform: process.platform })).size;
   check('the menus and their commands are in the build', commands > 30, String(commands));
-  const { brandTokens } = require('../shared/brand');
-  const { THEMES } = require('../shared/themes');
-  check('your own colours can be worked out', Object.keys(brandTokens(THEMES.light, { accent: '#e8590c', panel: '#14432f' })).length >= 8);
+  const { THEME_LIST } = require('../shared/themes');
+  const themeFiles = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+  check('the shared themes are in the build', THEME_LIST.themes.length >= 26 && ['theme.css', 'themes.json', 'glass.css', 'metallic.css', 'brand.js'].every((name) => fs.existsSync(path.join(themeFiles, name))), String(THEME_LIST.themes.length));
+  const { pageAccent } = require('../shared/brand');
+  check('your own colours can be worked out', /^#[0-9a-f]{6}$/.test(pageAccent('#e8590c', { page: '#ffffff', text: '#1d2330' })?.accent ?? ''));
   const { aboutLinks, detailsText } = require('../shared/about');
   check('About has its links and its details', aboutLinks('1.0.0').length === 4 && detailsText({ version: '1', electron: '1', chrome: '1', node: '1', os: 'x' }).split('\n').length === 3);
   check('the icon About shows is in the build', fs.existsSync(path.join(__dirname, '..', 'renderer', 'icon.svg')));

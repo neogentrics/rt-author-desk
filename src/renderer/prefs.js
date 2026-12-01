@@ -1,9 +1,9 @@
 'use strict';
 // Preferences: how the app looks. Everything changes the moment it's picked, so there is nothing to apply and nothing to lose.
-// The themes, Glass and colour-safe colours are the suite's, and so is this way of doing it (RT Story Tracker).
+// The themes, the looks and colour-safe colours are the suite's, and so is this way of doing it (RT Story Tracker).
 (() => {
   const { h } = AD;
-  const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS, THEMES, UI_FONTS } = window.ADThemes;
+  const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS, SURFACES, UI_FONTS } = window.ADThemes;
 
   // Everything out: the library as JSON, a spreadsheet for each kind of thing, and each original report, in a new folder.
   AD.exportAll = async () => {
@@ -45,16 +45,16 @@
 
     const field = (label, control, help) => h('div', { class: 'field' }, h('label', { for: control.id }, label), control, help ? h('p', { class: 'help' }, help) : null);
     const options = (table, extra = {}) => [...Object.entries(extra), ...Object.entries(table)].map(([key, item]) => h('option', { value: key }, item.label));
-    const themeSelect = h('select', { id: 'pref-theme', onchange: (e) => change({ theme: e.target.value }) }, AD.themeChoices().map(([key, label]) => h('option', { value: key }, label)));
+    const themeSelect = h('select', { id: 'pref-theme', onchange: (e) => change({ theme: e.target.value }) }, AD.themeOptions());
     const fontSelect = h('select', { id: 'pref-font', onchange: (e) => change({ uiFont: e.target.value }) }, options(UI_FONTS));
-    const glass = h('input', { id: 'pref-glass', type: 'checkbox', onchange: (e) => change({ glass: e.target.checked }) });
+    const surface = h('select', { id: 'pref-surface', onchange: (e) => change({ surface: e.target.value }) }, options(SURFACES));
     const safe = h('input', { id: 'pref-safe', type: 'checkbox', onchange: (e) => change({ colorSafe: e.target.checked }) });
     const updates = h('input', { id: 'pref-updates', type: 'checkbox', onchange: (e) => change({ autoUpdate: e.target.checked }) });
     const [low, high] = LIMITS.textSize;
     const size = h('input', { id: 'pref-size', type: 'range', min: String(low), max: String(high), step: '1' });
     size.addEventListener('input', () => change({ textSize: Number(size.value) }));
     const sizeText = h('output', { for: 'pref-size' });
-    const glassHelp = h('p', { class: 'help' });
+    const lookHelp = h('p', { class: 'help', id: 'pref-surface-note' });
 
     // ---- Backups ----
     const folder = h('span', { class: 'backup-folder' });
@@ -104,15 +104,14 @@
     const refresh = () => {
       themeSelect.value = settings.theme;
       fontSelect.value = settings.uiFont;
-      glass.checked = settings.glass;
+      surface.value = settings.surface;
       safe.checked = settings.colorSafe;
       updates.checked = settings.autoUpdate;
       size.value = String(settings.textSize);
       sizeText.textContent = `${settings.textSize} px${settings.textSize === DEFAULT_SETTINGS.textSize ? ' (usual)' : ''}`;
-      const flat = THEMES[AD.themeName(settings)].flat;
-      glass.disabled = Boolean(flat);
+      surface.disabled = Boolean(AD.theme(AD.themeName(settings))?.flat);
       showBackups();
-      glassHelp.textContent = flat ? 'High Contrast stays solid, because frosted colour would only make it harder to read.' : 'Frosted panels over colour, with any theme but High Contrast.';
+      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, and Glass is frosted panels over colour.';
     };
 
     const dialog = AD.dialog('Preferences', h('div', null,
@@ -122,7 +121,7 @@
       h('section', null,
         h('h3', null, 'Look'),
         field('Theme', themeSelect, 'The same themes as the other Recon Towers apps.'),
-        h('div', { class: 'field check' }, glass, h('label', { for: 'pref-glass' }, 'Glass'), glassHelp),
+        h('div', { class: 'field' }, h('label', { for: 'pref-surface' }, 'Look'), surface, lookHelp),
         h('div', { class: 'field check' }, safe, h('label', { for: 'pref-safe' }, 'Colour-safe colours'),
           h('p', { class: 'help' }, 'Blue, orange and purple instead of green, amber and red, so they stay apart with colour blindness.')),
         h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-customize', onclick: () => { dialog.close(); AD.openCustomize(); } }, 'Customize Theme…'),
@@ -148,7 +147,7 @@
         h('p', { class: 'help' }, 'Everything you have entered, as one JSON file and a spreadsheet for each kind of thing, and each report you imported as it was. It goes into a new folder inside the one you choose. Nothing secret is in it.'),
         h('div', { class: 'row start' }, h('button', { type: 'button', id: 'export-all', onclick: AD.exportAll }, 'Export everything…'))),
       h('div', { class: 'actions' },
-        h('button', { type: 'button', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, glass: DEFAULT_SETTINGS.glass, colorSafe: DEFAULT_SETTINGS.colorSafe, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual'),
+        h('button', { type: 'button', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual'),
         h('button', { type: 'button', class: 'primary', onclick: () => dialog.close() }, 'Done'))));
     dialog.id = 'preferences';
     dialog.addEventListener('close', () => document.removeEventListener('ad:look', followMenu));

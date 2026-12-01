@@ -43,7 +43,7 @@ own books.
 </tr>
 <tr>
 <td><img src="docs/screenshots/stores.png" alt="Stores and names: the built-in stores, series, pen names and publisher names"><br><b>Stores and names.</b> The places you sell, and the names you publish and write under.</td>
-<td><img src="docs/screenshots/preferences.png" alt="Preferences: theme, Glass, colour-safe colours, font and text size"><br><b>Make it yours.</b> The suite's themes, Glass, colour-safe colours, fonts and text size.</td>
+<td><img src="docs/screenshots/preferences.png" alt="Preferences: theme, Glass, colour-safe colours, font and text size"><br><b>Make it yours.</b> The suite's themes, looks, colour-safe colours, fonts and text size.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/help.png" alt="The Help Center, open on the guide to clashes"><br><b>Help.</b> Short, searchable guides, and a tour of a made-up catalog.</td>
@@ -97,7 +97,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |
 | **Updates itself** | Looks for a newer version every few hours, test builds included, on Windows and the Linux AppImage. A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |
-| **Make it yours** | Fifteen themes and Follow System, Glass, colour-safe colours, your own accent, panel and background colours, a choice of fonts and text size, from the theme button on every screen and in Preferences (`Ctrl+,`) |
+| **Make it yours** | The Recon Towers suite's 26 themes and Auto, in Solid, Metallic or Glass (new since 1.2.1 and not yet in a release, which has fifteen themes with Solid or Glass), colour-safe colours, your own accent, panel and background colours, a choice of fonts and text size, from the theme button on every screen and in Preferences (`Ctrl+,`) |
 | **For everyone** | Everything can be done from the keyboard, every control has a name for a screen reader, Windows high contrast works, every theme meets WCAG AA contrast, and colour-safe colours keep good news, checks and problems apart with colour blindness. Tests check all of it |
 | **Private by default** | Your library is an encrypted database on your own computer. Until a password is set it keeps out a casual look, not someone who can use your account |
 | **Works offline** | No account, no server, and nothing you enter is ever sent anywhere. The one thing the app contacts is GitHub, to look for a newer version, and you can turn that off |
@@ -148,6 +148,7 @@ npm test
 - `src/main/storage`: the only code that touches the library.
 - `src/renderer`: the screens, as plain scripts with no inline code.
 - `src/shared`: what both sides need, such as money, dates and ISBN checks.
+- `src/renderer/shared`: the suite's themes, copied in at a tag by `scripts/theme-sync.mjs` and never edited here. `theme.lock` says which, and a test checks it.
 
 The plan behind it all is in the [product plan](docs/product-plan.md) and the [decisions](docs/decisions.md), with designs for
 the [data model](docs/design/data-model.md), [reading sales reports](docs/design/report-imports.md),
