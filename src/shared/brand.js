@@ -59,11 +59,16 @@
     return ink;
   };
 
+  // On a dark page, Metallic paints bands across a dialog or a pop-up that are lighter than the page. This is the strongest, as the page
+  // mixed toward its text: on a Mac a link was measured on one equal to about 8.5 percent, and this leaves room beyond that. On a light page
+  // its shading is slight, and the fields' 7 percent already covers it.
+  const METALLIC_BAND = 0.12;
   /**
-   * Everywhere your accent is read on the page: the page itself, the cards and fields that sit a little off it toward the text, and, under
-   * Glass, the page where one of `behind` (the colours frosted behind it, your accent among them) shows through.
+   * Everywhere your accent is read on the page: the page itself, the cards and fields that sit a little off it toward the text, Metallic's
+   * bands, and, under Glass, the page where one of `behind` (the colours frosted behind it, your accent among them) shows through.
    */
   const pageGrounds = ({ page, text, behind = [] }, accent) => [page, blend(page, text, 0.03), blend(page, text, 0.07),
+    ...(luminance(text) > luminance(page) ? [blend(page, text, METALLIC_BAND)] : []),
     ...[...behind, accent].filter((color) => HEX.test(color)).map((color) => blend(color, page, 0.86))];
 
   /** Your accent as links, marks and rings on the theme's page, with the words that go on it. `colors` are the theme's page and text. */

@@ -39,6 +39,7 @@ test('your accent can always be read on the page, the cards, the fields and fros
     for (const c of [...ACCENTS, ...COLOURS]) {
       const found = pageAccent(c, { page: t.page, text: t.text, behind });
       const grounds = [['the page', t.page], ['a card', blend(t.page, t.text, 0.03)], ['a field', blend(t.page, t.text, 0.07)],
+        ...(theme.tone === 'dark' ? [['a Metallic band', blend(t.page, t.text, 0.12)]] : []),
         ...[...behind, c].map((color) => [`glass over ${color}`, blend(color, t.page, 0.86)])];
       for (const [label, ground] of grounds) {
         assert.ok(contrast(found.accent, ground) >= 4.5, `${theme.id}, ${c} as ${found.accent} on ${label}: ${contrast(found.accent, ground).toFixed(2)}`);
