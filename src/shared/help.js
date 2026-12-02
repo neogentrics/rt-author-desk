@@ -129,7 +129,7 @@ const GUIDES = [
       { type: 'ul', items: [
         'Click an **empty square** to list that edition on that store.',
         'Click a **filled square** to change the listing, set a price, or remove it.',
-        'A square with a red **clash** tag has a real problem. Open the book to see what it is.',
+        'A square with a **ring** round it and a **clash** tag has a real problem. Open the book to see what it is.',
         'Stores you\'ve switched off leave the grid, unless the book is still listed on one.',
       ] },
     ],

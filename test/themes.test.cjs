@@ -73,6 +73,29 @@ for (const theme of LIST.themes) {
   });
 }
 
+// A square with a problem in the store grid. Its tint alone differs too little from an ordinary square on many themes, so it has a ring, and
+// the ring is what has to stand out: 3 to 1, as WCAG asks of a mark that is not text.
+test('a problem square has a ring, drawn in the problem colour', () => {
+  assert.match(css, /td\.cell\.has-problem \{[^}]*outline: 3px solid var\(--problem\); outline-offset: -3px;/);
+});
+
+for (const theme of LIST.themes) {
+  test(`${theme.id}: the ring on a problem square stands out from the squares beside it, with the usual colours and the colour-safe ones`, () => {
+    const t = pageTokens(theme.id);
+    const { surface, field } = mixes(t);
+    const dark = theme.tone === 'dark';
+    // As style.css chooses them: a flat theme keeps to its own colours, and colour-safe colours go by the tone, a flat theme included.
+    const usual = theme.flat ? { problem: t.accent, 'problem-bg': t.page } : dark ? cssColors(':root[data-tone="dark"]') : baseAlerts;
+    const safe = cssColors(dark ? ':root[data-colors="safe"][data-tone="dark"]' : ':root[data-colors="safe"]');
+    for (const [mode, c] of [['the usual colours', usual], ['colour-safe colours', safe]]) {
+      for (const [where, ground] of [['an ordinary square', surface], ['the page', t.page], ['a heading square', field], ['its own tint', c['problem-bg']]]) {
+        const ratio = contrast(c.problem, ground);
+        assert.ok(ratio >= 3, `${theme.id}, ${mode}, against ${where}: ${ratio.toFixed(2)}`);
+      }
+    }
+  });
+}
+
 test('good news, a check and a problem can be read in every mode', () => {
   const sets = {
     light: baseAlerts,

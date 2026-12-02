@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **A problem square in the store grid is easy to see in every theme.** It was marked only by a tint, which all but disappeared on Red, High Contrast, Crimson, Scarlet and Plum, and was faint on several more. It now has a solid ring in the problem colour as well.
+
 ### Changed
 - **The themes are now the Recon Towers suite's shared package** (recon-theme v0.4.0). There are 26 themes and **Auto** (what was Follow System), grouped in the theme button's pop-up, in Preferences and in the View menu. Light and Dark are now **Paper** and **Night**, and the first ten take the suite's colours, so they look a little different. New here: Cyber, Obsidian, Ocean, Azure, Evergreen, Crimson, Scarlet, Solar, Aero Sky and two colour-blind friendly themes.
 - **Metallic** joins Solid and Glass as a finish on top of any theme but High Contrast. View has a **Look** menu in place of the Glass tick.
