@@ -129,6 +129,32 @@ const JUDGE = `async (shot, margin) => {
   return { failures, judged };
 }`;
 
+// A problem square in the store grid, as painted: the pixels of its ring against an ordinary square beside it, which has to be 3 to 1. Its
+// tint alone never reaches 1.4, so this fails if the ring is gone.
+const RING = `async (shot) => {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+  const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
+  g.drawImage(bitmap, 0, 0);
+  const scale = bitmap.width / innerWidth;
+  const pixel = (x, y) => [...g.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3);
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const seen = (td) => { const r = td.getBoundingClientRect(); const at = document.elementFromPoint(r.left + 6, r.bottom - 6); return r.right < innerWidth && r.bottom < innerHeight && r.top >= 0 && at && td.contains(at); };
+  const squares = [...document.querySelectorAll('main td.cell')].filter(seen);
+  const failures = [];
+  let measured = 0;
+  for (const bad of squares.filter((td) => td.classList.contains('has-problem'))) {
+    const beside = squares.find((td) => !td.classList.contains('has-problem') && td.parentElement === bad.parentElement);
+    if (!beside) continue;
+    const b = bad.getBoundingClientRect(), o = beside.getBoundingClientRect();
+    const ring = pixel(b.left + 2, b.top + b.height / 2);
+    const plain = pixel(o.left + 6, o.bottom - 6);
+    measured += 1;
+    if (ratio(ring, plain) < 3) failures.push('problem square ' + measured + ': its edge rgb(' + ring + ') is ' + ratio(ring, plain).toFixed(2) + ' to 1 against the square beside it rgb(' + plain + ')');
+  }
+  return { measured, failures };
+}`;
+
 async function measure(app, groups, margin) {
   const counts = await app.run(`(${TAG})(${JSON.stringify(groups)})`);
   await app.run(`(${HIDE})()`);
@@ -176,6 +202,11 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
     // Found is not enough: each group has to have had words or an icon really measured, or the test is looking at nothing.
     for (const name of Object.keys(counts)) assert.ok(judged[name] > 0, `${screen}: nothing was measured for "${name}" (${counts[name]} found)`);
     bad.push(...failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
+    if (screen === 'book') {
+      const ring = await app.run(`(${RING})(${JSON.stringify(await app.capture())})`);
+      assert.ok(ring.measured > 0, 'book: no problem square was measured');
+      bad.push(...ring.failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
+    }
     await CLOSE[screen]?.(app);
   }
   return bad;

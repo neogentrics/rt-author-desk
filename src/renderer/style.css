@@ -96,7 +96,9 @@ th { background: var(--field); font-size: 0.933rem; }
 td.cell { min-width: 112px; }
 .nowrap { white-space: nowrap; }
 td.cell.gap { color: var(--text-soft); }
-td.cell.has-problem { background: var(--problem-bg); }
+/* A square with a real problem has a ring, not only a tint: on a red or plum page the tint all but disappears, and on others it is faint.
+   The ring is the problem colour, which stands well clear of every theme's page. The wider padding keeps it apart from the focus ring. */
+td.cell.has-problem { background: var(--problem-bg); outline: 3px solid var(--problem); outline-offset: -3px; padding: 10px 12px; }
 .cellbtn { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0; color: inherit; }
 .cellbtn:hover { background: none; }
 .price { display: block; font-size: 0.933rem; }
