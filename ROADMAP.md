@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0 and 1.2.1 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. Nothing else is being built for a release, and 1.3 comes after it. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.2.2 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.3 comes next. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]
@@ -83,7 +83,7 @@ Help in the suite's order; Go to and the Ctrl+K command palette; an icon toolbar
 full About window; updates with "Restart to update"; and accessibility that is checked by tests, not by eye. Not built: the Apps status
 icon at the right end of the toolbar, which the suite asks this app to build early. Whether it comes before 1.0.0 or with the suite
 release (v1.6) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
-to ship. The shared theme package is taken in, with the Metallic look, and is **built but not yet in a release**. The owner decided on one shared theme package, with this app's extra themes added to it. The shortcuts and the toolbar are listed under Ongoing.
+to ship. The shared theme package is taken in, with the Metallic look, and is **released in 1.2.2**. The owner decided on one shared theme package, with this app's extra themes added to it. The shortcuts and the toolbar are listed under Ongoing.
 
 | Feature | Size | Details |
 |---|:-:|---|
@@ -375,7 +375,7 @@ Getting back to where you were, and getting back from a mistake.
 | Code signing | S | Windows and Mac, as for the other apps. |
 | Tutorial & Help Center | M | A first-run tutorial and a Help Center that grow with each release. Any author has to be able to start alone. |
 | Accessibility | S | Screen readers, contrast and keyboard use, checked in the tests. |
-| 🙋 Themes and looks, to the shared rules | M | Built to [the suite's theming rules](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-theming.md). **Built, not yet in a release:** the suite's one shared theme package (the private repo `neogentrics/recon-theme`, tag **v0.4.0**) is taken in by `scripts/theme-sync.mjs`, which writes `theme.lock`. The app commits the copies and the lock, so building never needs that repo, and a test fails if a copy differs from the lock. There are 26 themes and **Auto**, listed by the package's `themes.json`, which the choices are built from, so a theme added later shows up by itself. Light and Dark are now Paper and Night. **Solid, Metallic and Glass** are a choice on top of any theme but High Contrast, and Aero is a plain theme now, with its see-through look coming from Glass. This app's own copies of the themes are gone, and its colours go by the shared names (`--page`, `--text`, `--accent` and the rest). A saved theme is carried over once: Evergreen becomes Evergreen Soft, Blue/Orange keeps its look under its new name, and someone using Aero gets Glass turned on. Tests measure every theme's colour pairs, and the real words on the app's screens in every theme under all three looks, on Windows, Mac and Linux. |
+| 🙋 Themes and looks, to the shared rules | M | Built to [the suite's theming rules](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-theming.md). **Released in 1.2.2:** the suite's one shared theme package (the private repo `neogentrics/recon-theme`, tag **v0.4.0**) is taken in by `scripts/theme-sync.mjs`, which writes `theme.lock`. The app commits the copies and the lock, so building never needs that repo, and a test fails if a copy differs from the lock. There are 26 themes and **Auto**, listed by the package's `themes.json`, which the choices are built from, so a theme added later shows up by itself. Light and Dark are now Paper and Night. **Solid, Metallic and Glass** are a choice on top of any theme but High Contrast, and Aero is a plain theme now, with its see-through look coming from Glass. This app's own copies of the themes are gone, and its colours go by the shared names (`--page`, `--text`, `--accent` and the rest). A saved theme is carried over once: Evergreen becomes Evergreen Soft, Blue/Orange keeps its look under its new name, and someone using Aero gets Glass turned on. Tests measure every theme's colour pairs, and the real words on the app's screens in every theme under all three looks, on Windows, Mac and Linux. |
 | Changeable shortcuts | S | Change any keyboard shortcut in Preferences, as in the other apps. |
 | Adjustable toolbar | S | Hide, reorder and shrink the toolbar buttons, copied from RT Markdown Reader's 3.13 once it ships. |
 | Rate cards | S | Rates checked against each store's own pages before each release. |
