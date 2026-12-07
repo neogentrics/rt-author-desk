@@ -1,7 +1,6 @@
 'use strict';
 // Update checks against this project's GitHub Releases, copied from RT Story Tracker with one change: test builds count.
-// While the app is before 1.0.0 every release is a pre-release (1.0.0-alpha.1, ...), so an installed test build looks at
-// pre-releases too, and a newer test build is a newer version.
+// An installed test build (1.3.0-alpha.1) looks at pre-releases too, and a newer test build is a newer version.
 //  - Installed Windows app and Linux AppImage: the update downloads in the background, then "Restart to update".
 //  - Mac (the app isn't signed yet) and the Linux .deb can't replace themselves, so they're told a new version exists
 //    and given the download page.
@@ -61,10 +60,10 @@ class Updater {
       ({ autoUpdater: this.autoUpdater } = require('electron-updater'));
       this.autoUpdater.autoDownload = true;
       this.autoUpdater.autoInstallOnAppQuit = true;
-      // Test builds are published as pre-releases, so they must be looked at. The file that describes a release is always
-      // latest.yml, whatever the version is called (the publish settings in package.json say the same).
-      this.autoUpdater.allowPrerelease = true;
-      this.autoUpdater.channel = 'latest';
+      // A test build (1.3.0-alpha.1) also looks at test builds; a release looks at releases only. No channel is named here: with
+      // one, electron-updater accepts only a release whose test-build name matches it, so no release was ever found. The file that
+      // describes a release is still latest.yml, as the publish settings in package.json say.
+      this.autoUpdater.allowPrerelease = app.getVersion().includes('-');
       this.autoUpdater.allowDowngrade = false;
       // The place updates come from is fixed: this project's GitHub Releases, as the publish settings in package.json say. Nothing in the
       // environment or the command line can change it (an earlier copy of this file let a variable name another server, which an
