@@ -28,9 +28,9 @@ test('a release beats its own test builds, and a later number beats an earlier o
   assert.ok(newer('1.0.0-alpha.1.1', '1.0.0-alpha.1'), 'more parts win when the rest is equal');
 });
 
-test('the app asks for test builds, and for the same update file a release workflow uploads', () => {
-  assert.match(source, /allowPrerelease = true/);
-  assert.match(source, /channel = 'latest'/);
+test('the app names no channel, and asks for the same update file a release workflow uploads', () => {
+  // What it is offered is tried in updater-releases.test.cjs.
+  assert.ok(!/autoUpdater\.channel\s*=/.test(source), 'a named channel hides every release');
   const pkg = require('../package.json');
   assert.deepEqual(pkg.build.publish.map((p) => [p.provider, p.owner, p.repo, p.channel]), [['github', 'neogentrics', 'rt-author-desk', 'latest']]);
   assert.ok(pkg.dependencies['electron-updater']);

@@ -34,7 +34,7 @@ body:
     attributes:
       label: "App version"
       description: "Help → About, or the version in the name of the file you installed"
-      placeholder: "1.2.2"
+      placeholder: "1.2.3"
   - type: dropdown
     id: os
     attributes:

@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.2.2 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.3 comes next. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1, 1.2.2 and 1.2.3 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3 comes next. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]

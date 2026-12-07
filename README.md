@@ -4,7 +4,7 @@
 
 <br>
 
-[![Version](https://img.shields.io/badge/version-1.2.2-f0a52b?style=for-the-badge&labelColor=0a1a33)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.3-f0a52b?style=for-the-badge&labelColor=0a1a33)](CHANGELOG.md)
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-author-desk/ci.yml?style=for-the-badge&label=tests&labelColor=0a1a33)](https://github.com/neogentrics/rt-author-desk/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-2a4a80?style=for-the-badge&labelColor=0a1a33)](#download)
 [![Offline](https://img.shields.io/badge/works-offline-2e8fe0?style=for-the-badge&labelColor=0a1a33)](#how-your-library-is-kept)
@@ -22,7 +22,7 @@ nothing else to install.
 RT Author Desk is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his
 own books.
 
-> **Version 1.2.2 is out.** The catalog (1.0): books, editions, ISBNs, store listings, audiobooks and clashes, with backups, a Trash, and a way to get everything
+> **Version 1.2.3 is out.** The catalog (1.0): books, editions, ISBNs, store listings, audiobooks and clashes, with backups, a Trash, and a way to get everything
 > out. And the first of the money: KDP sales reports, royalties, and a calculator with rate cards of your own, marked "early" in the menu until they have been
 > checked against real reports from every store. Version 1.2 adds Match your columns, for reading a report from a store the app has no reader for yet, and
 > the Desk now says which store's next report is ready to download. Version 1.2.1 adds readers for the sales reports from Barnes & Noble Press and Lulu, each
@@ -64,7 +64,9 @@ own books.
 |---|---|---|
 | `.exe` installer, or a portable `.exe` | `.dmg` for Apple silicon or Intel | `AppImage` or `.deb` |
 
-Version 1.2.2 is on the [Releases](https://github.com/neogentrics/rt-author-desk/releases/latest) page. Every change is built and
+**If you have 1.2.2 or earlier on Windows or as the Linux AppImage, download and install this version by hand once:** those versions never found an update.
+
+Version 1.2.3 is on the [Releases](https://github.com/neogentrics/rt-author-desk/releases/latest) page. Every change is built and
 checked on all three systems by [CI](https://github.com/neogentrics/rt-author-desk/actions/workflows/ci.yml), which also installs
 each build and runs a self-test.
 
@@ -97,7 +99,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Bring in your books** | From a CSV file, such as a Notion export: match the columns, check what it found, and bring them in. Every row is accounted for, a title you already have is skipped, and the whole import can be undone |
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |
-| **Updates itself** | Looks for a newer version every few hours, test builds included, on Windows and the Linux AppImage. A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |
+| **Updates itself** | Looks for a newer version every few hours on Windows and the Linux AppImage (working from 1.2.3: earlier versions never found one). A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |
 | **Make it yours** | The Recon Towers suite's 26 themes and Auto, in Solid, Metallic or Glass, colour-safe colours, your own accent, panel and background colours, a choice of fonts and text size, from the theme button on every screen and in Preferences (`Ctrl+,`) |
 | **For everyone** | Everything can be done from the keyboard, every control has a name for a screen reader, Windows high contrast works, every theme meets WCAG AA contrast, and colour-safe colours keep good news, checks and problems apart with colour blindness. Tests check all of it |
 | **Private by default** | Your library is an encrypted database on your own computer. Until a password is set it keeps out a casual look, not someone who can use your account |

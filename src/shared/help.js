@@ -315,6 +315,7 @@ const GUIDES = [
     keywords: 'update upgrade version alpha test build release check restart download',
     blocks: [
       { type: 'p', text: 'The first versions of the app were **test builds**, numbered like 1.0.0-alpha.1. Version 1.0.0 is the first full release, and a test build updates to it by itself. After that, each release updates to the next.' },
+      { type: 'p', text: 'Versions up to 1.2.2 on Windows and the Linux AppImage never found an update. If you have one of those, download 1.2.3 or later and install it by hand once. Your library stays as it is.' },
       { type: 'ul', items: [
         'Choose **Help, then Check for Updates…** at any time. The app also checks by itself a few seconds after it opens, and every few hours. To stop that, turn off **Look for new versions by itself** under **Updates** in Preferences: the app then contacts no one until you choose Check for Updates.',
         'On **Windows** and the Linux **AppImage**, an update downloads in the background and you are asked to restart when it is ready.',

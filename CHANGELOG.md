@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-07
+
+Updates work. **If you have 1.2.2 or earlier on Windows or as the Linux AppImage, download this version from the Releases page and install it by hand once.** Those versions cannot find it themselves. Your library stays as it is.
+
+### Fixed
+- **The app never found an update on Windows or as the Linux AppImage.** It asked in a way that no released version could match, and failed quietly. It now finds the newest release. A Mac and the `.deb` were not affected: they ask another way.
+
 ## [1.2.2] - 2026-12-07
 
 A new set of themes shared with the other Recon Towers apps, a Metallic finish, and a store grid whose problem squares are easy to see. Nothing in your library changes.
