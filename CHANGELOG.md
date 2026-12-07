@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Accounts** (the first part of 1.3). A list of every service your publishing uses: what it is for, the login email, account number, plan, status and priority, what it costs and when it renews (database step 13). There is **no place for passwords**: the locked vault is not built yet.
+- **What it all costs a year**, one total for each currency, and renewals on the Desk from 30 days before, until the date is moved on.
+- A removed account waits in the Trash for 30 days, and accounts are in the export and in backups.
+
 ### Fixed
 - **A problem square in the store grid is easy to see in every theme.** It was marked only by a tint, which all but disappeared on Red, High Contrast, Crimson, Scarlet and Plum, and was faint on several more. It now has a solid ring in the problem colour as well.
 

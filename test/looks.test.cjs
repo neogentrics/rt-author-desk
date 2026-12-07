@@ -23,6 +23,7 @@ const SCREENS = {
     'toolbar buttons': '.toolbar .tb-btn', 'the app\'s name in the sidebar': '.side .brand', 'screens in the sidebar': '.side a', 'marks in the sidebar': '.side .tally, .side .count',
     'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'quiet words': 'main .lead, main .action, main .note', 'chips': 'main .chip', 'links': 'main .card a', 'buttons': 'main button',
   },
+  accounts: { 'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'names': 'main .list strong', 'quiet words': 'main .lead, main .note', 'buttons': 'main button' },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   popup: { 'pop-up labels': '.popover label, .popover .label', 'the theme box': '.popover select', 'the three looks': '.popover .seg button', 'pop-up links': '.popover button.link' },
   preferences: { 'dialog headings': 'dialog h2, dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
@@ -168,6 +169,7 @@ const settle = (app) => app.run('new Promise((done) => requestAnimationFrame(() 
 // How to bring each screen up, and how to put it away.
 const OPEN = {
   desk: async (app) => { await app.goTo('#/'); await app.until("document.querySelector('main h1') && document.querySelector('main .card')", 'the Desk'); },
+  accounts: async (app) => { await app.goTo('#/accounts'); await app.until("document.querySelector('main .card .list')", 'the accounts'); },
   book: async (app, bookId) => {
     await app.goTo(`#/book/${bookId}`);
     await app.until("document.querySelector('main table')", 'the store grid');

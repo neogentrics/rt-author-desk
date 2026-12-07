@@ -29,7 +29,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.0](#v10--the-catalog) | The catalog | **Released as 1.0.0 on 22 November 2026.** Contributors and credits and the suite's look and feel are built |
 | [v1.1](#v11--the-money) | The money | **Part released as 1.1.0 on 22 November 2026.** KDP import and royalties, the calculator with your own rate cards, and one price check. Barnes & Noble Press's reader followed in 1.2.1, to be confirmed on a real file. The other stores' readers, two price checks and the test against real reports are still to do |
 | [v1.2](#v12--every-store) | Every store | **Part released as 1.2.0 on 22 November 2026.** Match your columns, the notice when a kept layout no longer fits, and Reports due are built. **1.2.1, on 27 November 2026,** added readers for Lulu and Barnes & Noble Press, built from each store's description, to be confirmed on real files. The other readers are still to do |
-| [v1.3](#v13--accounts-and-the-vault) | Accounts and the vault | Planned |
+| [v1.3](#v13--accounts-and-the-vault) | Accounts and the vault | **Started.** Accounts and what they cost are built, not in a release. The rest waits for the owner |
 | [v1.4](#v14--what-a-book-really-made) | What a book really made | Planned |
 | [v1.5](#v15--launch-a-book) | Launch a book | Planned |
 | [v1.6](#v16--the-recon-towers-suite) | The Recon Towers suite | Planned |
@@ -187,6 +187,8 @@ and nothing is half imported.
 ## v1.3 — Accounts and the vault
 
 🙋 Every service the business uses, and the logins for them, kept safe.
+
+**Where it stands.** The first batch is built and **not in a release**: the list of accounts, what they cost a year, and renewals on the Desk. It holds no passwords. The business checklist, the vault, the ways back in and the app lock are not started, and wait for the owner's decisions.
 
 | Feature | Size | Details |
 |---|:-:|---|

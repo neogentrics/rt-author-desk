@@ -15,7 +15,8 @@ protection, and each one sits inside the last.
 beside it in a file, wrapped with a key that is the same in every copy of the app. That stops another program reading the file by opening it. It does
 not stop anyone who can use your computer account, or who gets a copy of the library together with its key file, and a backup is exactly that, so a
 backup is only as private as the folder it is kept in. A password, which is what makes the lock real, comes in a later version. The vault and personal
-money are not built, and the rest of this page is the design for them, which gets an independent review before it ships.
+money are not built, and the rest of this page is the design for them, which gets an independent review before it ships. The list of accounts
+(login emails and account numbers, no passwords) is part of the library, so it is protected only as the library is, and it is in backups and exports.
 
 | Level | What's in it | How it's protected |
 |---|---|---|

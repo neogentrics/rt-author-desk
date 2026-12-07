@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts'];
 
 const GUIDES = [
   {
@@ -265,7 +265,7 @@ const GUIDES = [
     blocks: [
       { type: 'h', text: 'The Trash' },
       { type: 'ul', items: [
-        'Removing a book, an edition or a listing moves it to the **Trash**, where it waits for **30 days**. After that it is removed for good.',
+        'Removing a book, an edition, a listing or an account moves it to the **Trash**, where it waits for **30 days**. After that it is removed for good.',
         'An edition takes its listings, prices and recordings with it, and the ISBNs it held go back in your register. Bringing the edition back returns all of it, exactly as it was.',
         'Open **Trash** in the menu on the left. Something can\'t come back before what it belongs to: an edition needs its book, and the Trash says so if its book is in there too.',
       ] },
@@ -364,6 +364,30 @@ const GUIDES = [
     ],
   },
   {
+    slug: 'accounts',
+    title: 'Accounts and what they cost',
+    summary: 'The services your publishing uses, their yearly cost and when they renew.',
+    keywords: 'account service subscription login email account number plan cost renewal renew reminder yearly monthly password vault',
+    blocks: [
+      { type: 'p', text: '[Accounts](go:accounts) is a list of every service your publishing uses: the stores you sell through, what you promote with, and what keeps the business running, such as a website.' },
+      { type: 'h', text: 'What to write down' },
+      { type: 'p', text: 'Only the name and the kind are needed. You can add what it is for, the login email, the account number, the plan, its status and priority, what it costs and how often, and the date it renews.' },
+      { type: 'note', text: '**Do not put passwords or security answers here.** The locked vault for them is not built yet. This list is protected the same way as the rest of your library, so see [where your library is kept](help:library). It is also in your export and your backups.' },
+      { type: 'h', text: 'What it costs a year' },
+      { type: 'ul', items: [
+        'The total counts the accounts **in use**. A monthly cost is counted twelve times, and something paid once is left out.',
+        'Each currency has its own total. They are never added together.',
+        'Accounts in use with no cost written down are counted for you, so you know the total is not the whole story.',
+      ] },
+      { type: 'h', text: 'Renewals' },
+      { type: 'ul', items: [
+        'The [Desk](go:desk) lists each account that renews in the next 30 days, and each date that has passed. A **closed** account is never listed.',
+        'When it has renewed, choose **Renewed** on the Accounts screen. The app suggests the next date a month or a year on. Check it against the service.',
+        'The app does not contact the service, and it cannot know whether you were charged.',
+      ] },
+    ],
+  },
+  {
     slug: 'faq',
     title: 'Common questions',
     summary: 'Short answers.',
@@ -378,7 +402,7 @@ const GUIDES = [
       { type: 'h', text: 'Can I use it with the keyboard, a screen reader or Windows high contrast?' },
       { type: 'p', text: 'Yes. Everything can be done from the keyboard: **Tab** moves along the toolbar, the sidebar and the page (the first stop is a **Skip to the page** link), **Ctrl+K** goes to anything, and **Esc** closes a window and puts you back where you were. Every button, link and field has a name a screen reader can say, and windows are named. Windows high contrast is supported. The themes all meet the WCAG AA contrast standard, **Colour-safe colours** keep good news, checks and problems apart with colour blindness, and [Preferences](help:look) has a larger text size. These are checked by tests, not by eye.' },
       { type: 'h', text: 'How do I undo a mistake?' },
-      { type: 'p', text: 'Removing a book, an edition or a listing moves it to the [Trash](help:trash-and-backups) for 30 days, and you can bring it back. Clashes you dismiss can be brought back. For everything else, make [backups](help:trash-and-backups).' },
+      { type: 'p', text: 'Removing a book, an edition, a listing or an account moves it to the [Trash](help:trash-and-backups) for 30 days, and you can bring it back. Clashes you dismiss can be brought back. For everything else, make [backups](help:trash-and-backups).' },
       { type: 'h', text: 'Where do I report a problem or ask for something?' },
       { type: 'p', text: 'Choose **Help, then Report a Problem**. It opens the page for it in your browser.' },
     ],
