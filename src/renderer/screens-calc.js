@@ -63,7 +63,7 @@
 
   // "70" or "70%" or "7.5" as the rate the calculator wants (0.70, 0.075), by moving the point, so nothing is ever a floating-point number.
   function percentToRate(text) {
-    const t = String(text ?? '').trim().replace(/%$/, '');
+    const t = String(text ?? '').trim().replace(/%$/, '').replace(/^(\d{1,3}),(\d{1,2})$/, '$1.$2'); // "66,5" is 66.5
     if (!/^\d+(\.\d+)?$/.test(t)) return t; // the app says in words what is wrong with it
     const [whole, fraction = ''] = t.split('.');
     const scale = fraction.length + 2;

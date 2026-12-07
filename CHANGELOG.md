@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 A new set of themes shared with the other Recon Towers apps, a Metallic finish, and a store grid whose problem squares are easy to see. Nothing in your library changes.
 
 ### Fixed
+- **A price typed with a decimal comma is no longer saved a hundred times too big.** Typing `12,50` saved 1,250.00. It is now read as 12.50, in a listing's price, the calculator and your own rate cards. What could mean two numbers, such as `1,234`, is refused with the reason. **If you have typed a price with a comma before, check it:** it is on the book's listing, and **Change** puts it right.
 - **A problem square in the store grid is easy to see in every theme.** It was marked only by a tint, which all but disappeared on Red, High Contrast, Crimson, Scarlet and Plum, and was faint on several more. It now has a solid ring in the problem colour as well.
 
 ### Changed

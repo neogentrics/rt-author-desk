@@ -4,7 +4,7 @@
 // Rules in this file are the ones in docs/design/data-model.md.
 const { isRealDate } = require('../shared/dates');
 const { parseIsbn } = require('../shared/isbn');
-const { MoneyError, money, parseMoney } = require('../shared/money');
+const { MoneyError, money, parseTypedMoney } = require('../shared/money');
 const { ROLES, roleLabel: roleName } = require('../shared/credits');
 const { BUILT_IN_STORES } = require('./storage/schema');
 
@@ -366,12 +366,13 @@ class Catalog {
     if (!fromDate) throw new CatalogError('A price needs the date it starts.');
     let price;
     try {
-      price = parseMoney(amount, currency);
+      price = parseTypedMoney(amount, currency);
     } catch (error) {
       if (!(error instanceof MoneyError)) throw error;
       if (/currency/i.test(error.message)) {
         throw new CatalogError(`${String(currency ?? '').trim() || 'No currency'} isn't a currency this app knows. Use its three-letter code, such as USD, GBP or EUR.`);
       }
+      if (error.why) throw new CatalogError(error.message);
       throw new CatalogError(`"${String(amount).trim()}" isn't a price. Write it as you would on the store, such as 12.99.`);
     }
     if (price.minor < 0n) throw new CatalogError("A price can't be below zero. Use 0 for free.");

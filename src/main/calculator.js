@@ -6,7 +6,7 @@
 //
 // Everything is worked out exactly and rounded once, at the end, the way a store's own calculator does it.
 const shipped = require('./rates/cards.json');
-const { exponentOf, format, money, parseDecimal, roundTo, toDecimalString } = require('../shared/money');
+const { exponentOf, format, money, parseDecimal, readTyped, roundTo, toDecimalString } = require('../shared/money');
 const { isRealDate } = require('../shared/dates');
 
 class CalculatorError extends Error {
@@ -20,11 +20,20 @@ const DEDUCTIONS = { delivery: 'Delivery cost', printing: 'Printing cost' };
 const NEAR = 1; // A rate line closer than this (in whole currency units) is worth pointing out.
 
 // ---- Exact decimals ---------------------------------------------------------------------------------------------------
+// An earlier version saved a card's figure with its decimal comma ("12,50"), so one or two digits after a comma are read as such.
 const dec = (text, what) => {
   try {
-    return parseDecimal(text);
+    return parseDecimal(typeof text === 'string' ? text.replace(/^\s*(\d*),(\d{1,2})\s*$/, '$1.$2') : text);
   } catch {
     throw new CalculatorError(`${what} isn't a number: "${text}".`);
+  }
+};
+// A figure a person typed. A card's own figures are read with dec().
+const typed = (text, what, places) => {
+  try {
+    return parseDecimal(readTyped(text, places));
+  } catch (error) {
+    throw new CalculatorError(error.why ? `${what}: ${error.message}` : `${what} isn't a number: "${text}".`);
   }
 };
 const lift = (a, scale) => a.digits * 10n ** BigInt(scale - a.scale);
@@ -102,6 +111,11 @@ class Calculator {
     for (const key of ['applies_from', 'applies_until']) if (merged[key] != null) this.#mustBeDate(merged[key], key === 'applies_from' ? 'The start date' : 'The end date');
     if (merged.applies_from && merged.applies_until && merged.applies_until < merged.applies_from) throw new CalculatorError('The card ends before it starts.');
     const options = this.#checkedOptions(merged.options, merged.delivery);
+    // The delivery figures are kept as plain numbers, so a decimal comma is never saved to be read again later.
+    const delivery = merged.delivery ? { ...merged.delivery } : null;
+    for (const [key, what] of [['per_mb', 'The delivery cost per MB'], ['minimum', 'The lowest delivery cost']]) {
+      if (delivery?.[key] != null && String(delivery[key]).trim() !== '') delivery[key] = toRate(typed(delivery[key], what));
+    }
     let basedOn = merged.based_on ?? null;
     let basedVersion = merged.based_on_version ?? null;
     if (fields.based_on) {
@@ -115,7 +129,7 @@ class Calculator {
       name: String(merged.name ?? '').trim(), based_on: basedOn, based_on_version: basedVersion, store_id: merged.store_id,
       format: String(merged.format).trim(), channel: String(merged.channel ?? '').trim(), currency: merged.currency,
       applies_from: merged.applies_from ?? null, applies_until: merged.applies_until ?? null, options: JSON.stringify(options),
-      delivery: merged.delivery ? JSON.stringify(merged.delivery) : null, notes: String(merged.notes ?? '').trim(),
+      delivery: delivery ? JSON.stringify(delivery) : null, notes: String(merged.notes ?? '').trim(),
     });
     return this.ownCards().find((c) => c.id === row.id);
   }
@@ -235,7 +249,7 @@ class Calculator {
   #price(value, currency, what = 'The price') {
     let amount;
     try {
-      amount = money(roundTo(dec(value, what), exponentOf(currency)), currency);
+      amount = money(roundTo(typed(value, what, exponentOf(currency)), exponentOf(currency)), currency);
     } catch (error) {
       if (error instanceof CalculatorError) throw error;
       throw new CalculatorError(`${what} isn't an amount: "${value}".`);
@@ -250,14 +264,14 @@ class Calculator {
     const out = {};
     if (uses('printing')) {
       if (printingCost == null || String(printingCost).trim() === '') throw new CalculatorError("Enter the printing cost per copy. KDP's own printing cost calculator gives it for your page count and ink.");
-      const cost = dec(printingCost, 'The printing cost');
+      const cost = typed(printingCost, 'The printing cost');
       if (cost.digits < 0n) throw new CalculatorError("The printing cost can't be negative.");
       out.printing = cost;
     }
     const sized = uses('delivery') || card.options.some((o) => o.price_min_by_file_mb);
     if (sized) {
       if (fileMb == null || String(fileMb).trim() === '') throw new CalculatorError("Enter the ebook file's size in MB. It sets the delivery cost and the lowest price.");
-      const mb = dec(fileMb, 'The file size');
+      const mb = typed(fileMb, 'The file size');
       if (mb.digits <= 0n) throw new CalculatorError('The file size has to be more than zero.');
       out.fileMb = mb;
     }
@@ -358,13 +372,14 @@ class Calculator {
       if (!name) throw new CalculatorError(`${where} needs a name, such as "70% option".`);
       if (seen.has(name)) throw new CalculatorError(`Two rates are called "${name}". Give each its own name.`);
       seen.add(name);
-      const rate = dec(o.rate, `${where}'s rate`);
+      const rate = typed(o.rate, `${where}'s rate`);
       if (rate.digits <= 0n || compare(rate, { digits: 1n, scale: 0 }) > 0) throw new CalculatorError(`${where}'s rate has to be more than 0% and at most 100%.`);
       const clean = { name, rate: toRate(rate), deduct: [] };
       for (const key of ['price_min', 'price_max']) {
         if (o[key] == null || o[key] === '') continue;
-        if (dec(o[key], `${where}'s ${key === 'price_min' ? 'lowest' : 'highest'} price`).digits < 0n) throw new CalculatorError(`${where}'s prices can't be negative.`);
-        clean[key] = String(o[key]).trim();
+        const limit = typed(o[key], `${where}'s ${key === 'price_min' ? 'lowest' : 'highest'} price`);
+        if (limit.digits < 0n) throw new CalculatorError(`${where}'s prices can't be negative.`);
+        clean[key] = toRate(limit);
       }
       if (clean.price_min != null && clean.price_max != null && compare(dec(clean.price_min), dec(clean.price_max)) > 0) throw new CalculatorError(`${where}'s lowest price is above its highest.`);
       if (o.price_min_by_file_mb) clean.price_min_by_file_mb = o.price_min_by_file_mb.map(([mb, price]) => [Number(mb), String(price)]);
