@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-07
+
+A new set of themes shared with the other Recon Towers apps, a Metallic finish, and a store grid whose problem squares are easy to see. Nothing in your library changes.
+
 ### Fixed
 - **A problem square in the store grid is easy to see in every theme.** It was marked only by a tint, which all but disappeared on Red, High Contrast, Crimson, Scarlet and Plum, and was faint on several more. It now has a solid ring in the problem colour as well.
 
@@ -14,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Metallic** joins Solid and Glass as a finish on top of any theme but High Contrast. View has a **Look** menu in place of the Glass tick.
 - **Your saved look is carried over, once.** This app's Evergreen is now **Evergreen Soft** (the new Evergreen is a different, deeper green). Blue/Orange is the same theme under the shared name. **Aero** used to be see-through by itself: if you used it, **Glass** is turned on so it still is, and you can turn it off.
 - **Customize Theme** works as before on every theme but High Contrast. A filled button now takes exactly the colour you pick, with black or white words on it. Your colour used as links and marks on the page is still changed only as much as it takes to be read.
+- **Built on Electron 45.5.0** (from 45.4.1).
+- **A build tool was updated** to close a hole in it (cross-spawn 7.1.2). It is used to make the installers and is not part of the app you download.
 
 ## [1.2.1] - 2026-11-27
 
