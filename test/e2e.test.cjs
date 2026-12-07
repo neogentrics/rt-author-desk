@@ -1156,6 +1156,71 @@ e2e('Back to the usual in Preferences takes your colours off too', async (app) =
   assert.deepEqual((await app.run('window.desk.settings()')).brand, { accent: '', panel: '', background: '' });
 });
 
+// ---- Accounts ----
+
+e2e('an account is added and changed in its form, shows on the Desk when it renews, and comes back from the Trash', async (app) => {
+  await app.goTo('#/accounts');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  await app.clickText('Add an account', 'main');
+  await app.until("document.querySelector('dialog #f-name')", 'the form');
+  await app.fill('#f-name', 'Made-up Host');
+  await app.fill('#f-kind', 'business');
+  await app.fill('#f-amount', '12.50');
+  await app.fill('#f-period', 'month');
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await app.fill('#f-renews_on', soon);
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('#yearly')", 'the yearly cost');
+  let [account] = (await app.call('accounts')).accounts;
+  assert.deepEqual([account.cost, account.currency, account.status], ['1250', 'USD', 'in-use']);
+
+  // Saving the form again without touching it changes nothing, and a new amount keeps its currency.
+  await app.clickText('Edit', 'main');
+  await app.until("document.querySelector('dialog #f-amount')");
+  assert.equal(await app.run("document.querySelector('#f-amount').value"), '12.50');
+  await app.fill('#f-amount', '15');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  [account] = (await app.call('accounts')).accounts;
+  assert.deepEqual([account.cost, account.currency, account.period], ['1500', 'USD', 'month']);
+
+  await app.goTo('#/');
+  await app.until("document.querySelector('#renewals')", 'the renewal on the Desk, with no books yet');
+
+  await app.goTo('#/accounts');
+  await app.until("document.querySelector('main .list')");
+  await app.clickText('Renewed', 'main');
+  await app.until("document.querySelector('dialog #f-renews_on')", 'the next date');
+  const next = await app.run("document.querySelector('#f-renews_on').value");
+  assert.ok(next > soon, 'a later date is suggested');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  assert.equal((await app.call('accounts')).accounts[0].renews_on, next);
+
+  await app.clickText('Remove', 'main');
+  await app.until("document.querySelector('dialog button.danger')");
+  await app.clickText('Remove', 'dialog');
+  await app.until("document.querySelector('main .card.empty')", 'the list to be empty again');
+  const [binned] = await app.call('trash');
+  assert.equal(binned.kind, 'account');
+  await app.call('restoreTrash', { id: binned.id });
+  assert.equal((await app.call('accounts')).accounts.length, 1);
+
+  // A cost added to an account that had none takes the currency the form shows.
+  await app.call('saveAccount', { name: 'No cost yet' });
+  await app.goTo('#/');
+  await app.goTo('#/accounts');
+  await app.until(`document.querySelector('[aria-label="Edit No cost yet"]')`);
+  await app.click('[aria-label="Edit No cost yet"]');
+  await app.until("document.querySelector('dialog #f-amount')");
+  await app.fill('#f-amount', '30');
+  await app.fill('#f-period', 'year');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  const added = (await app.call('accounts')).accounts.find((a) => a.name === 'No cost yet');
+  assert.deepEqual([added.cost, added.currency], ['3000', 'USD']);
+});
+
 // ---- Settings from 1.2.1 ----
 
 test('settings from 1.2.1 open as they looked, and a choice made afterwards is not moved back on the next start', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 120_000 }, async () => {
@@ -1233,7 +1298,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);
@@ -1260,6 +1325,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
   await clickIn('dialog', 'Set a price'); await settle(300); await check('the price window, over the square'); await closeAll();
   await app.run(kobo); await settle(400); await clickIn('dialog', 'Change what it shows'); await settle(300); await check('the credits a store shows, over the square'); await closeAll();
   await app.goTo('#/clashes'); await settle(300); await clickIn('main', 'Dismiss'); await settle(300); await check('dismissing a clash'); await closeAll();
+  await app.goTo('#/accounts'); await settle(300); await clickIn('main', 'Edit'); await settle(300); await check('the account form'); await closeAll();
   await app.goTo('#/names'); await settle(300);
   await clickIn('main', 'Add a store'); await settle(300); await check('adding a store'); await closeAll();
   await clickIn('main', 'Add a person'); await settle(300); await check('adding a person'); await closeAll();

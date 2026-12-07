@@ -98,6 +98,14 @@
     if (saved && made) location.hash = `#/book/${encodeURIComponent(made.book_id)}`;
   };
 
+  // Accounts that renew soon, and dates that have gone by without being moved on.
+  const renewals = (list) => (list.length ? h('section', { class: 'card check', 'aria-labelledby': 'renewals' }, h('h2', { id: 'renewals' }, 'Renewals'),
+    h('ul', { class: 'list' }, list.map((r) => h('li', null,
+      h('strong', null, r.name),
+      r.days < 0 ? `: was due ${AD.longDate(r.date)} (${AD.days(r.days)})` : `: renews ${AD.longDate(r.date)} (${AD.days(r.days)})`,
+      r.cost_shown ? `, ${r.cost_shown}` : ''))),
+    h('p', null, h('a', { href: '#/accounts' }, 'Open Accounts'))) : null);
+
   AD.routes[''] = async () => {
     const home = await AD.call('desk');
     const out = [h('h1', null, 'Your desk')];
@@ -107,12 +115,13 @@
         h('h2', null, 'Start your catalog'),
         h('p', { class: 'lead' }, 'Add a book, then its editions, where it is sold and what it costs. Your desk will show what needs you.'),
         h('p', { class: 'row' }, h('button', { class: 'primary', onclick: AD.addBook }, 'Add your first book'), h('button', { onclick: AD.importBooks }, 'Bring in books from a file…'), AD.tourButton())));
+      out.push(renewals(home.renewals));
       return out;
     }
 
     out.push(h('p', { class: 'lead' }, home.problems.length
       ? `${AD.plural(home.problems.length, 'thing')} to fix.`
-      : home.nextRelease ? 'Nothing is broken.' : 'Nothing needs you today.'));
+      : home.nextRelease ? 'Nothing is broken.' : home.renewals.length ? 'Nothing is broken. A renewal needs a look.' : 'Nothing needs you today.'));
 
     const next = home.nextRelease;
     if (next) {
@@ -132,6 +141,7 @@
       out.push(h('section', { class: 'card problem', 'aria-labelledby': 'fix' }, h('h2', { id: 'fix' }, 'Needs you'),
         h('ul', { class: 'list' }, needs.map((c) => AD.clashItem(c)))));
     }
+    out.push(renewals(home.renewals));
     const later = home.comingSoon.filter((r) => !next || r.listing_id !== next.listing_id || r.edition_id !== next.edition_id || r.date !== next.date);
     if (later.length) {
       out.push(h('section', { class: 'card', 'aria-labelledby': 'soon' }, h('h2', { id: 'soon' }, 'Coming up in the next 30 days'),

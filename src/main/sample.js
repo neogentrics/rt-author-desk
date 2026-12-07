@@ -2,6 +2,7 @@
 // A made-up catalog for looking around: a short series, a standalone book and a few problems to find. It's filled into a
 // separate library that is thrown away afterwards, so nothing in it can touch the real one. Every name is invented, and the
 // dates are counted from today so the Desk always has something coming up.
+const { Accounts } = require('./accounts');
 const { Catalog } = require('./catalog');
 
 function addDays(day, n) {
@@ -55,6 +56,12 @@ function fillSample(library, today) {
   // Book two: coming soon, and not ready.
   c.saveEdition({ book_id: two.id, format: 'ebook', release_date: addDays(today, 21), cover_status: 'draft', files_status: 'draft' });
   c.saveEdition({ book_id: two.id, format: 'paperback', release_date: addDays(today, 28), cover_status: 'not started' });
+
+  // Three services the made-up press uses. One renews soon.
+  const accounts = new Accounts(library);
+  accounts.save({ name: 'Press website', kind: 'business', purpose: 'The website and its address', login_email: 'press@example.com', plan: 'Basic', amount: '120', currency: 'USD', period: 'year', renews_on: addDays(today, 12) });
+  accounts.save({ name: 'Mailing list', kind: 'marketing', purpose: 'News to readers', login_email: 'writer@example.com', amount: '9', currency: 'USD', period: 'month', renews_on: addDays(today, 47), priority: 'medium' });
+  accounts.save({ name: 'Amazon KDP', kind: 'store', store_id: 'store-kdp', purpose: 'Ebooks and paperbacks', login_email: 'writer@example.com', account_number: 'SAMPLE-0001', priority: 'high' });
   return { books: 3 };
 }
 

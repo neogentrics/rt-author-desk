@@ -1,8 +1,10 @@
 'use strict';
 // Everything the window may ask the app to do. The window never sees the database: it names one of these calls, and gets
 // back plain data or a plain-words problem. Kept apart from Electron so it's tested like any other module.
+const { Accounts } = require('./accounts');
 const { Catalog, CatalogError } = require('./catalog');
 const { ROLES, roleLabel } = require('../shared/credits');
+const { KINDS, PERIODS, PRIORITIES, STATUSES } = require('../shared/accounts');
 const { ClashError, dismissClash, findClashes, restoreClash } = require('./clashes');
 const { BookImportError, BookImporter } = require('./books-import');
 const { Calculator, CalculatorError } = require('./calculator');
@@ -17,8 +19,15 @@ const { MoneyError, format, toDecimalString } = require('../shared/money');
 
 const FRIENDLY = [BookImportError, CalculatorError, CatalogError, ClashError, ImportError, MoneyError, RoyaltyError];
 
+function mostUsed(values) {
+  const counts = new Map();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 function createApi(library, { now = () => new Date(), locale } = {}) {
   const catalog = new Catalog(library);
+  const accounts = new Accounts(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -147,6 +156,24 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     acceptBooksImport: (args) => booksImporter.accept(args),
     undoBooksImport: ({ id }) => booksImporter.undo({ id }),
     booksImports: () => booksImporter.history(),
+
+    // ---- Accounts: the services the business uses, what they cost and when they renew. No passwords. ----
+    accounts: () => {
+      const list = accounts.list(options());
+      return {
+        accounts: list,
+        yearly: accounts.yearly({ locale }),
+        stores: catalog.stores().map(({ id, name }) => ({ id, name })),
+        kinds: KINDS,
+        statuses: STATUSES,
+        priorities: PRIORITIES,
+        periods: PERIODS,
+        // The currency a new account starts with: the one used most among the others.
+        currency: mostUsed(list.map((a) => a.currency).filter(Boolean)) ?? 'USD',
+      };
+    },
+    saveAccount: (fields) => ({ id: accounts.save(fields).id }),
+    removeAccount: ({ id }) => (trash.removeAccount(id), true),
 
     // ---- Names and stores ----
     names: () => ({

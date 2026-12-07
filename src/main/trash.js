@@ -1,5 +1,5 @@
 'use strict';
-// The Trash. A book, an edition or a listing that's removed isn't gone: a whole copy of it, and of everything that went with it,
+// The Trash. A book, an edition, a listing or an account that's removed isn't gone: a whole copy of it, and of everything that went with it,
 // waits here for 30 days, and putting it back is exact (the same records, the same ids, the same dates). After 30 days it is
 // removed for good. An edition takes its listings, prices and recordings with it, and the ISBNs it held go back to the register.
 const { Catalog, CatalogError } = require('./catalog');
@@ -62,6 +62,15 @@ class Trash {
     })();
   }
 
+  removeAccount(id) {
+    const account = this.#need('accounts', id, "That account isn't in your list.");
+    return this.library.db.transaction(() => {
+      const item = this.#keep('account', account.name, { rows: { accounts: [account] } });
+      this.library.remove('accounts', id);
+      return item;
+    })();
+  }
+
   // ---- What's in it ----
 
   list() {
@@ -82,7 +91,7 @@ class Trash {
     const { rows, isbns = [] } = JSON.parse(item.payload);
     const L = this.library;
     L.db.transaction(() => {
-      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices']) {
+      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts']) {
         for (const row of rows[table] ?? []) {
           const fixed = { ...row };
           // A series or pen name that has gone since leaves the book without one, rather than pointing at nothing.
@@ -94,6 +103,7 @@ class Trash {
           // A person who has gone since can't be credited, and a store can't show a credit that isn't there.
           if (table === 'credits' && !L.get('people', fixed.person_id)) continue;
           if (table === 'listing_credits' && !L.get('credits', fixed.credit_id)) continue;
+          if (table === 'accounts' && fixed.store_id && !L.get('stores', fixed.store_id)) fixed.store_id = null;
           if (table === 'listings') {
             if (fixed.isbn_id && !L.get('isbns', fixed.isbn_id)) fixed.isbn_id = null;
             if (fixed.recording_id && !L.get('recordings', fixed.recording_id)) fixed.recording_id = null;
@@ -155,6 +165,7 @@ class Trash {
       if (!L.get('books', edition.book_id)) return inTrash(L, 'book', edition.book_id) ? 'Its book is in the Trash too. Bring the book back first.' : 'Its book is gone, so it has nowhere to go.';
       return null;
     }
+    if (item.kind === 'account') return L.get('accounts', rows.accounts[0].id) ? 'This account is already back.' : null;
     const listing = rows.listings[0];
     if (L.get('listings', listing.id)) return 'This listing is already back.';
     if (!L.get('editions', listing.edition_id)) return inTrash(L, 'edition', listing.edition_id) ? 'Its edition is in the Trash too. Bring the edition back first.' : 'Its edition is gone, so it has nowhere to go.';

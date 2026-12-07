@@ -47,6 +47,8 @@ const TABLES = {
   own_rate_cards: ['name', 'based_on', 'based_on_version', 'store_id', 'format', 'channel', 'currency', 'applies_from', 'applies_until',
     'options', 'delivery', 'notes'],
   report_layouts: ['name', 'store_id', 'sheet', 'headers', 'columns', 'options'],
+  accounts: ['name', 'kind', 'purpose', 'store_id', 'login_email', 'account_number', 'plan', 'status', 'priority', 'cost', 'currency',
+    'period', 'renews_on', 'notes'],
 };
 
 // The stores every library starts with. Their IDs are fixed, so two computers that each made a new library agree on
@@ -402,6 +404,38 @@ const STEPS = [
       // A report with two currencies (B&N Press's) gives the list price in the one a copy was sold in and the royalty in the one you are paid
       // in. `currency` stays the royalty's. This is the list and offer prices' own, and is empty when it is the same.
       db.exec("ALTER TABLE sale_lines ADD COLUMN price_currency TEXT CHECK (price_currency IS NULL OR price_currency GLOB '[A-Z][A-Z][A-Z]');");
+    },
+  },
+  {
+    version: 13,
+    up(db) {
+      // The services the business uses. No password or other secret has a column here: those belong to the vault, which is kept apart.
+      // The Trash learns to hold an account, which SQLite can only be taught by making its table again with the longer list.
+      db.exec(`
+        CREATE TABLE accounts (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+          kind TEXT NOT NULL DEFAULT 'other' CHECK (kind IN ('store', 'marketing', 'business', 'other')),
+          purpose TEXT NOT NULL DEFAULT '', store_id TEXT, login_email TEXT NOT NULL DEFAULT '', account_number TEXT NOT NULL DEFAULT '',
+          plan TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'in-use' CHECK (status IN ('in-use', 'to-set-up', 'paused', 'closed')),
+          priority TEXT NOT NULL DEFAULT '' CHECK (priority IN ('', 'high', 'medium', 'low')),
+          cost TEXT CHECK (cost IS NULL OR (cost GLOB '[0-9]*' AND cost NOT GLOB '*[^0-9]*')),
+          currency TEXT CHECK (currency IS NULL OR currency GLOB '[A-Z][A-Z][A-Z]'),
+          period TEXT NOT NULL DEFAULT '' CHECK (period IN ('', 'month', 'year', 'once')),
+          renews_on TEXT CHECK (renews_on IS NULL OR renews_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account')), label TEXT NOT NULL DEFAULT '',
+          payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
     },
   },
 ];

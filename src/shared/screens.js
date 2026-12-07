@@ -13,6 +13,7 @@ const SCREENS = [
   { key: 'clashes', hash: 'clashes', label: 'Clashes' },
   { key: 'isbns', hash: 'isbns', label: 'ISBNs' },
   { key: 'names', hash: 'names', label: 'Stores and names' },
+  { key: 'accounts', hash: 'accounts', label: 'Accounts' },
   { key: 'trash', hash: 'trash', label: 'Trash' },
 ];
 
