@@ -47,3 +47,12 @@ test('round-trips through JSON', () => {
   const a = m.parseMoney('123456789012345.67', 'USD');
   assert.ok(m.equals(m.fromJSON(JSON.parse(JSON.stringify(m.toJSON(a)))), a));
 });
+
+test('a typed decimal comma is read as one, and what could mean two numbers is refused', () => {
+  const usd = (text) => m.toDecimalString(m.parseTypedMoney(text, 'USD'));
+  for (const [typed, saved] of [['12,50', '12.50'], ['12,5', '12.50'], [',99', '0.99'], ['12.50', '12.50'], ['12', '12.00'],
+    ['1,234.50', '1234.50'], ['12.985', '12.99'], ['1.234,50', '1234.50'], ['1 234,50', '1234.50'], ['1,234,567', '1234567.00']]) assert.equal(usd(typed), saved, typed);
+  for (const typed of ['1,234', '12,505', '1.234,505', '12 50', '12,', '1,23,45', '1.234.56', '$5', '', '1e3']) assert.throws(() => usd(typed), m.MoneyError, typed);
+  assert.equal(m.toDecimalString(m.parseTypedMoney('1,234', 'JPY')), '1234');
+  assert.equal(m.readTyped('0,125'), '0.125');
+});

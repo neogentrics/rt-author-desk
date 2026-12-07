@@ -160,3 +160,15 @@ test('dates are real days, and the gap between two is counted in whole days', ()
   assert.equal(daysBetween('2027-10-30', '2027-11-01'), 2);
   assert.throws(() => daysBetween('2027-02-30', '2027-03-01'), /Not a real date/);
 });
+
+test('a price typed with a decimal comma is saved as that price, and a doubtful one is not saved', () => {
+  const { library, catalog } = fresh();
+  const book = catalog.saveBook({ title: 'The Comma' });
+  const edition = catalog.saveEdition({ book_id: book.id, format: 'ebook' });
+  const listing = catalog.saveListing({ edition_id: edition.id, store_id: 'store-kdp', status: 'live' });
+  const at = { listingId: listing.id, marketplace: 'DE', currency: 'EUR', fromDate: '2027-01-01' };
+  assert.equal(catalog.setPrice({ ...at, amount: '12,50' }).amount.toString(), '1250');
+  refused(() => catalog.setPrice({ ...at, amount: '1,234' }), /could mean 1234 or 1\.234/);
+  assert.equal(catalog.pricesOn(listing.id, '2027-01-01')[0].amount.toString(), '1250');
+  library.close();
+});
