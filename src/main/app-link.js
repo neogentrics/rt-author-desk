@@ -57,7 +57,7 @@ function validEndpoint(endpoint, platform = process.platform) {
 // A name another app gave us, safe to show: no control characters, nothing that reverses the text around it.
 function cleanName(name, fallback = '') {
   if (typeof name !== 'string') return fallback;
-  return name.replace(/[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g, '').trim().slice(0, 80) || fallback;
+  return name.replace(/[\u0000-\u001f\u007f-\u009f\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim().slice(0, 80) || fallback;
 }
 
 function sameKey(a, b) {

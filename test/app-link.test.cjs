@@ -113,7 +113,7 @@ test('a yes links the two, the key is never kept in the open, and what the name 
   const yes = makeThis({ on: true, answer: true });
   track(yes.linking);
   await yes.linking.apply();
-  const other = makeOther(yes.shared, 'rt-story-tracker', 'RT Story Tracker‮\u0000');
+  const other = makeOther(yes.shared, 'rt-story-tracker', 'RT Story Tracker\u202E\u0000');
   await other.server.pairWith('rt-author-desk');
   assert.deepEqual(asks, [{ id: 'rt-story-tracker', name: 'RT Story Tracker' }], 'asked once, with the name cleaned of anything that hides or reverses text');
   const key = Object.values(other.links())[0].key;
@@ -212,7 +212,7 @@ test('hostile requests do not get through: bad ids, names and lines are refused 
   await mine.linking.apply();
   const other = makeOther(mine.shared);
   const [me] = await other.server.found();
-  for (const bad of [{ app: '', name: 'x' }, { app: 'RT', name: 'x' }, { app: '../x', name: 'x' }, { app: 'rt-author-desk', name: 'x' }, { app: 'rt-story-tracker', name: '' }, { app: 'rt-story-tracker', name: '\u0000‮' }]) {
+  for (const bad of [{ app: '', name: 'x' }, { app: 'RT', name: 'x' }, { app: '../x', name: 'x' }, { app: 'rt-author-desk', name: 'x' }, { app: 'rt-story-tracker', name: '' }, { app: 'rt-story-tracker', name: '\u0000\u202E' }]) {
     await assert.rejects(call(me.endpoint, 'pair', bad), (error) => error.code === 'bad_request', JSON.stringify(bad));
   }
   await assert.rejects(call(me.endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker', protocol: 1000, minProtocol: 999 }), (error) => error.code === 'needs_update');
