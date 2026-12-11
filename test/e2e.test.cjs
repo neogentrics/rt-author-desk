@@ -226,6 +226,53 @@ e2e('run from its source, the app does not say it is installed', async () => {
   assert.deepEqual(fs.readdirSync(quiet), [], 'nothing was written');
 }, { env: { NMR_LINK_DIR: quiet } });
 
+// App Link, in the real app. It is off at first and nothing listens; the switch in Preferences turns it on and off; and another app that asks to link only
+// asks: the person answers in this app (the tests answer for them, which only an app run from its source can do), and nothing in the library goes with it.
+const waitFor = async (check, what) => { for (let i = 0; i < 80; i += 1) { if (check()) return; await new Promise((r) => setTimeout(r, 100)); } assert.fail(`${what} never happened`); };
+const otherApp = (folder) => {
+  const { AppLink } = require('../src/main/app-link');
+  let links = {};
+  return { links: () => links, server: new AppLink({ id: 'rt-story-tracker', name: 'RT Story Tracker', folder, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'rtad-other-')), version: '3.16.0', load: () => links, save: (next) => { links = next; }, ask: async () => true }) };
+};
+const linkNo = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-applink-'));
+e2e('App Link: off at first, nothing listens; the switch turns it on, a request to link is a no unless the person says yes, and off puts it away', async (app) => {
+  const presence = path.join(linkNo, 'rt-author-desk.json');
+  assert.equal(fs.existsSync(presence), false, 'off at first: no file, nothing to find');
+  await app.run('void AD.openPreferences()');
+  await app.until("document.querySelector('dialog#preferences[open] #pref-applink')", 'Preferences');
+  assert.equal(await app.run("document.querySelector('#pref-applink').checked"), false);
+  assert.match(await app.run("document.querySelector('#pref-linked').textContent"), /Nothing is listening while this is off/);
+  await app.click('#pref-applink');
+  await waitFor(() => fs.existsSync(presence), 'the app leaving its file');
+  assert.equal(JSON.parse(fs.readFileSync(presence, 'utf8')).id, 'rt-author-desk');
+  assert.equal((await app.run('window.desk.settings()')).appLink, true, 'and the choice is kept');
+  const other = otherApp(linkNo);
+  assert.equal((await other.server.found())[0]?.id, 'rt-author-desk', 'another app can find it, running');
+  // Asking, even repeatedly, as another app's Link all would: the person (here, the test's "no") answers, and nothing is linked.
+  await assert.rejects(other.server.pairWith('rt-author-desk'), (error) => error.code === 'declined');
+  assert.deepEqual(other.links(), {});
+  assert.match(await app.run("document.querySelector('#pref-linked').textContent"), /No apps are linked/);
+  await app.click('#pref-applink');
+  await waitFor(() => !fs.existsSync(presence), 'the file going');
+  assert.deepEqual(await other.server.found(), [], 'switched off, nothing is there to find');
+}, { env: { NMR_LINK_DIR: linkNo, RTAD_LINK_ANSWER: 'no', RTAD_LINK_KEEPER: 'test' } });
+
+const linkYes = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-applink-'));
+e2e('App Link: when the person says yes the app is linked, Preferences lists it, and Remove takes the link away', async (app) => {
+  assert.ok((await app.run("window.desk.saveSettings({ appLink: true })")).appLink, 'turned on');
+  const other = otherApp(linkYes);
+  await other.server.pairWith('rt-author-desk');
+  assert.ok(Object.values(other.links())[0].key, 'the other app holds a key');
+  await app.run('void AD.openPreferences()');
+  await app.until("document.querySelector('dialog#preferences[open] #pref-linked li button')", 'the linked app in Preferences');
+  assert.equal(await app.run("document.querySelector('#pref-linked li span').textContent"), 'RT Story Tracker');
+  assert.equal(await app.run("document.querySelector('#pref-linked li button').getAttribute('aria-label')"), 'Remove the link with RT Story Tracker');
+  await app.click('#pref-linked li button');
+  await app.until("document.querySelector('#pref-linked li.help')", 'the list emptied');
+  const me = (await other.server.found())[0];
+  await assert.rejects(require('../src/main/app-link').call(me.endpoint, 'status', { app: 'rt-story-tracker', key: Object.values(other.links())[0].key }), (error) => error.code === 'not_linked');
+}, { env: { NMR_LINK_DIR: linkYes, RTAD_LINK_ANSWER: 'yes', RTAD_LINK_KEEPER: 'test' } });
+
 // Backups, from Preferences: choose a folder (the app's own folder dialog is bypassed in these tests), back up, and see the file.
 const backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-backups-'));
 e2e('Preferences: choose a folder, back up now, and find a backup there that checks out', async (app) => {

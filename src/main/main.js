@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, session, shell } = require('electron');
 const { createApi } = require('./api');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { Settings } = require('./settings');
@@ -12,11 +12,13 @@ const { BookImportError } = require('./books-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
 const { ExportError, exportAll } = require('./export');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
+const { Linking, questionFor } = require('./linking');
 const { ImportError } = require('./importer');
 const { Library } = require('./storage/library');
 const { fillSample } = require('./sample');
 const { RELEASES_URL, Updater } = require('./updater');
 const { detailsText, osName } = require('../shared/about');
+const { SUITE_IDS } = require('../shared/suite-apps');
 const { today: todayOf } = require('../shared/dates');
 const { selfTest } = require('./self-test');
 const { WEB_PREFERENCES, denyPermissions, fromApp: requestIsFromApp, lockDown } = require('./window-security');
@@ -39,6 +41,7 @@ if (selfTestArg) {
   let sample = null; // { library, api, dir }: the made-up catalog, while the tour or a look around is open
   let window = null;
   let settings = null; // how the person likes things (the look, backups, whether to look for updates), made once the app is ready
+  let linking = null; // App Link: off until the person turns it on, and then the only thing that listens (see linking.js)
   const active = () => sample ?? real;
   // A request is answered only when it comes from the app's own page (see window-security.js), and every handler below asks first.
   const fromApp = (event) => requestIsFromApp(event, window);
@@ -229,13 +232,45 @@ if (selfTestArg) {
     // How it looks lives beside the library, so it's right before anything is opened.
     settings = new Settings(app.getPath('userData'));
     ipcMain.handle('desk:settings', (event) => (fromApp(event) ? settings.values : null));
+
+    // App Link. Nothing is made, and nothing listens, until the switch in Preferences is on. Another app that asks to link only ever asks: the
+    // question below is answered by the person, here, every time, and nothing in the library is given to it.
+    const system = { available: () => safeStorage.isEncryptionAvailable(), seal: (text) => safeStorage.encryptString(text), open: (bytes) => safeStorage.decryptString(bytes) };
+    // A computer with no screen lock or key ring (a test machine) has no safe place for a key, and then nothing is linked. The tests of the linking itself
+    // name a stand-in that only scrambles; an installed copy ignores that, so nothing in its environment can weaken where keys are kept.
+    const standIn = { available: () => true, seal: (text) => Buffer.from(text, 'utf8').reverse(), open: (bytes) => Buffer.from(bytes).reverse().toString('utf8') };
+    const keeper = !app.isPackaged && process.env.RTAD_LINK_KEEPER === 'test' ? standIn : system;
+    const askToLink = async (who) => {
+      // The tests that drive the real app can't click a native dialog, so an app run from its source (never an installed copy) can have its answer named.
+      if (!app.isPackaged && process.env.RTAD_LINK_ANSWER) return process.env.RTAD_LINK_ANSWER === 'yes';
+      show(); // bring the window forward, so the question can't wait unseen behind it
+      const options = questionFor(who, { known: SUITE_IDS.includes(who.id) });
+      const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
+      return response === 0;
+    };
+    linking = new Linking({ settings, keeper, ask: askToLink, root: app.getPath('userData'), home: app.getPath('home'), version: app.getVersion(), packaged: app.isPackaged });
+    // Makes what is listening match the switch. If it can't (no room for its socket, say), the switch goes back off, so it never says on when it isn't.
+    const applyLink = async () => {
+      try {
+        await linking.apply();
+      } catch (error) {
+        console.error('[app link]', error.message);
+        settings.save({ appLink: false });
+        await linking.stop();
+      }
+    };
+    applyLink();
+    ipcMain.handle('desk:app-link', (event) => (fromApp(event) ? linking.status() : null));
+    ipcMain.handle('desk:app-link-remove', async (event, id) => (fromApp(event) ? linking.remove(id) : null));
+    app.on('will-quit', () => { linking.stop(); });
     // The suite's list of themes. The window builds its choices from it, and can't read the file itself: its page may fetch nothing.
     ipcMain.handle('desk:themes', (event) => (fromApp(event) ? THEME_LIST : null));
-    ipcMain.handle('desk:save-settings', (event, changes) => {
+    ipcMain.handle('desk:save-settings', async (event, changes) => {
       if (!fromApp(event)) return null;
-      const values = settings.saveFromWindow(changes);
+      settings.saveFromWindow(changes);
+      if (changes && typeof changes === 'object' && 'appLink' in changes) await applyLink(); // the switch in Preferences
       rebuildMenu(); // so the checked theme in the View menu is the one just chosen
-      return values;
+      return settings.values;
     });
 
     // Backups: to a folder chosen here, on a schedule once one is, and restored from a file chosen here. A restore swaps the library

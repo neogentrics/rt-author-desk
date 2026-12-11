@@ -120,7 +120,7 @@ function runChecks(dir, version) {
   check('the menus and their commands are in the build', commands > 30, String(commands));
   const { THEME_LIST } = require('../shared/themes');
   const themeFiles = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
-  check('the shared themes are in the build', THEME_LIST.themes.length >= 26 && ['theme.css', 'themes.json', 'glass.css', 'metallic.css', 'brand.js'].every((name) => fs.existsSync(path.join(themeFiles, name))), String(THEME_LIST.themes.length));
+  check('the shared themes are in the build', THEME_LIST.themes.length >= 26 && ['theme.css', 'themes.json', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].every((name) => fs.existsSync(path.join(themeFiles, name))), String(THEME_LIST.themes.length));
   const { pageAccent } = require('../shared/brand');
   check('your own colours can be worked out', /^#[0-9a-f]{6}$/.test(pageAccent('#e8590c', { page: '#ffffff', text: '#1d2330' })?.accent ?? ''));
   const { aboutLinks, detailsText } = require('../shared/about');

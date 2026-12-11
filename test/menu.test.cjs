@@ -137,9 +137,9 @@ test('the themes every app has are in the Theme menu itself, and each other grou
   assert.equal(menu.filter((item) => item.id && item.id !== 'theme-system').length, THEME_LIST.themes.filter((t) => t.group === shared.id).length);
 });
 
-test('the Look menu has Solid, Metallic and Glass, with the one in use ticked', () => {
+test('the Look menu has Solid, Metallic, Glass and Crystal, with the one in use ticked', () => {
   const look = named(named(make({ settings: { theme: 'dark', surface: 'metallic' } }).template, 'View').submenu, 'Look').submenu;
-  assert.deepEqual(look.map((item) => [item.id, item.label, item.checked]), [['look-solid', 'Solid', false], ['look-metallic', 'Metallic', true], ['look-glass', 'Glass', false]]);
+  assert.deepEqual(look.map((item) => [item.id, item.label, item.checked]), [['look-solid', 'Solid', false], ['look-metallic', 'Metallic', true], ['look-glass', 'Glass', false], ['look-crystal', 'Crystal', false]]);
   assert.deepEqual(look.map((item) => item.label), Object.values(SURFACES).map((s) => s.label));
 });
 

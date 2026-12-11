@@ -11,7 +11,7 @@ const path = require('node:path');
 const APP_ID = 'rt-author-desk';
 const APP_NAME = 'RT Author Desk';
 const PROTOCOL = 1;
-const SUITE_IDS = ['rt-markdown-reader', 'rt-story-tracker', 'rt-author-desk', 'rt-press', 'rt-audio-studio'];
+const { SUITE_IDS } = require('../shared/suite-apps');
 const FOLDER = 'installed';
 const MAX_PATH = 1024;
 

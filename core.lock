@@ -1,0 +1,15 @@
+{
+  "source": "neogentrics/recon-core",
+  "tag": "v0.5.1",
+  "commit": "09e50a7a01079f1f7c48a4b5896df5ffd25699e1",
+  "into": "src/main/core",
+  "pieces": {
+    "link-all": {
+      "dependencies": {},
+      "files": {
+        "link-all.js": "fa796336d6f6011eaec44298b8642d6c6398e9ea151bbc4d435c6564825b9de1"
+      }
+    }
+  },
+  "hash": "52b195d6fe369fcf4c99103b384a7ea1cb39b34be05d1fb81f282b44df6e5469"
+}
