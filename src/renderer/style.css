@@ -152,6 +152,26 @@ tr.total th, tr.total td { border-top: 2px solid var(--rule-strong); font-weight
 }
 
 /* Preferences */
+/* Preferences: sections listed down the left, the chosen one on the right, as RT Story Tracker's and RT Markdown Reader's are. The window is as tall as what is
+   showing, up to the height of the app window, and then only the right side scrolls. */
+dialog.prefs-window { width: min(54rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100vh - 2rem)); padding: 0; overflow: hidden; }
+dialog.prefs-window[open] { display: flex; flex-direction: column; }
+.prefs-head, .prefs-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 20px; flex: none; }
+.prefs-head { border-bottom: 1px solid var(--rule-strong); }
+.prefs-foot { border-top: 1px solid var(--rule-strong); }
+.prefs-head h2 { margin: 0; }
+.prefs-head .tb-btn { flex: none; }
+.prefs-body { display: grid; grid-template-columns: 11rem minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+.prefs-nav { display: flex; flex-direction: column; align-content: start; gap: 2px; padding: 12px 10px; border-right: 1px solid var(--rule-strong); overflow-y: auto; }
+.prefs-nav [role="tab"] { text-align: left; border: 0; background: none; border-radius: 8px; padding: 8px 12px; flex: none; }
+.prefs-nav [role="tab"]:hover { background: var(--field); }
+.prefs-nav [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.prefs-panes { min-width: 0; min-height: 0; overflow-y: auto; padding: 14px 22px 20px; }
+.prefs-pane h3 { margin: 0 0 12px; font-size: 1.15rem; }
+.prefs-pane h4 { margin: 18px 0 8px; font-size: 1rem; }
+.prefs-pane h3 + h4, .prefs-pane .prefs-sample + h4 { margin-top: 12px; }
+.prefs-pane > p.help { margin: 0 0 10px; }
+@media (max-width: 640px) { .prefs-body { grid-template-columns: 8.5rem minmax(0, 1fr); } .prefs-panes { padding: 12px 14px 16px; } }
 .prefs-sample { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--surface); margin-bottom: 12px; }
 .prefs-range { display: flex; gap: 12px; align-items: center; }
 .prefs-range input { flex: 1; padding: 0; }
@@ -246,13 +266,25 @@ dialog.about { width: min(32rem, 94vw); }
 
 /* The theme button's pop-up sits under the button, at its right edge. It is the browser's own popover, so Escape and a click outside close it. */
 #theme-button { anchor-name: --theme-button; }
-.popover { position: fixed; inset: auto; top: 3.5rem; right: 12px; margin: 0; width: min(19rem, 92vw); padding: 14px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.35); }
+.popover { position: fixed; inset: auto; top: 3.5rem; right: 12px; margin: 0; width: min(29rem, 94vw); padding: 14px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.35); }
 @supports (top: anchor(bottom)) {
   .popover { position-anchor: --theme-button; top: calc(anchor(bottom) + 6px); right: anchor(right); }
 }
-.popover .label { font-weight: 600; font-size: 0.933rem; }
+.label { font-weight: 600; font-size: 0.933rem; }
 .popover .seg { justify-self: start; } /* no wider than its buttons: the suite's looks paint the box they sit in */
 .popover select { width: 100%; }
+/* The themes: one plain list that wraps, as in RT Markdown Reader. Nothing in it scrolls; where the pop-up is taller than the window, the pop-up
+   itself scrolls, once. */
+.popover { max-height: calc(100vh - 5rem); overflow-y: auto; }
+.theme-picker { display: grid; gap: 4px; }
+.theme-picker .pop-label { margin: 10px 0 2px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.seg.seg-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 4px; justify-self: stretch; }
+.seg.seg-themes.one { grid-template-columns: 1fr; } /* long names (colour-blind friendly) get a row each, so none is cut short */
+.seg-themes .seg-btn { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; border-radius: 8px; text-align: left; }
+.seg-themes .theme-auto { grid-column: 1 / -1; }
+.theme-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-sw { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--rule-strong);
+  background: linear-gradient(135deg, var(--sw-desk) 0 38%, var(--sw-page) 38% 70%, var(--sw-accent) 70%); }
 .seg { display: inline-flex; gap: 0; }
 .seg-btn { border-radius: 0; }
 .seg-btn:first-child { border-radius: 8px 0 0 8px; }

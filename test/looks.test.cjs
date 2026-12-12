@@ -27,8 +27,16 @@ const SCREENS = {
     'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'quiet words': 'main .lead, main .action, main .note', 'chips': 'main .chip', 'links': 'main .card a', 'buttons': 'main button',
   },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
-  popup: { 'pop-up labels': '.popover label, .popover .label', 'the theme box': '.popover select', 'the three looks': '.popover .seg button', 'pop-up links': '.popover button.link' },
-  preferences: { 'dialog headings': 'dialog h2, dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
+  // The pop-up scrolls once when the window is short, so it is measured at the top (the themes) and scrolled down (the looks and the links).
+  popup: { 'pop-up labels': '.popover .label, .popover .pop-label', 'the themes': '.popover .seg-themes button' },
+  'popup lower': { 'pop-up labels': '.popover label, .popover .label', 'the themes': '.popover .seg-themes button', 'the three looks': '.popover .seg:not(.seg-themes) button', 'pop-up links': '.popover button.link' },
+  // Preferences is a window with a section at a time, so each section is measured as it shows, with the list of sections and the window's own heading beside it.
+  // Appearance is longer than the window now (the themes are one list), so it is measured at the top and scrolled down.
+  preferences: { 'the window heading': 'dialog .prefs-head h2', 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'the themes': 'dialog .seg-themes button', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
+  'preferences lower': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)' },
+  'preferences backups': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button:not([role=tab])' },
+  'preferences updates': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog buttons': 'dialog button:not([role=tab])' },
+  'preferences applink': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'linked apps': 'dialog #pref-linked li', 'dialog buttons': 'dialog button:not([role=tab])' },
   goto: { 'the matches': '.palette .pi-label', 'where each one is': '.palette .pi-detail', 'the help line': '.palette .palette-hint' },
 };
 
@@ -190,12 +198,22 @@ const OPEN = {
     await app.run("document.querySelector('main table').scrollIntoView({ block: 'center' })"); // the grid is below the window's first view
   },
   popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
+  'popup lower': async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); await app.run("document.querySelector('#theme-pop').scrollTop = 100000"); },
   preferences: async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); },
+  'preferences lower': async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); await app.run("document.querySelector('#preferences .prefs-panes').scrollTop = 100000"); },
+  'preferences backups': async (app) => { await app.run("void AD.openPreferences('backups')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-backups:not([hidden])')", 'Preferences, Backups'); },
+  'preferences updates': async (app) => { await app.run("void AD.openPreferences('updates')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-updates:not([hidden])')", 'Preferences, Updates'); },
+  'preferences applink': async (app) => { await app.run("void AD.openPreferences('applink')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-applink:not([hidden])')", 'Preferences, App Link'); },
   goto: async (app) => { await app.run("void AD.openPalette('>the')"); await app.until("document.querySelector('dialog#palette[open] .palette-item .pi-detail')", 'Go to with matches'); },
 };
 const CLOSE = {
   popup: (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
+  'popup lower': (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
   preferences: (app) => app.run("document.querySelector('dialog#preferences').close()"),
+  'preferences lower': (app) => app.run("document.querySelector('dialog#preferences').close()"),
+  'preferences backups': (app) => app.run("document.querySelector('dialog#preferences').close()"),
+  'preferences updates': (app) => app.run("document.querySelector('dialog#preferences').close()"),
+  'preferences applink': (app) => app.run("document.querySelector('dialog#preferences').close()"),
   goto: (app) => app.run("document.querySelector('dialog#palette').close()"),
 };
 
