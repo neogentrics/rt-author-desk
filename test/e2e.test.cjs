@@ -273,6 +273,25 @@ e2e('App Link: when the person says yes the app is linked, Preferences lists it,
   await assert.rejects(require('../src/main/app-link').call(me.endpoint, 'status', { app: 'rt-story-tracker', key: Object.values(other.links())[0].key }), (error) => error.code === 'not_linked');
 }, { env: { NMR_LINK_DIR: linkYes, RTAD_LINK_ANSWER: 'yes', RTAD_LINK_KEEPER: 'test' } });
 
+// Another app's Link all starts this app with nothing to say who did, so it leaves a small file first. With App Link off the person is asked once; a yes
+// turns it on, and a no leaves everything as it was. (The tests answer the question for the person, as above.)
+const { writeMarker } = require('../src/main/link-all-marker');
+const startedYes = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-applink-'));
+writeMarker(startedYes, { to: 'rt-author-desk', from: 'rt-story-tracker' });
+e2e('Started by another app\'s Link all with App Link off: a yes turns it on, and the file is taken away', async (app) => {
+  await waitFor(() => fs.existsSync(path.join(startedYes, 'rt-author-desk.json')), 'the app turning App Link on');
+  assert.equal((await app.run('window.desk.settings()')).appLink, true);
+  assert.equal(fs.existsSync(path.join(startedYes, 'link-all', 'rt-author-desk.json')), false);
+}, { env: { NMR_LINK_DIR: startedYes, RTAD_LINK_ANSWER: 'yes', RTAD_LINK_KEEPER: 'test' } });
+
+const startedNo = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-applink-'));
+writeMarker(startedNo, { to: 'rt-author-desk', from: 'rt-story-tracker' });
+e2e('Started by another app\'s Link all with App Link off: a no leaves it off, with nothing listening', async (app) => {
+  await waitFor(() => !fs.existsSync(path.join(startedNo, 'link-all', 'rt-author-desk.json')), 'the file being taken away');
+  assert.equal((await app.run('window.desk.settings()')).appLink, false);
+  assert.equal(fs.existsSync(path.join(startedNo, 'rt-author-desk.json')), false, 'nothing is listening, so there is nothing to find');
+}, { env: { NMR_LINK_DIR: startedNo, RTAD_LINK_ANSWER: 'no', RTAD_LINK_KEEPER: 'test' } });
+
 // Backups, from Preferences: choose a folder (the app's own folder dialog is bypassed in these tests), back up, and see the file.
 const backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-backups-'));
 e2e('Preferences: choose a folder, back up now, and find a backup there that checks out', async (app) => {

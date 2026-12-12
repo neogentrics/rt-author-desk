@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { APP_NAME, AppLink, validId } = require('./app-link');
 const { sharedFolder } = require('./installed');
+const { takeMarker } = require('./link-all-marker');
 
 const LINKS_FILE = 'app-links.bin';
 
@@ -33,6 +34,8 @@ class Linking {
     this.file = path.join(root, LINKS_FILE);
     this.memory = null;
     this.server = null;
+    // The one app the person has just said yes to linking with, from the question below, and until when. It is used once.
+    this.agreed = null;
   }
 
   // Keys go in the system's encrypted storage. Where it has none, a link is refused (`no_safe_store`), and nothing is ever written to a file in
@@ -77,12 +80,36 @@ class Linking {
       version: this.version,
       load: () => this.load(),
       save: (links) => this.save(links),
-      ask: this.ask,
+      ask: (who) => this.askOrAgreed(who),
       canKeep: () => this.keeper.available(),
       platform: this.platform,
     });
     await server.start();
     this.server = server;
+  }
+
+  // The person's click on the question below was a yes to linking with that one app, so its request to link isn't put to them a second time.
+  // Anyone else, and the same app later, still gets the question.
+  async askOrAgreed(who) {
+    const { agreed } = this;
+    this.agreed = null;
+    if (agreed && agreed.id === who.id && Date.now() < agreed.until) return true;
+    if (agreed && agreed.id !== who.id && Date.now() < agreed.until) this.agreed = agreed; // a request from someone else doesn't use it up
+    return this.ask(who);
+  }
+
+  // Another app's Link all has just started this one (see link-all-marker.js). If App Link is already on, nothing more is needed: that app's request
+  // to link arrives and is asked about as usual. If it is off, one question: Turn on App Link and link with that app? Yes turns it on and agrees to
+  // that app's request; No changes nothing. `confirm({ id, name })` is the question, put by the app. Gives what happened.
+  async startedByLinkAll(confirm) {
+    const who = takeMarker(this.sharedFolder(), { id: 'rt-author-desk' });
+    if (!who) return 'none';
+    if (this.on) return 'on';
+    if ((await confirm(who)) !== true) return 'declined';
+    this.settings.save({ appLink: true });
+    this.agreed = { id: who.id, until: Date.now() + 2 * 60 * 1000 };
+    await this.apply();
+    return 'turned-on';
   }
 
   async stop() {
