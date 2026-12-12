@@ -295,17 +295,36 @@ const GUIDES = [
     slug: 'look',
     title: 'Themes, fonts and colours',
     summary: 'Change how the app looks in Preferences.',
-    keywords: 'theme dark light paper night glass metallic solid look colour color safe blind font text size preferences appearance contrast evergreen aero',
+    keywords: 'theme dark light paper night glass metallic crystal solid look colour color safe blind font text size preferences appearance contrast evergreen aero',
     blocks: [
       { type: 'p', text: 'The **theme button** (the moon, at the right of the toolbar) is on every screen. It changes the theme, the look and colour-safe colours without opening anything else. For everything else, open **Preferences** from the File menu or the toolbar, or press **Ctrl+,** (**Cmd+,** on a Mac). Everything changes the moment you pick it, so there is nothing to apply. The View menu has the same choices.' },
       { type: 'ul', items: [
         '**Theme.** The same themes as the other Recon Towers apps, in groups, or **Auto** to follow this computer\'s light and dark setting.',
-        '**Look.** A finish on top of the theme: **Solid** is plain, **Metallic** is brushed metal on the bars, the sidebar and the windows that open over the page, and **Glass** is frosted panels over colour. High Contrast stays solid. Glass also stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.',
+        '**Look.** A finish on top of the theme: **Solid** is plain, **Metallic** is brushed metal on the bars, the sidebar and the windows that open over the page, **Glass** is frosted panels over colour, and **Crystal** is cut and bright, with facets of light over a cast of the theme\'s own colour. High Contrast stays solid. Buttons take a colour that stands apart from the theme\'s own, so they are easy to find in every theme and look. Glass also stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.',
         '**Customize Theme** (in the View menu, the theme button and Preferences). Choose your own **accent**, **panel** and **background** colours from the swatches, or any colour you like. They go on every theme except High Contrast, which keeps its own colours. The words on a colour change only as much as it takes to stay readable, so no choice can leave something you cannot read. **Back to the theme\'s own** takes them all off.',
         '**Colour-safe colours.** Blue, orange and purple instead of green, amber and red, so good news, checks and problems stay apart with colour blindness. Each one also says what it means in words.',
         '**Font and text size.** Atkinson Hyperlegible is made to be easier to read.',
       ] },
       { type: 'note', text: 'If you used Evergreen before, you now have **Evergreen Soft**, which is the same one. The new **Evergreen** is a deeper green. If you used **Aero**, Glass was turned on so it still looks see-through, and you can turn it off.' },
+    ],
+  },
+  {
+    slug: 'app-link',
+    title: 'App Link: working with the other Recon Towers apps',
+    summary: 'Letting the apps find and link with each other, and what they can and can\'t see.',
+    keywords: 'app link recon towers apps link story tracker markdown reader press share privacy preferences off',
+    blocks: [
+      { type: 'p', text: '**App Link** is how the Recon Towers apps on this computer find each other. It is **off** until you turn it on in **Preferences**, under **App Link**, and while it is off nothing in this app listens and no other app can reach it.' },
+      { type: 'h', text: 'Linking' },
+      { type: 'ol', items: [
+        'Turn on **Let other Recon Towers apps link with this one** in Preferences.',
+        'In the other app, choose to link with RT Author Desk. This app then asks **Link with that app?**',
+        'Choose **Link** only if you just did that in the other app. **Not now** says no, and the other app is told only that you declined.',
+      ] },
+      { type: 'p', text: 'Another app\'s **Link all** can open this app and ask, but it can never answer for you: nothing is linked until you click **Link** here. You can take a link away at any time with **Remove** under **Linked apps** in Preferences.' },
+      { type: 'h', text: 'What it shares' },
+      { type: 'p', text: 'Today this app **gives nothing** over App Link. A linked app can see that RT Author Desk is installed and open, and that is all. Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and the app does not take documents from other apps yet.' },
+      { type: 'note', text: 'The apps are found while they are closed by a small file that each one leaves when it is installed. It holds the app\'s name, version and where it starts, and nothing else. It is written whether or not App Link is on, and it links nothing.' },
     ],
   },
   {

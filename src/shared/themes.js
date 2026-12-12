@@ -12,7 +12,7 @@ const THEME_LIST = typeof require === 'function' ? require('../renderer/shared/t
 const AUTO = 'system';
 const AUTO_THEMES = { light: 'light', dark: 'dark' };
 // The finish on top of a theme. A theme the list calls flat (High Contrast) takes none.
-const SURFACES = { solid: { label: 'Solid' }, metallic: { label: 'Metallic' }, glass: { label: 'Glass' } };
+const SURFACES = { solid: { label: 'Solid' }, metallic: { label: 'Metallic' }, glass: { label: 'Glass' }, crystal: { label: 'Crystal' } };
 
 // The theme a saved name means: its id, or an older name the list says means exactly that theme.
 const themeNamed = (name, list = THEME_LIST) => list.themes.find((theme) => theme.id === name || theme.aliases.includes(name)) ?? null;
@@ -59,6 +59,7 @@ const DEFAULT_SETTINGS = {
   backupEvery: 'off',
   backupKeep: 10,
   autoUpdate: true, // look for a newer version by itself, every few hours, from GitHub (nothing from the library is sent)
+  appLink: false, // let other Recon Towers apps link with this one. Off until it is turned on: while it is off nothing listens (see main/linking.js)
   welcomed: false,
   themeNames: THEME_NAMES, // the theme names in this file are today's (see migrateSettings)
 };
@@ -85,6 +86,7 @@ function cleanSettings(input) {
     backupEvery: known(source.backupEvery, BACKUP_EVERY, 'backupEvery'),
     backupKeep: within('backupKeep'),
     autoUpdate: source.autoUpdate !== false, // on unless it was turned off
+    appLink: source.appLink === true, // off unless it was turned on: only a real yes counts
     welcomed: source.welcomed === true,
     themeNames: THEME_NAMES,
   };

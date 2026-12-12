@@ -100,7 +100,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |
 | **Updates itself** | Looks for a newer version every few hours on Windows and the Linux AppImage (working from 1.2.3: earlier versions never found one). A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |
-| **Make it yours** | The Recon Towers suite's 26 themes and Auto, in Solid, Metallic or Glass, colour-safe colours, your own accent, panel and background colours, a choice of fonts and text size, from the theme button on every screen and in Preferences (`Ctrl+,`) |
+| **Make it yours** | The Recon Towers suite's 26 themes and Auto, in Solid, Metallic, Glass or Crystal, colour-safe colours, buttons that stand apart from the theme, your own accent, panel and background colours, a choice of fonts and text size, from the theme button on every screen and in Preferences (`Ctrl+,`) |
 | **For everyone** | Everything can be done from the keyboard, every control has a name for a screen reader, Windows high contrast works, every theme meets WCAG AA contrast, and colour-safe colours keep good news, checks and problems apart with colour blindness. Tests check all of it |
 | **Private by default** | Your library is an encrypted database on your own computer. Until a password is set it keeps out a casual look, not someone who can use your account |
 | **Works offline** | No account, no server, and nothing you enter is ever sent anywhere. The one thing the app contacts is GitHub, to look for a newer version, and you can turn that off |
@@ -152,6 +152,7 @@ npm test
 - `src/renderer`: the screens, as plain scripts with no inline code.
 - `src/shared`: what both sides need, such as money, dates and ISBN checks.
 - `src/renderer/shared`: the suite's themes, copied in at a tag by `scripts/theme-sync.mjs` and never edited here. `theme.lock` says which, and a test checks it.
+- `src/main/core`: the suite's shared code (recon-core), copied in at a tag by `scripts/core-sync.mjs` and never edited here. `core.lock` says which, and a test checks it.
 
 The plan behind it all is in the [product plan](docs/product-plan.md) and the [decisions](docs/decisions.md), with designs for
 the [data model](docs/design/data-model.md), [reading sales reports](docs/design/report-imports.md),

@@ -12,7 +12,10 @@ const { launch } = require('./e2e/driver.cjs');
 const { LIST } = require('./helpers/theme-css.cjs');
 
 const enabled = process.env.RTAD_LOOKS === '1' || process.env.npm_lifecycle_event === 'test:looks';
-const SURFACES = ['solid', 'metallic', 'glass'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal'];
+// The buttons the suite's buttons.css styles in this app: the toolbar's (.tb-btn, with .tb-primary the main one) and a dialog's main button (.big-btn).
+// Each has to stand out from the surface it sits on, 3 to 1 (WCAG 1.4.11), in every theme and every look, Solid included.
+const BUTTONS = '.tb-btn:not(:disabled), .big-btn';
 // LOOKS_THEMES=cyber,slate measures just those.
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const marginFor = (theme) => (theme.since === '0.1.0' ? 0 : 0.2);
@@ -72,7 +75,7 @@ const HIDE = `() => {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
 }`;
-const JUDGE = `async (shot, margin) => {
+const JUDGE = `async (shot, margin, buttons) => {
   document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== window.hidingSheet);
   const bytes = Uint8Array.from(atob(shot), (c) => c.charCodeAt(0));
   const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -85,6 +88,7 @@ const JUDGE = `async (shot, margin) => {
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const failures = [];
   const judged = {};
+  let stoodOut = 0;
   for (const el of document.querySelectorAll('[data-m]')) {
     const name = el.getAttribute('data-m').split('|')[0];
     const cs = getComputedStyle(el);
@@ -124,9 +128,21 @@ const JUDGE = `async (shot, margin) => {
       }
     }
     judged[name] = (judged[name] || 0) + 1;
+    // A button stands out: its middle against the surface just above it, 3 to 1. A ring round it (its outline) counts too.
+    if (el.matches(buttons) && r.top >= 4) {
+      const point = (x, y) => [...g.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3)];
+      const inside = point(r.left + r.width / 2, r.top + r.height / 2), above = point(r.left + r.width / 2, r.top - 4);
+      let apart = ratio(inside, above);
+      if (cs.outlineStyle !== 'none') {
+        const ring = rgba(cs.outlineColor);
+        apart = Math.max(apart, ratio([0, 1, 2].map((k) => ring[3] * ring[k] + (1 - ring[3]) * above[k]), above));
+      }
+      stoodOut += 1;
+      if (apart < 3) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" does not stand out: ' + apart.toFixed(2) + ' to 1 (button rgb(' + inside + '), behind it rgb(' + above + '))');
+    }
     if (worst < need) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" ' + worst.toFixed(2) + ' to 1, needs ' + need.toFixed(1) + ' (text ' + cs.color + ' on rgb(' + behind + '))');
   }
-  return { failures, judged };
+  return { failures, judged, stoodOut };
 }`;
 
 // A problem square in the store grid, as painted: the pixels of its ring against an ordinary square beside it, which has to be 3 to 1. Its
@@ -155,12 +171,12 @@ const RING = `async (shot) => {
   return { measured, failures };
 }`;
 
-async function measure(app, groups, margin) {
+async function measure(app, groups, margin, buttons = BUTTONS) {
   const counts = await app.run(`(${TAG})(${JSON.stringify(groups)})`);
   await app.run(`(${HIDE})()`);
   const shot = await app.capture();
-  const { failures, judged } = await app.run(`(${JUDGE})(${JSON.stringify(shot)}, ${margin})`);
-  return { counts, judged, failures };
+  const { failures, judged, stoodOut } = await app.run(`(${JUDGE})(${JSON.stringify(shot)}, ${margin}, ${JSON.stringify(buttons)})`);
+  return { counts, judged, failures, stoodOut };
 }
 
 const settle = (app) => app.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => done(true), 60))))');
@@ -188,17 +204,21 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
   await app.run(`AD.setLook(${JSON.stringify({ theme: theme.id, surface, brand })}).then(() => true)`);
   await settle(app);
   const shown = await app.run(`({ theme: document.documentElement.dataset.theme, surface: document.documentElement.dataset.surface,
-    metallic: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--m-sheen-bar').trim() !== '', glass: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--g-sheen').trim() !== '' })`);
+    metallic: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--m-sheen-bar').trim() !== '', glass: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--g-sheen').trim() !== '',
+    crystal: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--c-facets').trim() !== '' })`);
   const solid = theme.flat || (surface === 'glass' && Boolean(brand.panel || brand.background));
   const expected = solid ? 'solid' : surface;
   assert.deepEqual([shown.theme, shown.surface], [theme.id, expected]);
   assert.equal(shown.metallic, expected === 'metallic', `${theme.id}: the Metallic finish is on only when it is the look`);
   assert.equal(shown.glass, expected === 'glass', `${theme.id}: the Glass finish is on only when it is the look`);
+  assert.equal(shown.crystal, expected === 'crystal', `${theme.id}: the Crystal finish is on only when it is the look`);
   const bad = [];
+  let buttonsMeasured = 0;
   for (const [screen, groups] of Object.entries(SCREENS)) {
     await OPEN[screen](app, bookId);
     await settle(app);
-    const { counts, judged, failures } = await measure(app, groups, marginFor(theme));
+    const { counts, judged, failures, stoodOut } = await measure(app, groups, marginFor(theme), theme.flat ? ':not(*)' : BUTTONS); // High Contrast is left alone by the suite's buttons, as it is by the finishes
+    buttonsMeasured += stoodOut;
     // Found is not enough: each group has to have had words or an icon really measured, or the test is looking at nothing.
     for (const name of Object.keys(counts)) assert.ok(judged[name] > 0, `${screen}: nothing was measured for "${name}" (${counts[name]} found)`);
     bad.push(...failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
@@ -209,6 +229,8 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
     }
     await CLOSE[screen]?.(app);
   }
+  // The buttons the suite styles were really looked at (the toolbar's, and a dialog's main button), not just found.
+  assert.ok(theme.flat || buttonsMeasured >= 4, `${theme.id}, ${surface}: only ${buttonsMeasured} buttons were checked for standing out`);
   return bad;
 }
 
