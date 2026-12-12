@@ -18,12 +18,12 @@
   }, AD.icon(icon), text ? h('span', null, text) : null);
 
   function themePopup() {
-    const select = h('select', { id: 'tb-theme', autofocus: true, onchange: (e) => AD.setLook({ theme: e.target.value }) }, AD.themeOptions());
+    const themes = AD.themePicker('tb-theme', (theme) => AD.setLook({ theme }));
     const looks = Object.entries(SURFACES).map(([key, item]) => h('button', { type: 'button', class: 'seg-btn', id: `tb-${key}`, 'data-surface-choice': key, onclick: () => AD.setLook({ surface: key }) }, item.label));
     const safe = h('input', { id: 'tb-safe', type: 'checkbox', onchange: (e) => AD.setLook({ colorSafe: e.target.checked }) });
     const note = h('p', { class: 'help', id: 'tb-look-note' });
     const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme and look' },
-      h('div', { class: 'field' }, h('label', { for: 'tb-theme' }, 'Theme'), select),
+      h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-theme-label' }, h('span', { id: 'tb-theme-label', class: 'label' }, 'Theme'), themes.node),
       h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-look-label' },
         h('span', { id: 'tb-look-label', class: 'label' }, 'Look'), h('span', { class: 'seg' }, looks), note),
       h('div', { class: 'field check' }, safe, h('label', { for: 'tb-safe' }, 'Colour-safe colours')),
@@ -34,7 +34,7 @@
     const show = () => {
       const look = AD.currentLook();
       if (!look) return;
-      select.value = look.theme;
+      themes.show(look.theme);
       const flat = Boolean(AD.theme(AD.themeName(look))?.flat);
       for (const button of looks) {
         const chosen = button.dataset.surfaceChoice === look.surface;
@@ -45,7 +45,10 @@
       note.textContent = AD.lookNote(look);
       safe.checked = Boolean(look.colorSafe);
     };
-    popup.addEventListener('toggle', show);
+    popup.addEventListener('toggle', (event) => {
+      show();
+      if (event.newState === 'open') popup.querySelector('#tb-theme [aria-pressed="true"]')?.focus(); // the focus goes to the theme in use
+    });
     document.addEventListener('ad:look', show);
     return popup;
   }

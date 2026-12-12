@@ -7,6 +7,7 @@
 //   - no id is used twice (a label would then point at the wrong field), and nothing in the tab order is out of its place
 //   - nothing that is hidden from a screen reader can still be reached with the keyboard
 //   - every button and field is big enough to press (24 by 24 pixels, the WCAG 2.2 minimum)
+//   - a list of tabs is named, has exactly one tab chosen, keeps the others out of the tab order, and each tab points at a panel that points back at it
 
 const IN_PAGE = String.raw`(() => {
   const problems = [];
@@ -44,7 +45,8 @@ const IN_PAGE = String.raw`(() => {
 
   // While a window is open over the page, the page behind it cannot be reached, so only the window is checked.
   const modals = [...document.querySelectorAll('dialog[open]')];
-  const scope = modals.length ? modals[modals.length - 1] : document;
+  const popup = document.querySelector('.popover:popover-open'); // a pop-up open over the page is the same: what is under it cannot be pressed
+  const scope = modals.length ? modals[modals.length - 1] : popup ?? document;
   const doers = [...scope.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=combobox], [tabindex="0"]')].filter(shown);
   // WCAG 2.2 (2.5.8): a target is at least 24 by 24, or it is smaller but a 24 pixel circle around its centre touches no other target.
   const boxes = doers.map((el) => el.getBoundingClientRect());
@@ -83,6 +85,23 @@ const IN_PAGE = String.raw`(() => {
   if (navs.length > 1) for (const nav of navs) if (!clean(nav.getAttribute('aria-label'))) say(nav, 'is one of several navigation areas but is not told apart');
   for (const el of [...document.querySelectorAll('[role=group]')].filter(shown)) {
     if (!(labelledBy(el) || clean(el.getAttribute('aria-label')))) say(el, 'is a group with no name');
+  }
+
+  // Lists of tabs (Preferences' sections): the way a screen reader and the keyboard are told which is chosen and what each one shows.
+  for (const list of [...scope.querySelectorAll('[role=tablist]')].filter(shown)) {
+    if (!(labelledBy(list) || clean(list.getAttribute('aria-label')))) say(list, 'is a list of tabs with no name');
+    const tabs = [...list.querySelectorAll('[role=tab]')];
+    const chosen = tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (tabs.length < 2) say(list, 'is a list of tabs with fewer than two tabs');
+    if (chosen.length !== 1) say(list, 'has ' + chosen.length + ' tabs chosen, and should have one');
+    for (const tab of tabs) {
+      if (tab.getAttribute('aria-selected') !== 'true' && tab.tabIndex >= 0) say(tab, 'is a tab that is not chosen but is in the tab order');
+      if (tab.getAttribute('aria-selected') === 'true' && tab.tabIndex < 0) say(tab, 'is the chosen tab but cannot be reached with the Tab key');
+      const panel = document.getElementById(tab.getAttribute('aria-controls') || '');
+      if (!panel || panel.getAttribute('role') !== 'tabpanel') { say(tab, 'is a tab with no panel to show'); continue; }
+      if (panel.getAttribute('aria-labelledby') !== tab.id || !tab.id) say(tab, 'is a tab whose panel does not point back at it');
+      if (panel.hidden === (tab.getAttribute('aria-selected') === 'true')) say(tab, 'is a tab whose panel is ' + (panel.hidden ? 'hidden while it is chosen' : 'showing while it is not chosen'));
+    }
   }
 
   const seen = new Map();

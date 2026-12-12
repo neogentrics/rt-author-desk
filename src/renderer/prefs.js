@@ -1,6 +1,9 @@
 'use strict';
-// Preferences: how the app looks. Everything changes the moment it's picked, so there is nothing to apply and nothing to lose.
-// The themes, the looks and colour-safe colours are the suite's, and so is this way of doing it (RT Story Tracker).
+// Preferences: a window with its sections listed down the left and the chosen section's settings on the right, as RT Story Tracker's and RT Markdown
+// Reader's are. It is as tall as what is showing (and scrolls on the right when that is more than the app window), it closes on Escape or a click
+// outside it, the focus goes into it when it opens, and back to what had it when it closes. Everything changes the moment it's picked, so there is
+// nothing to apply and nothing to lose. The one field that is only saved when you leave it (how many backups to keep) is saved when the window
+// closes too, however it closes. The themes, the looks and colour-safe colours are the suite's, and so is this way of doing it.
 (() => {
   const { h } = AD;
   const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS, SURFACES, UI_FONTS } = window.ADThemes;
@@ -25,7 +28,7 @@
       if (!status.ok) throw new Error(status.message);
       if (!status.value.folder) {
         AD.toast('Choose a folder for your backups first.');
-        AD.openPreferences();
+        AD.openPreferences('backups');
         return;
       }
       AD.toast('Backing up…');
@@ -37,15 +40,17 @@
     }
   };
 
-  AD.openPreferences = async () => {
+  // `section` is one of SECTIONS below; anything else opens the first.
+  AD.openPreferences = async (section = 'appearance') => {
     document.getElementById('preferences')?.remove();
+    const opener = document.activeElement; // the focus goes back to it when this closes
     let settings = await window.desk.settings();
     // Every change goes through setLook, which tells the page, the menu and anything else showing the look. This window follows it below.
     const change = async (changes) => { await AD.setLook(changes); };
 
     const field = (label, control, help) => h('div', { class: 'field' }, h('label', { for: control.id }, label), control, help ? h('p', { class: 'help' }, help) : null);
     const options = (table, extra = {}) => [...Object.entries(extra), ...Object.entries(table)].map(([key, item]) => h('option', { value: key }, item.label));
-    const themeSelect = h('select', { id: 'pref-theme', onchange: (e) => change({ theme: e.target.value }) }, AD.themeOptions());
+    const themes = AD.themePicker('pref-theme', (theme) => change({ theme }));
     const fontSelect = h('select', { id: 'pref-font', onchange: (e) => change({ uiFont: e.target.value }) }, options(UI_FONTS));
     const surface = h('select', { id: 'pref-surface', onchange: (e) => change({ surface: e.target.value }) }, options(SURFACES));
     const safe = h('input', { id: 'pref-safe', type: 'checkbox', onchange: (e) => change({ colorSafe: e.target.checked }) });
@@ -115,7 +120,7 @@
     document.addEventListener('ad:look', followMenu);
 
     const refresh = () => {
-      themeSelect.value = settings.theme;
+      themes.show(settings.theme);
       fontSelect.value = settings.uiFont;
       surface.value = settings.surface;
       safe.checked = settings.colorSafe;
@@ -128,50 +133,109 @@
       lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, Glass is frosted panels over colour, and Crystal is cut and bright.';
     };
 
-    const dialog = AD.dialog('Preferences', h('div', null,
-      h('div', { class: 'prefs-sample', inert: true }, // a picture of the colours: nothing in it can be pressed, focused or read out
-        h('span', { class: 'chip live' }, 'live'), h('span', { class: 'chip check' }, 'check'), h('span', { class: 'chip problem' }, 'fix'),
-        h('button', { class: 'primary', type: 'button' }, 'A button'), h('a', { href: '#/' }, 'A link')),
-      h('section', null,
-        h('h3', null, 'Look'),
-        field('Theme', themeSelect, 'The same themes as the other Recon Towers apps.'),
+    // The sections, in the order they are listed. Each is a heading and what is under it; the settings and their words are the ones this window has always had.
+    const SECTIONS = [
+      { id: 'appearance', label: 'Appearance', body: () => [
+        h('div', { class: 'prefs-sample', inert: true }, // a picture of the colours: nothing in it can be pressed, focused or read out
+          h('span', { class: 'chip live' }, 'live'), h('span', { class: 'chip check' }, 'check'), h('span', { class: 'chip problem' }, 'fix'),
+          h('button', { class: 'primary', type: 'button' }, 'A button'), h('a', { href: '#/' }, 'A link')),
+        h('h4', null, 'Look'),
+        h('div', { class: 'field', role: 'group', 'aria-labelledby': 'prefs-theme-label' }, h('span', { id: 'prefs-theme-label', class: 'label' }, 'Theme'),
+          themes.node, h('p', { class: 'help' }, 'The same themes as the other Recon Towers apps.')),
         h('div', { class: 'field' }, h('label', { for: 'pref-surface' }, 'Look'), surface, lookHelp),
         h('div', { class: 'field check' }, safe, h('label', { for: 'pref-safe' }, 'Colour-safe colours'),
           h('p', { class: 'help' }, 'Blue, orange and purple instead of green, amber and red, so they stay apart with colour blindness.')),
         h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-customize', onclick: () => { dialog.close(); AD.openCustomize(); } }, 'Customize Theme…'),
-          h('span', { class: 'help' }, 'Your own accent, panel and background colours.'))),
-      h('section', null,
-        h('h3', null, 'Text'),
+          h('span', { class: 'help' }, 'Your own accent, panel and background colours.')),
+        h('h4', null, 'Text'),
         field('Font', fontSelect, 'Atkinson Hyperlegible is made to be easier to read.'),
-        h('div', { class: 'field' }, h('label', { for: 'pref-size' }, 'Text size'), h('div', { class: 'prefs-range' }, size, sizeText))),
-      h('section', null,
-        h('h3', null, 'Backups'),
+        h('div', { class: 'field' }, h('label', { for: 'pref-size' }, 'Text size'), h('div', { class: 'prefs-range' }, size, sizeText)),
+        h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-usual', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual')),
+      ] },
+      { id: 'backups', label: 'Backups', body: () => [
         h('p', { class: 'help' }, 'A backup is one file with your whole library and the key that opens it. It is not secret: anyone who has the file can open it with this app, so keep it where only you can reach. Nothing is backed up until you choose a folder.'),
         h('div', { class: 'row start' }, folder, h('button', { type: 'button', id: 'backup-choose', onclick: chooseFolder }, 'Choose folder…')),
         field('How often', every, 'A backup is only made when something has changed.'),
         field('Keep the newest', keep, 'Older backups in that folder are removed. Only files this app made are ever touched.'),
         h('div', { class: 'row start' }, h('button', { type: 'button', id: 'backup-now', onclick: backupNow }, 'Back up now'), h('button', { type: 'button', id: 'backup-restore', onclick: restore }, 'Restore from a backup…')),
-        note),
-      h('section', null,
-        h('h3', null, 'Updates'),
+        note,
+        h('h4', null, 'Get it all out'),
+        h('p', { class: 'help' }, 'Everything you have entered, as one JSON file and a spreadsheet for each kind of thing, and each report you imported as it was. It goes into a new folder inside the one you choose. Nothing secret is in it.'),
+        h('div', { class: 'row start' }, h('button', { type: 'button', id: 'export-all', onclick: AD.exportAll }, 'Export everything…')),
+      ] },
+      { id: 'updates', label: 'Updates', body: () => [
         h('div', { class: 'field check' }, updates, h('label', { for: 'pref-updates' }, 'Look for new versions by itself'),
-          h('p', { class: 'help' }, 'About every six hours, while the app is open, it asks GitHub whether a newer version has been released. Nothing from your library goes with the question. Turn this off and the app contacts no one. Help, then Check for Updates, still works whenever you choose.'))),
-      h('section', null,
-        h('h3', null, 'App Link'),
+          h('p', { class: 'help' }, 'About every six hours, while the app is open, it asks GitHub whether a newer version has been released. Nothing from your library goes with the question. Turn this off and the app contacts no one. Help, then Check for Updates, still works whenever you choose.')),
+      ] },
+      { id: 'applink', label: 'App Link', body: () => [
         h('div', { class: 'field check' }, link, h('label', { for: 'pref-applink' }, 'Let other Recon Towers apps link with this one'),
           h('p', { class: 'help' }, 'Off until you turn it on, and while it is off nothing listens. When it is on, another Recon Towers app can ask to link, and nothing is linked unless you click Link here. Linked apps can see that this app is open. This app shares none of your books, sales, royalties, accounts or logins over App Link.')),
         linkNote,
         h('h4', null, 'Linked apps'),
-        linked),
-      h('section', null,
-        h('h3', null, 'Get it all out'),
-        h('p', { class: 'help' }, 'Everything you have entered, as one JSON file and a spreadsheet for each kind of thing, and each report you imported as it was. It goes into a new folder inside the one you choose. Nothing secret is in it.'),
-        h('div', { class: 'row start' }, h('button', { type: 'button', id: 'export-all', onclick: AD.exportAll }, 'Export everything…'))),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual'),
-        h('button', { type: 'button', class: 'primary', onclick: () => dialog.close() }, 'Done'))));
-    dialog.id = 'preferences';
-    dialog.addEventListener('close', () => document.removeEventListener('ad:look', followMenu));
+        linked,
+      ] },
+    ];
+
+    // A list of tabs down the left: the one chosen is the one the Tab key lands on, and the arrow keys move through the rest.
+    const tabs = new Map();
+    const panes = new Map();
+    const show = (id) => {
+      const wanted = SECTIONS.find((one) => one.id === id) ?? SECTIONS[0];
+      for (const one of SECTIONS) {
+        const on = one === wanted;
+        tabs.get(one.id).setAttribute('aria-selected', String(on));
+        tabs.get(one.id).tabIndex = on ? 0 : -1;
+        panes.get(one.id).hidden = !on;
+      }
+      body.scrollTop = 0;
+      return wanted;
+    };
+    const onTabKey = (event, at) => {
+      const step = { ArrowDown: 1, ArrowUp: -1, Home: -at, End: SECTIONS.length - 1 - at }[event.key];
+      if (step === undefined) return;
+      event.preventDefault();
+      const next = SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length];
+      show(next.id);
+      tabs.get(next.id).focus();
+    };
+    SECTIONS.forEach((one, at) => {
+      tabs.set(one.id, h('button', { type: 'button', role: 'tab', id: `prefs-tab-${one.id}`, 'aria-controls': `prefs-pane-${one.id}`, onclick: () => show(one.id), onkeydown: (event) => onTabKey(event, at) }, one.label));
+      panes.set(one.id, h('section', { class: 'prefs-pane', id: `prefs-pane-${one.id}`, role: 'tabpanel', 'aria-labelledby': `prefs-tab-${one.id}`, hidden: true }, h('h3', null, one.label), ...one.body()));
+    });
+    const body = h('div', { class: 'prefs-panes' }, ...panes.values());
+
+    const dialog = h('dialog', { id: 'preferences', class: 'prefs-window', 'aria-labelledby': 'prefs-title' },
+      h('div', { class: 'prefs-head' }, h('h2', { id: 'prefs-title' }, 'Preferences'),
+        h('button', { type: 'button', id: 'prefs-x', class: 'tb-btn', 'aria-label': 'Close', title: 'Close', onclick: () => dialog.close() }, AD.icon('close'))),
+      h('div', { class: 'prefs-body' },
+        h('div', { class: 'prefs-nav', role: 'tablist', 'aria-label': 'Preferences sections', 'aria-orientation': 'vertical' }, ...tabs.values()),
+        body),
+      h('div', { class: 'prefs-foot' },
+        h('button', { type: 'button', id: 'prefs-help', onclick: () => { dialog.close(); AD.openHelp(); } }, 'Help Center'),
+        h('button', { type: 'button', id: 'prefs-done', class: 'primary', onclick: () => dialog.close() }, 'Done')));
+    // A click on the dim part outside the window closes it, but only when it started there too: dragging along a slider or through some text and letting go
+    // outside must not.
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (event) => { pressedOutside = event.target === dialog; });
+    dialog.addEventListener('click', (event) => { if (event.target === dialog && pressedOutside) dialog.close(); });
+    document.body.append(dialog);
     refresh();
+    show(section);
+    dialog.showModal();
+    tabs.get(SECTIONS.some((one) => one.id === section) ? section : SECTIONS[0].id).focus(); // the focus goes into the window, onto the section that is showing
+    // However it closes (Done, the cross, Escape or a click outside), what was typed in the one field that is only saved when it is left is saved too, so it is
+    // never silently lost. An empty or impossible number is not saved: the setting keeps the number it had.
+    const saveKeep = () => {
+      const typed = Number(keep.value);
+      if (keep.value.trim() !== '' && Number.isInteger(typed) && typed !== settings.backupKeep) change({ backupKeep: typed });
+    };
+    dialog.addEventListener('close', () => {
+      saveKeep();
+      document.removeEventListener('ad:look', followMenu);
+      dialog.remove();
+      // Back to what had the focus (a toolbar button is drawn again now and then, so it is found by its name if the old one has gone).
+      const back = opener?.isConnected ? opener : opener?.id && document.getElementById(opener.id);
+      if (back && !document.querySelector('dialog[open]')) back.focus();
+    });
   };
 })();

@@ -238,7 +238,7 @@ const linkNo = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-applink-'))
 e2e('App Link: off at first, nothing listens; the switch turns it on, a request to link is a no unless the person says yes, and off puts it away', async (app) => {
   const presence = path.join(linkNo, 'rt-author-desk.json');
   assert.equal(fs.existsSync(presence), false, 'off at first: no file, nothing to find');
-  await app.run('void AD.openPreferences()');
+  await app.run("void AD.openPreferences('applink')");
   await app.until("document.querySelector('dialog#preferences[open] #pref-applink')", 'Preferences');
   assert.equal(await app.run("document.querySelector('#pref-applink').checked"), false);
   assert.match(await app.run("document.querySelector('#pref-linked').textContent"), /Nothing is listening while this is off/);
@@ -263,7 +263,7 @@ e2e('App Link: when the person says yes the app is linked, Preferences lists it,
   const other = otherApp(linkYes);
   await other.server.pairWith('rt-author-desk');
   assert.ok(Object.values(other.links())[0].key, 'the other app holds a key');
-  await app.run('void AD.openPreferences()');
+  await app.run("void AD.openPreferences('applink')");
   await app.until("document.querySelector('dialog#preferences[open] #pref-linked li button')", 'the linked app in Preferences');
   assert.equal(await app.run("document.querySelector('#pref-linked li span').textContent"), 'RT Story Tracker');
   assert.equal(await app.run("document.querySelector('#pref-linked li button').getAttribute('aria-label')"), 'Remove the link with RT Story Tracker');
@@ -296,7 +296,7 @@ e2e('Started by another app\'s Link all with App Link off: a no leaves it off, w
 const backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-backups-'));
 e2e('Preferences: choose a folder, back up now, and find a backup there that checks out', async (app) => {
   await app.call('saveBook', { title: 'Tidewater' });
-  await app.run('void AD.openPreferences()');
+  await app.run("void AD.openPreferences('backups')");
   await app.until("document.querySelector('#backup-choose')", 'the Backups section');
   assert.match(await app.run("document.querySelector('.backup-folder').textContent"), /No folder chosen yet/);
   await app.click('#backup-choose');
@@ -315,7 +315,7 @@ e2e('Preferences: choose a folder, back up now, and find a backup there that che
 
 // Looking for a new version is the one thing the app does on the network, so it has a switch, and the switch is kept.
 e2e('Preferences: looking for new versions can be turned off, and the choice is kept', async (app) => {
-  await app.run('void AD.openPreferences()');
+  await app.run("void AD.openPreferences('updates')");
   await app.until("document.querySelector('#pref-updates')", 'the Updates section');
   assert.equal(await app.run("document.querySelector('#pref-updates').checked"), true, 'on to begin with, as it always was');
   assert.match(await app.run("document.querySelector('#pref-updates').closest('.field').textContent"), /GitHub[\s\S]*Nothing from your library/);
@@ -643,7 +643,7 @@ const backupToRestore = (() => {
 })();
 e2e('Preferences: a backup chosen to restore says what is in it and what restoring does, and Cancel changes nothing', async (app) => {
   const mine = await app.call('saveBook', { title: 'Mine' });
-  await app.run('void AD.openPreferences()');
+  await app.run("void AD.openPreferences('backups')");
   await app.until("document.querySelector('#backup-restore')");
   await app.click('#backup-restore');
   await app.until("document.querySelector('dialog:last-of-type .danger')", 'the question');
@@ -940,12 +940,146 @@ e2e('Go to runs a command by name: > lists the menu commands with where each is 
   await app.until("document.querySelector('dialog #f-title')", 'the Add a book form');
 });
 
+// ---- Preferences is a window: sections down the left, sized to what is showing, closed by Escape or a click outside, the focus in and back ----
+const prefsState = `(() => {
+  const d = document.querySelector('dialog#preferences');
+  if (!d) return null;
+  const r = d.getBoundingClientRect();
+  return { open: d.open, tabs: [...d.querySelectorAll('[role=tab]')].map((t) => t.textContent), selected: d.querySelector('[role=tab][aria-selected=true]')?.id,
+    shown: [...d.querySelectorAll('[role=tabpanel]')].filter((p) => !p.hidden).map((p) => p.id), height: r.height, width: r.width, left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+    focus: document.activeElement.id, heading: d.querySelector('.prefs-pane:not([hidden]) h3')?.textContent };
+})()`;
+
+e2e('Preferences lists its sections down one side and shows one at a time, with the keys of a list of tabs, and the focus goes into the window on the section showing', async (app) => {
+  await app.run("document.getElementById('tb-prefs').focus()");
+  await app.key('Enter');
+  await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
+  let state = await app.run(prefsState);
+  assert.deepEqual(state.tabs, ['Appearance', 'Backups', 'Updates', 'App Link']);
+  assert.deepEqual([state.selected, state.shown, state.heading], ['prefs-tab-appearance', ['prefs-pane-appearance'], 'Appearance']);
+  assert.equal(state.focus, 'prefs-tab-appearance', 'the focus is in the window, on the chosen section');
+  assert.equal(await app.run("document.querySelector('dialog#preferences').getAttribute('aria-labelledby')"), 'prefs-title');
+  assert.equal(await app.run("document.querySelector('#prefs-title').textContent"), 'Preferences');
+  // Down and Up walk the list, Home and End go to its ends, and each shows its section.
+  await app.key('ArrowDown');
+  state = await app.run(prefsState);
+  assert.deepEqual([state.selected, state.shown, state.focus, state.heading], ['prefs-tab-backups', ['prefs-pane-backups'], 'prefs-tab-backups', 'Backups']);
+  await app.key('End');
+  assert.equal((await app.run(prefsState)).selected, 'prefs-tab-applink');
+  await app.key('ArrowDown');
+  assert.equal((await app.run(prefsState)).selected, 'prefs-tab-appearance', 'past the end comes round');
+  await app.key('ArrowUp');
+  assert.equal((await app.run(prefsState)).selected, 'prefs-tab-applink');
+  await app.key('Home');
+  assert.equal((await app.run(prefsState)).selected, 'prefs-tab-appearance');
+  // Only the section showing is in the tab order, and Tab goes from the list into it.
+  assert.equal(await app.run("[...document.querySelectorAll('#preferences .prefs-pane[hidden] :is(button, input, select, a[href])')].filter((el) => el.tabIndex >= 0 && el.getClientRects().length).length"), 0, 'what is not showing cannot be reached');
+  await app.key('Tab');
+  assert.ok(await app.run("document.activeElement.closest('#prefs-pane-appearance') !== null"), 'Tab goes from the list into the section');
+  // Clicking a section works as well.
+  await app.click('#prefs-tab-updates');
+  assert.deepEqual((await app.run(prefsState)).shown, ['prefs-pane-updates']);
+  assert.equal(await app.run("document.querySelector('#pref-updates').checked"), true);
+  await app.key('Escape');
+});
+
+e2e('Preferences is as tall as what is showing: a short section makes a short window, and a long one fits the app window and scrolls on the right', async (app) => {
+  await app.run('void AD.openPreferences()');
+  await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
+  const heights = {};
+  for (const id of ['appearance', 'backups', 'updates', 'applink']) {
+    await app.click(`#prefs-tab-${id}`);
+    heights[id] = (await app.run(prefsState)).height;
+  }
+  assert.ok(heights.updates < heights.backups - 80, `Updates (${heights.updates}px) is shorter than Backups (${heights.backups}px)`);
+  assert.ok(heights.applink < heights.backups, 'and so is App Link');
+  // A small app window: the window keeps inside it, and the section scrolls on its own.
+  await app.viewport(900, 520);
+  await app.click('#prefs-tab-backups');
+  const small = await app.run(`(() => { const d = document.querySelector('dialog#preferences'), r = d.getBoundingClientRect(), p = document.querySelector('.prefs-panes');
+    return { inside: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, scrolls: p.scrollHeight > p.clientHeight, footVisible: document.querySelector('#prefs-done').getBoundingClientRect().bottom <= innerHeight, wholeScrolls: d.scrollHeight > d.clientHeight + 1 }; })()`);
+  assert.deepEqual(small, { inside: true, scrolls: true, footVisible: true, wholeScrolls: false });
+  await app.run("document.querySelector('#preferences').close()");
+});
+
+e2e('Preferences closes on Escape, on Done, on the cross and on a click outside it, and the focus goes back to the button that opened it', async (app) => {
+  const open = async () => {
+    await app.run("document.getElementById('tb-prefs').focus()");
+    await app.key('Enter');
+    await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
+  };
+  const gone = async (how) => {
+    await app.until("!document.querySelector('dialog#preferences')", `Preferences to close with ${how}`);
+    assert.equal(await app.run('document.activeElement.id'), 'tb-prefs', `with ${how}, the focus is back on the button that opened it`);
+  };
+  await open(); await app.key('Escape'); await gone('Escape');
+  await open(); await app.click('#prefs-done'); await gone('Done');
+  await open(); await app.click('#prefs-x'); await gone('the cross');
+  // A click on the dim part outside the window.
+  await open();
+  const { left, top } = await app.run(prefsState);
+  assert.ok(left > 8 && top > 8, 'there is room outside the window to click in');
+  await app.mouse([4, 4]);
+  await gone('a click outside');
+  // A click inside does nothing of the kind, whatever it lands on.
+  await open();
+  const inside = await app.run(`(() => { const r = document.querySelector('.prefs-panes').getBoundingClientRect(); return [Math.round(r.left + r.width - 6), Math.round(r.top + 6)]; })()`);
+  await app.mouse(inside);
+  assert.equal(await app.run("Boolean(document.querySelector('dialog#preferences[open]'))"), true, 'a click inside leaves it open');
+  // Pressing inside and letting go outside (dragging a slider past the edge, or through some text) is not a click outside.
+  await app.mouse(inside, [4, 4]);
+  assert.equal(await app.run("Boolean(document.querySelector('dialog#preferences[open]'))"), true, 'a press inside that ends outside leaves it open');
+  await app.key('Escape');
+  await gone('Escape again');
+});
+
+e2e('Preferences: what is typed in the one field that is saved only when it is left (how many backups to keep) is saved however the window closes', async (app) => {
+  const typed = async (how, value, close) => {
+    await app.run("void AD.openPreferences('backups')");
+    await app.until("document.querySelector('dialog#preferences[open] #pref-backup-keep')", 'Backups');
+    await app.run(`(() => { const el = document.querySelector('#pref-backup-keep'); el.focus(); el.value = ${JSON.stringify(String(value))}; })()`); // typed, and not yet left
+    assert.notEqual((await app.run('window.desk.settings()')).backupKeep, value, `${how}: not saved before it is left`);
+    await close();
+    await app.until(`!document.querySelector('dialog#preferences')`, `${how}: Preferences to close`);
+    for (let i = 0; i < 40 && (await app.run('window.desk.settings()')).backupKeep !== value; i += 1) await new Promise((r) => setTimeout(r, 100));
+    assert.equal((await app.run('window.desk.settings()')).backupKeep, value, `${how}: what was typed was saved`);
+  };
+  await typed('Escape', 7, () => app.key('Escape'));
+  await typed('Done', 8, () => app.click('#prefs-done'));
+  await typed('the cross', 9, () => app.click('#prefs-x'));
+  await typed('a click outside', 11, () => app.mouse([4, 4]));
+  // Nothing typed, or something that is not a number: the setting keeps what it had.
+  await app.run("void AD.openPreferences('backups')");
+  await app.until("document.querySelector('dialog#preferences[open] #pref-backup-keep')", 'Backups');
+  await app.run("(() => { const el = document.querySelector('#pref-backup-keep'); el.focus(); el.value = ''; })()");
+  await app.key('Escape');
+  await app.until('!document.querySelector("dialog#preferences")', 'Preferences to close');
+  assert.equal((await app.run('window.desk.settings()')).backupKeep, 11, 'an empty field does not change it');
+});
+
+e2e('Preferences shows the settings that were saved, in every section, and Help Center and Customize Theme still open from it', async (app) => {
+  await app.run("window.desk.saveSettings({ theme: 'sepia', surface: 'metallic', colorSafe: true, uiFont: 'atkinson', textSize: 18, backupEvery: 'week', backupKeep: 14, autoUpdate: false }).then(() => true)");
+  await app.run('void AD.openPreferences()');
+  await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences');
+  const value = (selector) => app.run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return el.type === 'checkbox' ? el.checked : el.dataset.value ?? el.value; })()`); // a list of themes keeps the one in use as data-value
+  assert.deepEqual([await value('#pref-theme'), await value('#pref-surface'), await value('#pref-safe'), await value('#pref-font'), await value('#pref-size')], ['sepia', 'metallic', true, 'atkinson', '18']);
+  assert.deepEqual([await value('#pref-backup-every'), await value('#pref-backup-keep'), await value('#pref-updates')], ['week', '14', false]);
+  // Every setting that was there is still there, in some section, with the words it had.
+  const ids = await app.run("[...document.querySelectorAll('#preferences [id^=pref-], #preferences #backup-choose, #preferences #backup-now, #preferences #backup-restore, #preferences #export-all')].map((el) => el.id).sort()");
+  for (const id of ['pref-applink', 'pref-backup-every', 'pref-backup-keep', 'pref-customize', 'pref-font', 'pref-safe', 'pref-size', 'pref-surface', 'pref-theme', 'pref-updates', 'backup-choose', 'backup-now', 'backup-restore', 'export-all', 'pref-usual']) {
+    assert.ok(ids.includes(id), `${id} is still in Preferences`);
+  }
+  // Help Center opens from the window, and closes it.
+  await app.click('#prefs-help');
+  await app.until("document.querySelector('dialog#help[open]') && !document.querySelector('dialog#preferences')", 'the Help Center');
+});
+
 e2e('a change made from the View menu reaches Preferences while it is open, and F1 opens the Help Center', async (app) => {
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('dialog#preferences #pref-theme')", 'Preferences to open');
-  assert.equal(await app.run("document.querySelector('#pref-theme').value"), 'system');
+  assert.equal(await app.run("document.querySelector('#pref-theme').dataset.value"), 'system');
   assert.equal(await app.run('window.desk.runCommand("theme-sepia")'), true);
-  await app.until("document.querySelector('#pref-theme').value === 'sepia'", 'Preferences to follow the menu');
+  await app.until("document.querySelector('#pref-theme').dataset.value === 'sepia'", 'Preferences to follow the menu');
   assert.equal(await app.run('window.desk.runCommand("colour-safe")'), true);
   await app.until("document.querySelector('#pref-safe').checked", 'colour-safe to show as on');
   assert.equal(await app.run('window.desk.runCommand("no-such-command")'), false);
@@ -1046,15 +1180,18 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   await app.run("document.getElementById('theme-button').focus()");
   await app.key('Enter');
   await app.until("document.querySelector('#theme-pop:popover-open')", 'the pop-up');
-  assert.equal(await app.run("document.activeElement.id"), 'tb-theme', 'the focus is on the first thing to change');
-  assert.equal(await app.run("document.querySelector('#tb-theme').value"), 'system');
-  assert.equal(await app.run("document.querySelector('#tb-theme option').textContent"), 'Auto (follow the system)');
+  assert.equal(await app.run("document.activeElement.dataset.themeChoice"), 'system', 'the focus is on the theme in use');
+  assert.equal(await app.run("document.querySelector('#tb-theme').dataset.value"), 'system');
+  assert.equal(await app.run("document.querySelector('#tb-theme button').textContent"), 'Auto (follow the system)', 'Auto first');
   const listed = require('../src/renderer/shared/theme/themes.json');
-  assert.equal(await app.run("document.querySelectorAll('#tb-theme option').length"), listed.themes.length + 1, 'Auto and every theme in the list');
-  assert.deepEqual(await app.run("[...document.querySelectorAll('#tb-theme optgroup')].map((g) => g.label)"), listed.groups.map((g) => g.label), 'a heading for each group, in the list\'s order');
+  assert.deepEqual(await app.run("[...document.querySelectorAll('#tb-theme button')].map((b) => b.dataset.themeChoice)"), ['system', ...listed.groups.flatMap((g) => listed.themes.filter((t) => t.group === g.id).map((t) => t.id))], 'Auto and every theme in the list, in its order');
+  assert.deepEqual(await app.run("[...document.querySelectorAll('#tb-theme .pop-label')].map((g) => g.textContent)"), listed.groups.filter((g) => g.id !== 'shared').map((g) => g.label), 'a heading for each group after the shared ten, in the list\'s order');
+  // One plain list: no box of its own that scrolls, in the pop-up or inside it.
+  assert.equal(await app.run("[...document.querySelectorAll('#tb-theme, #tb-theme *')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).length"), 0, 'nothing in the list scrolls by itself');
+  assert.equal(await app.run("document.querySelector('#tb-theme [data-theme-choice=system]').getAttribute('aria-pressed')"), 'true');
   assert.equal(await app.run("document.querySelector('#tb-solid').getAttribute('aria-pressed')"), 'true');
 
-  await app.fill('#tb-theme', 'sepia');
+  await app.click('#tb-theme [data-theme-choice="sepia"]');
   await app.until("document.documentElement.dataset.theme === 'sepia'", 'the page to change');
   assert.equal((await app.run('window.desk.settings()')).theme, 'sepia', 'and it is kept');
   await app.click('#tb-metallic');
@@ -1067,7 +1204,7 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   await app.until("document.documentElement.dataset.colors === 'safe'", 'colour-safe colours');
 
   // High Contrast stays solid, and says why.
-  await app.fill('#tb-theme', 'contrast');
+  await app.click('#tb-theme [data-theme-choice="contrast"]');
   await app.until("document.documentElement.dataset.theme === 'contrast'");
   assert.equal(await app.run("document.querySelector('#tb-glass').disabled"), true);
   assert.equal(await app.run("document.querySelector('#tb-metallic').disabled"), true);
@@ -1081,15 +1218,20 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   // Preferences shows the same, and a change there reaches the pop-up the next time it opens.
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('#pref-theme')");
-  assert.equal(await app.run("document.querySelector('#pref-theme').value"), 'contrast');
-  assert.equal(await app.run("document.querySelector('#pref-theme option').textContent"), 'Auto (follow the system)');
+  assert.equal(await app.run("document.querySelector('#pref-theme').dataset.value"), 'contrast');
+  assert.equal(await app.run("document.querySelector('#pref-theme button').textContent"), 'Auto (follow the system)');
   assert.equal(await app.run("document.querySelector('#pref-surface').disabled"), true, 'High Contrast takes no finish');
-  await app.fill('#pref-theme', 'plum');
+  // The list is the same one as in the pop-up, and nothing inside the window scrolls except the section itself.
+  assert.equal(await app.run("document.querySelectorAll('#pref-theme button').length"), require('../src/renderer/shared/theme/themes.json').themes.length + 1, 'Auto and every theme');
+  assert.equal(await app.run("[...document.querySelectorAll('#preferences *')].filter((el) => !el.classList.contains('prefs-panes') && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).length"), 0, 'one scroll, not a box inside a box');
+  assert.equal(await app.run("document.querySelector('#pref-theme [aria-pressed=true]').dataset.themeChoice"), 'contrast', 'the one in use is marked');
+  await app.click('#pref-theme [data-theme-choice="plum"]');
   await app.until("document.documentElement.dataset.theme === 'plum'");
+  assert.equal(await app.run("document.querySelector('#pref-theme [aria-pressed=true]').dataset.themeChoice"), 'plum', 'and the mark moves');
   await app.run("document.querySelector('dialog#preferences').close()");
   await app.click('#theme-button');
   await app.until("document.querySelector('#theme-pop:popover-open')");
-  assert.equal(await app.run("document.querySelector('#tb-theme').value"), 'plum');
+  assert.equal(await app.run("document.querySelector('#tb-theme').dataset.value"), 'plum');
 });
 
 e2e('the pop-up closes when you click away, and its link goes to Preferences', async (app) => {
@@ -1289,6 +1431,20 @@ e2e('the audit itself finds what it should: no name, no label, no alt, a repeate
   assert.ok(!/<button#dupe>.*no name/.test(found), 'a button with words has a name');
   await app.run("document.getElementById('broken').remove()");
   assert.deepEqual(await audit(app), [], 'and it is clean again once the broken part is gone');
+  // A list of tabs done badly: no name, two chosen, an unchosen tab in the tab order, a panel that doesn't point back, a tab with no panel, a hidden panel for the chosen tab.
+  await app.run(`(() => {
+    const box = document.createElement('div');
+    box.id = 'badtabs';
+    box.innerHTML = '<div role="tablist" id="tl"><button role="tab" id="ta" aria-selected="true" aria-controls="pa">A</button><button role="tab" id="tb" aria-selected="true" aria-controls="pb" tabindex="0">B</button>'
+      + '<button role="tab" id="tc" aria-selected="false" tabindex="0" aria-controls="nowhere">C</button></div>'
+      + '<section role="tabpanel" id="pa" aria-labelledby="ta" hidden>a</section><section role="tabpanel" id="pb" aria-labelledby="other">b</section>';
+    document.getElementById('view').append(box);
+  })()`);
+  const tabs = (await audit(app)).join('\n');
+  for (const expected of [/is a list of tabs with no name: <div#tl/, /has 2 tabs chosen, and should have one/, /is a tab that is not chosen but is in the tab order: <button#tc>/,
+    /is a tab with no panel to show: <button#tc>/, /is a tab whose panel does not point back at it: <button#tb>/, /is a tab whose panel is hidden while it is chosen: <button#ta>/]) assert.match(tabs, expected);
+  await app.run("document.getElementById('badtabs').remove()");
+  assert.deepEqual(await audit(app), [], 'and clean again');
 });
 
 e2e('every screen and every window passes the checks: names, labels, headings, ids, and controls big enough to press', async (app) => {
@@ -1310,7 +1466,9 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
   await check('a book\'s page');
 
   await app.click('#theme-button'); await settle(); await check('the theme pop-up'); await closeAll();
-  await app.run('void AD.openPreferences()'); await settle(400); await check('Preferences'); await closeAll();
+  for (const section of ['appearance', 'backups', 'updates', 'applink']) {
+    await app.run(`void AD.openPreferences(${JSON.stringify(section)})`); await settle(400); await check(`Preferences, ${section}`); await closeAll();
+  }
   await app.run('void AD.openHelp()'); await settle(400); await check('the Help Center'); await app.run("document.querySelector('.help-nav button:nth-child(3)').click()"); await settle(200); await check('a Help guide'); await closeAll();
   await app.run('window.desk.runCommand("about")'); await settle(400); await check('About'); await closeAll();
   await app.run('window.desk.runCommand("customize-theme")'); await settle(400); await check('Customize Theme'); await closeAll();
