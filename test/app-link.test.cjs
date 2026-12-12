@@ -185,8 +185,8 @@ test('the library, the vault and the money are not reachable over App Link, beca
     require(${JSON.stringify(path.join(root, 'src/main/linking.js'))});
     console.log(JSON.stringify(Object.keys(require.cache).filter((f) => !f.includes('node_modules')).map((f) => require('path').relative(${JSON.stringify(root)}, f).split(require('path').sep).join('/')).sort()));`;
   const loaded = JSON.parse(execFileSync(process.execPath, ['-e', script], { encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined } }));
-  assert.deepEqual(loaded, ['src/main/app-link.js', 'src/main/installed.js', 'src/main/link-all-marker.js', 'src/main/linking.js', 'src/shared/suite-apps.js'],
-    'App Link loads only itself, the installed list, the file Link all leaves and the list of Recon Towers apps. A file added here has to be argued for: it must not be able to reach the library, the vault, accounts or money');
+  assert.deepEqual(loaded, ['src/main/app-link.js', 'src/main/installed.js', 'src/main/linking.js', 'src/shared/suite-apps.js'],
+    'App Link loads only itself, the installed list and the list of Recon Towers apps. A file added here has to be argued for: it must not be able to reach the library, the vault, accounts or money');
   // And the app gives it none of them: its only inputs are the settings, the system's key storage, the question to ask and where to keep files.
   const main = fs.readFileSync(path.join(root, 'src/main/main.js'), 'utf8');
   const made = /new Linking\(\{([^}]*)\}\)/.exec(main)?.[1] ?? '';
@@ -219,37 +219,34 @@ test('hostile requests do not get through: bad ids, names and lines are refused 
   assert.deepEqual(mine.linking.status().linked, []);
 });
 
-// ---- Started by another app's Link all (src/main/link-all-marker.js) ----
-const { takeMarker, writeMarker } = require('../src/main/link-all-marker');
+// ---- Started by another app's Link all: `--link-all=<id>` (src/main/link-all-flag.js) ----
+const { linkAllFrom } = require('../src/main/link-all-flag');
+const ST = { asked: true, id: 'rt-story-tracker', name: 'RT Story Tracker' };
 
-test('the marker: only a fresh, small file naming one of the suite\'s own apps counts, its name comes from the suite\'s list, and it is always taken away', () => {
-  const shared = tmp('marker');
-  const file = path.join(shared, 'link-all', 'rt-author-desk.json');
-  assert.equal(takeMarker(shared, { id: 'rt-author-desk' }), null, 'no file, no marker');
-  writeMarker(shared, { to: 'rt-author-desk', from: 'rt-story-tracker' });
-  assert.deepEqual(takeMarker(shared, { id: 'rt-author-desk' }), { id: 'rt-story-tracker', name: 'RT Story Tracker' });
-  assert.equal(fs.existsSync(file), false, 'read once, and gone');
-  const put = (text, age = 0) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); const when = new Date(Date.now() - age); fs.utimesSync(file, when, when); };
-  put('{"from":"rt-story-tracker","name":"Pay me"}');
-  assert.deepEqual(takeMarker(shared, { id: 'rt-author-desk' }), { id: 'rt-story-tracker', name: 'RT Story Tracker' }, 'a name in the file is never used');
-  for (const [what, text, age] of [['an old one', '{"from":"rt-story-tracker"}', 3 * 60 * 1000], ['one from an app that is not one of the suite\'s', '{"from":"some-other-thing"}', 0],
-    ['one from this app itself', '{"from":"rt-author-desk"}', 0], ['an id that is not an id', '{"from":"../../x"}', 0], ['not JSON', 'nope', 0], ['too big', `{"from":"rt-story-tracker","pad":"${'x'.repeat(2000)}"}`, 0],
-    ['an array', '["rt-story-tracker"]', 0], ['nothing', '', 0]]) {
-    put(text, age);
-    assert.equal(takeMarker(shared, { id: 'rt-author-desk' }), null, what);
-    assert.equal(fs.existsSync(file), false, `${what}: still taken away`);
+test('the argument: --link-all=id and --link-all id both name the asking app, only the suite\'s own apps are named, and without it nothing is asked', () => {
+  assert.deepEqual(linkAllFrom(['electron', '.', '--link-all=rt-story-tracker']), ST);
+  assert.deepEqual(linkAllFrom(['electron', '.', '--link-all', 'rt-story-tracker']), ST);
+  assert.deepEqual(linkAllFrom(['--no-sandbox', '--link-all=rt-markdown-reader', '--other']), { asked: true, id: 'rt-markdown-reader', name: 'RT Markdown Reader' });
+  const nobody = { asked: true, id: '', name: '' };
+  for (const [what, argv] of [['an id that is not one of the suite\'s', ['--link-all=some-other-thing']], ['the same, in two words', ['--link-all', 'some-other-thing']],
+    ['an id that is not an id', ['--link-all=../../x']], ['no id', ['--link-all']], ['an empty id', ['--link-all=']], ['this app itself', ['--link-all=rt-author-desk']],
+    ['a name in place of an id', ['--link-all=RT Story Tracker']], ['a path that follows it', ['--link-all', '/home/x/book.md']]]) {
+    assert.deepEqual(linkAllFrom(argv), nobody, `${what}: asked, but names nobody`);
   }
-  assert.equal(writeMarker(shared, { to: '../x', from: 'rt-story-tracker' }), false);
+  for (const [what, argv] of [['no argument', ['electron', '.']], ['nothing', []], ['not a list', undefined], ['a different argument', ['--link-all-the-things=rt-story-tracker']],
+    ['the id alone', ['rt-story-tracker']], ['a file that is called that', ['/tmp/--link-all=rt-story-tracker']]]) {
+    assert.deepEqual(linkAllFrom(argv), { asked: false, id: '', name: '' }, what);
+  }
 });
 
-test('Link all starts this app with App Link off: one question, and a yes turns it on and agrees to that one app, once, for two minutes', async () => {
+test('started with the argument and App Link off: one question, and a yes turns it on and agrees to that one app, once, for two minutes', async () => {
   asks.length = 0;
   const mine = makeThis({ on: false, answer: false }); // the ordinary question says no, so only the agreement can link
   track(mine.linking);
   const other = makeOther(mine.shared);
+  assert.deepEqual(await other.server.found(), [], 'before the click nothing listens');
   const questions = [];
-  writeMarker(mine.shared, { to: 'rt-author-desk', from: 'rt-story-tracker' });
-  assert.equal(await mine.linking.startedByLinkAll(async (who) => { questions.push(who); return true; }), 'turned-on');
+  assert.equal(await mine.linking.startedByLinkAll(ST, async (who) => { questions.push(who); return true; }), 'turned-on');
   assert.deepEqual(questions, [{ id: 'rt-story-tracker', name: 'RT Story Tracker' }], 'asked once, naming the app');
   assert.equal(mine.settings.values.appLink, true);
   assert.ok(mine.linking.server, 'and now it listens');
@@ -266,8 +263,7 @@ test('the agreement is for the one app named, and runs out', async () => {
   asks.length = 0;
   const mine = makeThis({ on: false, answer: false });
   track(mine.linking);
-  writeMarker(mine.shared, { to: 'rt-author-desk', from: 'rt-story-tracker' });
-  await mine.linking.startedByLinkAll(async () => true);
+  await mine.linking.startedByLinkAll(ST, async () => true);
   const stranger = makeOther(mine.shared, 'rt-markdown-reader', 'RT Markdown Reader');
   await assert.rejects(stranger.server.pairWith('rt-author-desk'), (error) => error.code === 'declined');
   assert.equal(asks.length, 1, 'another app is asked about as usual');
@@ -278,30 +274,45 @@ test('the agreement is for the one app named, and runs out', async () => {
   assert.equal(asks.length, 2, 'and after the time it is asked about too');
 });
 
-test('Link all with App Link off and the answer no: it stays off, nothing listens, nothing is agreed, and the file is gone', async () => {
+test('started with the argument and App Link off, and the answer is Not now: it stays off, nothing listens, nothing is agreed', async () => {
   const mine = makeThis({ on: false });
   track(mine.linking);
-  writeMarker(mine.shared, { to: 'rt-author-desk', from: 'rt-story-tracker' });
-  assert.equal(await mine.linking.startedByLinkAll(async () => false), 'declined');
+  assert.equal(await mine.linking.startedByLinkAll(ST, async () => false), 'declined');
   assert.equal(mine.settings.values.appLink, false);
   assert.equal(mine.linking.server, null);
   assert.equal(mine.linking.agreed, null);
-  assert.equal(fs.existsSync(path.join(mine.shared, 'link-all', 'rt-author-desk.json')), false);
-  assert.deepEqual(await makeOther(mine.shared).server.found(), []);
+  assert.deepEqual(await makeOther(mine.shared).server.found(), [], 'nothing is listening, so there is nothing to find');
+  assert.deepEqual(mine.linking.status().linked, []);
 });
 
-test('Link all with App Link already on, or with no marker, or a marker that is not valid, asks nothing', async () => {
+test('started with the argument and App Link already on: the person is not asked, because the other app\'s own request is the question', async () => {
   const never = async () => assert.fail('the person should not be asked');
   const on = makeThis({ on: true });
   track(on.linking);
   await on.linking.apply();
-  writeMarker(on.shared, { to: 'rt-author-desk', from: 'rt-story-tracker' });
-  assert.equal(await on.linking.startedByLinkAll(never), 'on', 'it is on: the other app\'s own request is the question');
-  assert.equal(on.linking.agreed, null);
+  assert.equal(await on.linking.startedByLinkAll(ST, never), 'on');
+  assert.equal(on.linking.agreed, null, 'and nothing is agreed beforehand');
+});
+
+test('started without the argument: nothing is asked and nothing is turned on', async () => {
+  const never = async () => assert.fail('the person should not be asked');
   const off = makeThis({ on: false });
-  assert.equal(await off.linking.startedByLinkAll(never), 'none');
-  fs.mkdirSync(path.join(off.shared, 'link-all'), { recursive: true });
-  fs.writeFileSync(path.join(off.shared, 'link-all', 'rt-author-desk.json'), '{"from":"not-in-the-suite"}');
-  assert.equal(await off.linking.startedByLinkAll(never), 'none');
+  track(off.linking);
+  assert.equal(await off.linking.startedByLinkAll(linkAllFrom(['electron', '.']), never), 'none');
+  assert.equal(await off.linking.startedByLinkAll(undefined, never), 'none');
   assert.equal(off.settings.values.appLink, false);
+  assert.equal(off.linking.server, null);
+});
+
+test('started with an id that is not one of the suite\'s: the question names no app, and a yes turns App Link on but agrees to nobody', async () => {
+  asks.length = 0;
+  const mine = makeThis({ on: false, answer: false });
+  track(mine.linking);
+  const questions = [];
+  const asked = linkAllFrom(['--link-all=some-other-thing']);
+  assert.equal(await mine.linking.startedByLinkAll(asked, async (who) => { questions.push(who); return true; }), 'turned-on');
+  assert.deepEqual(questions, [{ id: '', name: '' }], 'the id was not used for anything, and no name came from the argument');
+  assert.equal(mine.linking.agreed, null);
+  await assert.rejects(makeOther(mine.shared).server.pairWith('rt-author-desk'), (error) => error.code === 'declined');
+  assert.equal(asks.length, 1, 'every app is still asked about, as usual');
 });

@@ -8,7 +8,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { APP_NAME, AppLink, validId } = require('./app-link');
 const { sharedFolder } = require('./installed');
-const { takeMarker } = require('./link-all-marker');
 
 const LINKS_FILE = 'app-links.bin';
 
@@ -98,16 +97,16 @@ class Linking {
     return this.ask(who);
   }
 
-  // Another app's Link all has just started this one (see link-all-marker.js). If App Link is already on, nothing more is needed: that app's request
-  // to link arrives and is asked about as usual. If it is off, one question: Turn on App Link and link with that app? Yes turns it on and agrees to
-  // that app's request; No changes nothing. `confirm({ id, name })` is the question, put by the app. Gives what happened.
-  async startedByLinkAll(confirm) {
-    const who = takeMarker(this.sharedFolder(), { id: 'rt-author-desk' });
-    if (!who) return 'none';
+  // Another app's Link all has started this one with `--link-all=<its id>` (link-all-flag.js); `asked` is what that gave. If App Link is already on, nothing
+  // more is needed: that app's request to link arrives and is asked about as usual. If it is off, one question: Turn on App Link and link with that app?
+  // Yes turns it on, and agrees to that app's request, once; No changes nothing, and nothing listens. `confirm({ id, name })` is the question, put by the
+  // app (id and name are empty when the argument didn't name one of the suite's apps). Gives what happened.
+  async startedByLinkAll(asked, confirm) {
+    if (!asked?.asked) return 'none';
     if (this.on) return 'on';
-    if ((await confirm(who)) !== true) return 'declined';
+    if ((await confirm({ id: asked.id, name: asked.name })) !== true) return 'declined';
     this.settings.save({ appLink: true });
-    this.agreed = { id: who.id, until: Date.now() + 2 * 60 * 1000 };
+    if (asked.id) this.agreed = { id: asked.id, until: Date.now() + 2 * 60 * 1000 };
     await this.apply();
     return 'turned-on';
   }

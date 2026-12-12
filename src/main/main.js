@@ -13,6 +13,7 @@ const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./
 const { ExportError, exportAll } = require('./export');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const { Linking, questionFor } = require('./linking');
+const { linkAllFrom } = require('./link-all-flag');
 const { ImportError } = require('./importer');
 const { Library } = require('./storage/library');
 const { fillSample } = require('./sample');
@@ -260,20 +261,22 @@ if (selfTestArg) {
       }
     };
     applyLink();
-    // Another app's Link all starts this app with nothing to say who did, so it leaves a small file first (link-all-marker.js). With App Link off, the
-    // person is asked once, here: their click on this question is what turns it on and agrees to linking with that one app.
+    // Another app's Link all starts this app with `--link-all=<its id>` (link-all-flag.js). With App Link off, the person is asked once, here: their click on
+    // this question is what turns it on and agrees to linking with that one app. Nothing listens before it, and without the argument this is never asked.
     const confirmTurnOn = async (who) => {
       if (!app.isPackaged && process.env.RTAD_LINK_ANSWER) return process.env.RTAD_LINK_ANSWER === 'yes';
       show();
-      const options = { type: 'question', title: `Turn on App Link and link with ${who.name}?`, message: `Turn on App Link and link with ${who.name}?`,
-        detail: `${who.name} is linking the Recon Towers apps, and App Link is off in RT Author Desk. Turning it on lets the two see each other and say what they are doing. RT Author Desk does not share your books, sales, royalties, accounts or logins over App Link, and you can turn it off again in Preferences.`,
+      const name = who.name || 'another app';
+      const options = { type: 'question', title: `Turn on App Link and link with ${name}?`, message: `Turn on App Link and link with ${name}?`,
+        detail: `${name} is linking the Recon Towers apps, and App Link is off in RT Author Desk. Turning it on lets the two see each other and say what they are doing. RT Author Desk does not share your books, sales, royalties, accounts or logins over App Link, and you can turn it off again in Preferences.`,
         buttons: ['Turn on and link', 'Not now'], defaultId: 1, cancelId: 1, noLink: true };
       const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
       return response === 0;
     };
-    const checkLinkAll = () => linking.startedByLinkAll(confirmTurnOn).catch((error) => console.error('[link all]', error.message));
-    checkLinkAll();
-    app.on('second-instance', checkLinkAll);
+    const checkLinkAll = (argv) => linking.startedByLinkAll(linkAllFrom(argv), confirmTurnOn).catch((error) => console.error('[link all]', error.message));
+    checkLinkAll(process.argv);
+    // Link all starts an app that is already open the same way: a second start, which hands this one its argument.
+    app.on('second-instance', (_event, argv) => { checkLinkAll(argv); });
     ipcMain.handle('desk:app-link', (event) => (fromApp(event) ? linking.status() : null));
     ipcMain.handle('desk:app-link-remove', async (event, id) => (fromApp(event) ? linking.remove(id) : null));
     app.on('will-quit', () => { linking.stop(); });

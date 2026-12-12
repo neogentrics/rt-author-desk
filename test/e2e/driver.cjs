@@ -22,7 +22,7 @@ function freePort() {
 }
 
 // `packaged` is the path of an installed (or unpacked) build to run instead of the source, so the window of the real thing can be checked.
-async function launch({ seed, env: extraEnv = {}, userData: given = null, welcome = false, packaged = null } = {}) {
+async function launch({ seed, env: extraEnv = {}, userData: given = null, welcome = false, packaged = null, args: extraArgs = [] } = {}) {
   const userData = given ?? fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-e2e-'));
   // Most tests aren't about the welcome, so they start with it already seen. A test that is passes welcome: true.
   if (!welcome && !fs.existsSync(path.join(userData, 'settings.json'))) fs.writeFileSync(path.join(userData, 'settings.json'), '{ "welcomed": true }\n');
@@ -31,7 +31,7 @@ async function launch({ seed, env: extraEnv = {}, userData: given = null, welcom
   const env = { ...process.env, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
   const electron = packaged ?? require('electron');
-  const app = spawn(electron, [...(packaged ? [] : [repo]), '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`], { env, stdio: 'ignore' });
+  const app = spawn(electron, [...(packaged ? [] : [repo]), '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, ...extraArgs], { env, stdio: 'ignore' });
   let target;
   for (let i = 0; i < 80 && !target; i += 1) {
     await sleep(250);
