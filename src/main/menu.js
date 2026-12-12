@@ -26,9 +26,10 @@ function themeMenu(choice, list = THEME_LIST) {
 
 /**
  * The menus. `send(name, arg)` tells the window what to do, `actions` are the few things the main process does itself, `settings` are
- * the current look (so the checked items are right), and the menu is built again whenever one of those changes.
+ * the current look (so the checked items are right), `update` is what the updater last said (a version that is ready adds Restart to Update to Help),
+ * and the menu is built again whenever one of those changes.
  */
-function menuTemplate({ send, actions = {}, settings = {}, version = '', platform = process.platform, name = NAME }) {
+function menuTemplate({ send, actions = {}, settings = {}, version = '', platform = process.platform, name = NAME, update = null }) {
   const isMac = platform === 'darwin';
   const act = (id, label, accelerator, click, extra = {}) => ({ id, label, ...(accelerator ? { accelerator } : {}), click, ...extra });
   const tell = (id, label, accelerator, what = id, arg) => act(id, label, accelerator, () => send(what, arg));
@@ -91,6 +92,8 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
         separator,
         act('report-problem', 'Report a Problem…', null, () => actions.reportProblem?.()),
         act('check-updates', 'Check for Updates…', null, () => actions.checkForUpdates?.()),
+        // Once the update card is put off with Later, this is the way back to it. Only while a version is downloaded and ready.
+        ...(update?.state === 'ready' && update.version ? [act('restart-update', `Restart to Update (${update.version})`, null, () => actions.installUpdate?.())] : []),
         separator,
         about,
       ],

@@ -29,6 +29,8 @@ const SCREENS = {
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   popup: { 'pop-up labels': '.popover label, .popover .label', 'the theme box': '.popover select', 'the three looks': '.popover .seg button', 'pop-up links': '.popover button.link' },
   preferences: { 'dialog headings': 'dialog h2, dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
+  // The suite's update card (recon-core's update-notice): its words, and the words of both buttons, as painted over the Desk.
+  update: { 'update card words': '.rt-update-text', 'update card buttons': '.rt-update-btn' },
   goto: { 'the matches': '.palette .pi-label', 'where each one is': '.palette .pi-detail', 'the help line': '.palette .palette-hint' },
 };
 
@@ -191,13 +193,45 @@ const OPEN = {
   },
   popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
   preferences: async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); },
+  update: async (app) => {
+    await app.goTo('#/');
+    await app.until("document.querySelector('main h1') && document.querySelector('main .card')", 'the Desk');
+    await app.run("AD.updateCard.update({ state: 'ready', version: '9.9.9' })");
+    await app.until("document.querySelector('.rt-update-notice:not([hidden])')", 'the update card');
+  },
   goto: async (app) => { await app.run("void AD.openPalette('>the')"); await app.until("document.querySelector('dialog#palette[open] .palette-item .pi-detail')", 'Go to with matches'); },
 };
 const CLOSE = {
   popup: (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
   preferences: (app) => app.run("document.querySelector('dialog#preferences').close()"),
   goto: (app) => app.run("document.querySelector('dialog#palette').close()"),
+  update: (app) => app.run("AD.updateCard.update({ state: 'idle' })"),
 };
+
+// The update card's edges, as painted: the card's own edge against the page behind it, and Later's edge against the card, each 3 to 1 (WCAG 1.4.11).
+// The card's edge is two lines (the text colour, then a page-coloured halo), so the better of the two against what is outside counts.
+const EDGES = `async (shot) => {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+  const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true });
+  g.drawImage(bitmap, 0, 0);
+  const scale = bitmap.width / innerWidth;
+  const pixel = (x, y) => [...g.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3);
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const failures = [];
+  // An edge is a line a pixel wide that can fall on either side of a fractional position, so the best of the pixels along the edge counts.
+  const best = (left, y, outside) => Math.max(...[-2, -1, 0, 1, 2].map((d) => ratio(pixel(left + d, y), outside)));
+  const card = document.querySelector('.rt-update-notice').getBoundingClientRect();
+  const mid = card.top + card.height / 2;
+  const edge = best(Math.round(card.left), mid, pixel(card.left - 8, mid));
+  if (edge < 3) failures.push("the card's edge is " + edge.toFixed(2) + ' to 1 against the page behind it');
+  const later = document.querySelector('.rt-update-later').getBoundingClientRect();
+  const rim = best(Math.round(later.left), later.top + later.height / 2, pixel(later.left - 6, later.top + later.height / 2));
+  if (rim < 3) failures.push("Later's edge is " + rim.toFixed(2) + ' to 1 against the card');
+  const opaque = getComputedStyle(document.querySelector('.rt-update-notice')).backgroundColor;
+  if (opaque.startsWith('rgba') || opaque === 'transparent') failures.push('the card is see-through: ' + opaque);
+  return { failures };
+}`;
 
 // Puts the window in a theme and a look, checks that the finish really is on, and measures every screen. Gives back what falls short.
 async function everyScreen(app, bookId, theme, surface, brand = { accent: '', panel: '', background: '' }) {
@@ -226,6 +260,10 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
       const ring = await app.run(`(${RING})(${JSON.stringify(await app.capture())})`);
       assert.ok(ring.measured > 0, 'book: no problem square was measured');
       bad.push(...ring.failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
+    }
+    if (screen === 'update') {
+      const edges = await app.run(`(${EDGES})(${JSON.stringify(await app.capture())})`);
+      bad.push(...edges.failures.map((f) => `${theme.id}, ${surface}, ${screen}: ${f}`));
     }
     await CLOSE[screen]?.(app);
   }

@@ -12,8 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Crystal, a fourth look**, beside Solid, Metallic and Glass: cut and bright, with facets of light over a cast of the theme's own colour. It is in Preferences, the theme button and the View menu.
 - **When another app's Link all starts this app while App Link is off,** it asks once: **Turn on App Link and link with that app?** **Turn on and link** turns App Link on and agrees to that one app's request, so it takes one click. **Not now** changes nothing.
 - A Help guide, **App Link: working with the other Recon Towers apps**.
+- **A new version now says so with the suite's update card.** A card at the bottom of the window says **Version 1.3.0 is ready to install** with **Restart to update** and **Later** (on a Mac, and with the Linux .deb, **Version 1.3.0 is available** with **Open the download page**). **Later** puts it away until you next start the app or a newer version comes, and leaves a small dot on the Help button. It does not take the keyboard: Tab reaches its buttons and Escape means Later. Colours come from your theme, and a test measures its words and edges in every theme and every look. It is the same card in every Recon Towers app.
+- **Help, then Restart to Update (version)** is there whenever a version is downloaded and ready, so Later never takes the way back.
 
 ### Changed
+- **The strips under the toolbar that told you about an update are gone.** There were three: "Version … is downloading", "Version … is ready" with Restart to update, and "Version … is available" with the download link. The card above replaces the last two. Nothing is shown while a version downloads, as the suite asks. **Check for Updates** still answers in a dialog, and on a Mac and the .deb it now has an **Open the download page** button.
 - **Buttons stand apart from the theme in every theme and look.** A button takes a colour from across the wheel from the theme's own, so the toolbar's buttons and a dialog's main button are easy to find. The suite's theme files are now v0.5.0. A test measures that each of these buttons stands out, in every theme and every look.
 
 ## [1.2.3] - 2026-12-07

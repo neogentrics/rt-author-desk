@@ -47,7 +47,12 @@ if (selfTestArg) {
   const fromApp = (event) => requestIsFromApp(event, window);
   const NOT_FROM_APP = { ok: false, message: 'That request did not come from the app.' };
 
-  const updater = new Updater((status) => window?.webContents.send('desk:menu', 'update-status', status), { autoCheck: () => settings?.values.autoUpdate !== false });
+  // What the updater says goes to the window (the update card) and into the Help menu (Restart to Update, once a version is ready).
+  let menuAgain = () => {};
+  const updater = new Updater((status) => { window?.webContents.send('desk:menu', 'update-status', status); menuAgain(); }, { autoCheck: () => settings?.values.autoUpdate !== false });
+  // Only the tests of the app run from its source (never an installed copy) can say an update is ready, so the card can be looked at and clicked.
+  const fakeUpdate = !app.isPackaged && /^\d+\.\d+\.\d+$/.test(process.env.RTAD_FAKE_UPDATE ?? '') ? { state: 'ready', version: process.env.RTAD_FAKE_UPDATE } : null;
+  const updateNow = () => fakeUpdate ?? updater.status;
 
   const show = () => {
     if (window) {
@@ -100,12 +105,15 @@ if (selfTestArg) {
     const messages = {
       current: `You have the latest version, ${app.getVersion()}.`,
       downloading: `Version ${result.version} is downloading. You'll be asked to restart when it's ready.`,
-      ready: `Version ${result.version} is ready. Use Restart to update at the top of the window.`,
-      available: `Version ${result.version} is available. Use the download page link at the top of the window.`,
+      ready: `Version ${result.version} is ready. Choose Restart to Update (${result.version}) in the Help menu, or on the card at the bottom of the window.`,
+      available: `Version ${result.version} is available.`,
       off: 'Updates are off in this copy of the app, which is how it behaves when it is run from its source.',
       error: `Couldn't check for updates: ${result.message}`,
     };
-    dialog.showMessageBox(window, { type: 'info', message: messages[result.state] ?? messages.current });
+    // A build that can't replace itself is given the way to the download page here too, since the card may have been put off with Later.
+    const offerPage = result.state === 'available';
+    const { response } = await dialog.showMessageBox(window, { type: 'info', message: messages[result.state] ?? messages.current, ...(offerPage ? { buttons: ['Open the download page', 'Close'], defaultId: 0, cancelId: 1 } : {}) });
+    if (offerPage && response === 0) shell.openExternal(RELEASES_URL);
   }
 
   // Every page the app ever makes is locked in the same way, before it is made: it can't open another window, go anywhere else or hold a web view.
@@ -140,7 +148,7 @@ if (selfTestArg) {
     } catch (error) {
       opened = { ok: false, message: error.message };
     }
-    ipcMain.handle('desk:info', (event) => (fromApp(event) ? { version: app.getVersion(), platform: process.platform, library: opened, sample: Boolean(sample), update: updater.status } : null));
+    ipcMain.handle('desk:info', (event) => (fromApp(event) ? { version: app.getVersion(), platform: process.platform, library: opened, sample: Boolean(sample), update: updateNow() } : null));
     // The window's only way to the library: one allowlisted call, and only from this app's own page.
     ipcMain.handle('desk:call', (event, name, args) => {
       if (!fromApp(event)) return NOT_FROM_APP;
@@ -388,8 +396,10 @@ if (selfTestArg) {
         send,
         settings: settings.values,
         version: app.getVersion(),
+        update: updateNow(),
         actions: {
           about: () => send('about'),
+          installUpdate: () => updater.installNow(),
           changeSettings,
           checkForUpdates: checkForUpdatesFromMenu,
           reportProblem: () => shell.openExternal(`${REPO_URL}/issues/new?template=bug_report.yml`),
@@ -397,6 +407,7 @@ if (selfTestArg) {
       });
     }
     rebuildMenu();
+    menuAgain = rebuildMenu;
     ipcMain.handle('desk:about', (event) => (fromApp(event) ? { ok: true, value: aboutDetails() } : NOT_FROM_APP));
     // The details are put together here, so the window can't ask for anything else to be copied.
     ipcMain.handle('desk:copy-details', (event) => {

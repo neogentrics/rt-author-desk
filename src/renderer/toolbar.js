@@ -64,6 +64,7 @@
         tool({ id: 'tb-help', name: 'Help Center', accelerator: 'F1', icon: 'help', onclick: () => AD.openHelp() })));
     // Beside the toolbar, not inside it: the toolbar has panel colours of its own, and the pop-up takes the page's.
     document.body.append(themePopup());
+    AD.updateCard?.refresh(); // the dot on Help (while an update is put off) goes onto the new button
   };
 
   // The sidebar sits below the bars and the toolbar, whatever height they come to (the toolbar can wrap when the window is narrow).

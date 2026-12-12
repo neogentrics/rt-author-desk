@@ -337,8 +337,9 @@ const GUIDES = [
       { type: 'p', text: 'Versions up to 1.2.2 on Windows and the Linux AppImage never found an update. If you have one of those, download 1.2.3 or later and install it by hand once. Your library stays as it is.' },
       { type: 'ul', items: [
         'Choose **Help, then Check for Updates…** at any time. The app also checks by itself a few seconds after it opens, and every few hours. To stop that, turn off **Look for new versions by itself** under **Updates** in Preferences: the app then contacts no one until you choose Check for Updates.',
-        'On **Windows** and the Linux **AppImage**, an update downloads in the background and you are asked to restart when it is ready.',
-        'On a **Mac**, and with the Linux **.deb**, the app tells you a newer version exists and takes you to the download page.',
+        'On **Windows** and the Linux **AppImage**, an update downloads in the background, and a card at the bottom of the window says when it is ready, with **Restart to update** and **Later**.',
+        'On a **Mac**, and with the Linux **.deb**, the card says a newer version is available, with **Open the download page** and **Later**.',
+        '**Later** puts the card away until you next start the app, or until a newer version comes. A small dot stays on the Help button, and **Help, then Restart to Update** is there while a version is ready. The card never takes the keyboard: Tab reaches its buttons, and Escape means Later.',
         'Your library is not touched by an update. Before any change to how it is stored, the app makes a backup copy first.',
       ] },
     ],

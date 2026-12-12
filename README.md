@@ -153,6 +153,7 @@ npm test
 - `src/shared`: what both sides need, such as money, dates and ISBN checks.
 - `src/renderer/shared`: the suite's themes, copied in at a tag by `scripts/theme-sync.mjs` and never edited here. `theme.lock` says which, and a test checks it.
 - `src/main/core`: the suite's shared code (recon-core), copied in at a tag by `scripts/core-sync.mjs` and never edited here. `core.lock` says which, and a test checks it.
+- `src/renderer/core`: the same for the pieces that run in the window (the update card), taken in with `scripts/core-sync.mjs <tag> --page`. `core-page.lock` says which, and a test checks it.
 
 The plan behind it all is in the [product plan](docs/product-plan.md) and the [decisions](docs/decisions.md), with designs for
 the [data model](docs/design/data-model.md), [reading sales reports](docs/design/report-imports.md),
