@@ -21,7 +21,7 @@
   function drawNav(current, problems, binned = 0) {
     const section = current === 'book' ? 'books' : current;
     nav.replaceChildren(...LINKS.map(([key, text]) => h('li', null,
-      h('a', { href: `#/${key}`, 'aria-current': key === section ? 'page' : null },
+      h('a', { href: `#/${key}`, class: key === section ? 'row-selected' : null, 'aria-current': key === section ? 'page' : null },
         text, key === 'clashes' && problems ? h('span', { class: 'count', 'aria-label': `${problems} to fix` }, problems) : null,
         key === 'trash' && binned ? h('span', { class: 'tally', 'aria-label': `${binned} in the Trash` }, binned) : null,
         // Money is the next release's work, started early. It is real and tested, and it says so.

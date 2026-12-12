@@ -28,8 +28,8 @@ const SCREENS = {
   },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   // The pop-up scrolls once when the window is short, so it is measured at the top (the themes) and scrolled down (the looks and the links).
-  popup: { 'pop-up labels': '.popover .label, .popover .pop-label', 'the themes': '.popover .seg-themes button' },
-  'popup lower': { 'pop-up labels': '.popover label, .popover .label', 'the themes': '.popover .seg-themes button', 'the three looks': '.popover .seg:not(.seg-themes) button', 'pop-up links': '.popover button.link' },
+  popup: { 'pop-up labels': '#theme-pop .label, #theme-pop .pop-label', 'the themes': '#theme-pop .seg-themes button' },
+  'popup lower': { 'pop-up labels': '#theme-pop label, #theme-pop .label', 'the themes': '#theme-pop .seg-themes button', 'the three looks': '#theme-pop .seg:not(.seg-themes) button', 'pop-up links': '#theme-pop button.link' },
   // Preferences is a window with a section at a time, so each section is measured as it shows, with the list of sections and the window's own heading beside it.
   // Appearance is longer than the window now (the themes are one list), so it is measured at the top and scrolled down.
   preferences: { 'the window heading': 'dialog .prefs-head h2', 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'the themes': 'dialog .seg-themes button', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
@@ -292,3 +292,65 @@ test('the words on the app\'s screens can be read in every theme in the list, in
       await app.close();
     }
   });
+
+// A look has to reach the whole app, not only the toolbar and the theme panel. For each look, in a light theme and a dark one, every surface listed here is
+// painted on the screen that shows it and compared with the same surface in Solid: a surface a look leaves exactly as Solid has it was not reached
+// (the method Recon Browser found for this, recon-theme issue 13). `crystalOnly` ones are the chosen row, which only Crystal finishes.
+const SURFACE_PARTS = [
+  // [name, where it is, a selector, which looks must change it]
+  ['the toolbar', 'desk', '.toolbar'], ['the side panel', 'desk', '.side'], ['a card on the Desk', 'desk', 'main .card'],
+  ['the box round the store grid', 'book', 'main .tablewrap'], ['a card on a book', 'book', 'main .card'],
+  ['the Preferences window', 'preferences', 'dialog.prefs-window[open]'], ['a field in Preferences', 'preferences', 'dialog.prefs-window[open] input, dialog.prefs-window[open] select'],
+  ['the theme pop-up', 'popup', '#theme-pop:popover-open'], ['the chosen look in the pop-up', 'popup lower', '#theme-pop:popover-open .seg:not(.seg-themes) button.active'],
+  ['Go to', 'goto', 'dialog#palette[open]'],
+  ['the chosen section in Preferences', 'preferences', 'dialog.prefs-window[open] [role=tab][aria-selected=true]', 'crystalOnly'],
+  ['the chosen place in Go to', 'goto', 'dialog#palette[open] .palette-item[aria-selected=true]', 'crystalOnly'],
+  ['the chosen screen in the side panel', 'desk', '.side a[aria-current=page]', 'crystalOnly'],
+];
+// Left as they are on purpose, so the colour they carry is read the same in every look: the small status labels (live, check, fix), the squares of the
+// store grid, and the plain buttons that sit on a card. A test that lists them here stays honest about what a look does not touch.
+const SIGNATURE = (selector) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const c = getComputedStyle(el); return [c.backgroundImage, c.backdropFilter, c.boxShadow, c.backgroundColor, c.borderTopColor].join(' | '); })()`;
+
+test('each look changes every surface the app has, not only the toolbar and the theme panel', { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1)', timeout: 10 * 60_000 }, async () => {
+  let bookId = null;
+  const app = await launch({
+    seed: async (userData) => {
+      const { Library } = require('../src/main/storage/library');
+      const library = new Library(path.join(userData, 'library')).open();
+      require('../src/main/sample').fillSample(library, '2027-01-10');
+      bookId = library.list('books')[0].id;
+      library.close();
+    },
+  });
+  try {
+    await app.viewport(1180, 860);
+    await app.media([{ name: 'prefers-reduced-transparency', value: 'no-preference' }, { name: 'prefers-contrast', value: 'no-preference' }, { name: 'forced-colors', value: 'none' }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const unreached = [];
+    for (const themeId of ['light', 'dark']) {
+      const seen = {};
+      for (const surface of SURFACES) {
+        await app.run(`AD.setLook(${JSON.stringify({ theme: themeId, surface, brand: { accent: '', panel: '', background: '' } })}).then(() => true)`);
+        await settle(app);
+        for (const screen of [...new Set(SURFACE_PARTS.map((part) => part[1]))]) {
+          await OPEN[screen](app, bookId);
+          await settle(app);
+          for (const [name, where, selector] of SURFACE_PARTS.filter((part) => part[1] === screen)) {
+            const signature = await app.run(SIGNATURE(selector));
+            assert.ok(signature, `${name}: not found on its screen (${selector})`);
+            (seen[name] ??= {})[surface] = signature;
+          }
+          await CLOSE[screen]?.(app);
+        }
+      }
+      for (const [name, , , only] of SURFACE_PARTS) {
+        for (const surface of only === 'crystalOnly' ? ['crystal'] : ['metallic', 'glass', 'crystal']) {
+          if (seen[name][surface] === seen[name].solid) unreached.push(`${themeId}, ${surface}: ${name} looks exactly as it does in Solid`);
+        }
+      }
+    }
+    assert.deepEqual(unreached, [], `surfaces a look did not reach:\n  ${unreached.join('\n  ')}`);
+    assert.deepEqual(app.problems, [], 'the page reported no errors');
+  } finally {
+    await app.close();
+  }
+});

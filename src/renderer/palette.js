@@ -51,7 +51,7 @@
       selected = Math.min(selected, Math.max(0, shown.length - 1));
       list.replaceChildren(...(shown.length
         ? shown.map(({ item, hits }, at) => h('li', {
-          id: `palette-opt-${at}`, role: 'option', class: `palette-item kind-${item.kind}`, 'aria-selected': String(at === selected), onclick: () => choose(at),
+          id: `palette-opt-${at}`, role: 'option', class: `palette-item kind-${item.kind}${at === selected ? ' row-selected' : ''}`, 'aria-selected': String(at === selected), onclick: () => choose(at),
         }, h('span', { class: 'pi-label' }, marked(item.label, hits)), h('span', { class: 'pi-detail' }, item.detail ?? '')))
         : [h('li', { class: 'palette-empty', role: 'option', 'aria-disabled': 'true', 'aria-selected': 'false' }, empty())]));
       input.setAttribute('aria-activedescendant', shown.length ? `palette-opt-${selected}` : '');

@@ -4,11 +4,17 @@
 (() => {
   const AD = (window.AD = { routes: {} });
 
+  // The suite's looks (Metallic, Glass and Crystal) finish a part by the name it wears, and a part with another name gets nothing (recon-theme's
+  // README, "Use these class names"). A card and the box round a table are panels, so each wears the suite's panel name beside its own, and
+  // every look reaches them. Add a surface of this app's here, and the look test (test/looks.test.cjs) says whether a look reached it.
+  const PANELS = { card: 'popover', tablewrap: 'popover' };
+  AD.dressed = (names) => String(names).split(/\s+/).flatMap((name) => (PANELS[name] ? [name, PANELS[name]] : [name])).filter(Boolean).join(' ');
+
   AD.h = function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(attrs ?? {})) {
       if (value === false || value == null) continue;
-      if (key === 'class') el.className = value;
+      if (key === 'class') el.className = AD.dressed(value);
       else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2), value);
       else el.setAttribute(key, value === true ? '' : value);
     }
