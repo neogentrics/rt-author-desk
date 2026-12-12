@@ -31,7 +31,8 @@ test('the window of the built app opens and draws, with nothing wrong in the con
     // The scripts, the styles and the pictures it needs are all there: opening the windows that load more of them draws them too.
     assert.equal(await app.run('window.desk.runCommand("about")'), true);
     await app.until("document.querySelector('dialog#about[open]')", 'About to open');
-    assert.equal(await app.run("document.querySelector('.about-logo').naturalWidth > 0"), true, 'the icon About shows loaded');
+    // The picture is fetched after the dialog opens, so wait for it rather than reading its size the instant the dialog is there.
+    await app.until("document.querySelector('.about-logo').naturalWidth > 0", 'the icon About shows to load');
     await app.key('Escape');
     await app.run('void AD.openHelp()');
     await app.until("document.querySelector('dialog#help[open]') && document.querySelectorAll('.help-nav button').length > 10", 'the Help Center to fill');

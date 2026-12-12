@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('desk', {
   settings: () => ipcRenderer.invoke('desk:settings'),
   themes: () => ipcRenderer.invoke('desk:themes'),
   saveSettings: (changes) => ipcRenderer.invoke('desk:save-settings', changes),
+  // App Link, as Preferences shows it: whether it is on, and which apps are linked (never their keys). Removing a link is the person's.
+  appLink: () => ipcRenderer.invoke('desk:app-link'),
+  removeAppLink: (id) => ipcRenderer.invoke('desk:app-link-remove', id),
   // The menu bar tells the window what to do by name. The listener never sees the event itself.
   // It hands back nothing, so the page never holds the channel it listens on.
   onMenu: (listener) => {

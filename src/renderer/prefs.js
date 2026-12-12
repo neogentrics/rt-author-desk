@@ -50,6 +50,19 @@
     const surface = h('select', { id: 'pref-surface', onchange: (e) => change({ surface: e.target.value }) }, options(SURFACES));
     const safe = h('input', { id: 'pref-safe', type: 'checkbox', onchange: (e) => change({ colorSafe: e.target.checked }) });
     const updates = h('input', { id: 'pref-updates', type: 'checkbox', onchange: (e) => change({ autoUpdate: e.target.checked }) });
+    // App Link: off until this is ticked. The list below it is the apps that are linked, each with a button to take the link away.
+    const link = h('input', { id: 'pref-applink', type: 'checkbox', onchange: async (e) => { await change({ appLink: e.target.checked }); await showLinks(); } });
+    const linkNote = h('p', { class: 'help', role: 'status', id: 'pref-applink-note' });
+    const linked = h('ul', { id: 'pref-linked', class: 'list' });
+    const showLinks = async () => {
+      const state = await window.desk.appLink();
+      if (!state) return;
+      link.checked = state.on;
+      linkNote.textContent = state.safe ? '' : 'This computer has no safe place to keep the key that a link needs, so no app can be linked here.';
+      linked.replaceChildren(...state.linked.map((app) => h('li', { class: 'row start' }, h('span', null, app.name),
+        h('button', { type: 'button', class: 'small', 'aria-label': `Remove the link with ${app.name}`, onclick: async () => { await window.desk.removeAppLink(app.id); await showLinks(); } }, 'Remove'))));
+      if (!state.linked.length) linked.replaceChildren(h('li', { class: 'help' }, state.on ? 'No apps are linked.' : 'Nothing is listening while this is off.'));
+    };
     const [low, high] = LIMITS.textSize;
     const size = h('input', { id: 'pref-size', type: 'range', min: String(low), max: String(high), step: '1' });
     size.addEventListener('input', () => change({ textSize: Number(size.value) }));
@@ -107,11 +120,12 @@
       surface.value = settings.surface;
       safe.checked = settings.colorSafe;
       updates.checked = settings.autoUpdate;
+      showLinks();
       size.value = String(settings.textSize);
       sizeText.textContent = `${settings.textSize} px${settings.textSize === DEFAULT_SETTINGS.textSize ? ' (usual)' : ''}`;
       surface.disabled = Boolean(AD.theme(AD.themeName(settings))?.flat);
       showBackups();
-      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, and Glass is frosted panels over colour.';
+      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, Glass is frosted panels over colour, and Crystal is cut and bright.';
     };
 
     const dialog = AD.dialog('Preferences', h('div', null,
@@ -142,6 +156,13 @@
         h('h3', null, 'Updates'),
         h('div', { class: 'field check' }, updates, h('label', { for: 'pref-updates' }, 'Look for new versions by itself'),
           h('p', { class: 'help' }, 'About every six hours, while the app is open, it asks GitHub whether a newer version has been released. Nothing from your library goes with the question. Turn this off and the app contacts no one. Help, then Check for Updates, still works whenever you choose.'))),
+      h('section', null,
+        h('h3', null, 'App Link'),
+        h('div', { class: 'field check' }, link, h('label', { for: 'pref-applink' }, 'Let other Recon Towers apps link with this one'),
+          h('p', { class: 'help' }, 'Off until you turn it on, and while it is off nothing listens. When it is on, another Recon Towers app can ask to link, and nothing is linked unless you click Link here. Linked apps can see that this app is open. This app shares none of your books, sales, royalties, accounts or logins over App Link.')),
+        linkNote,
+        h('h4', null, 'Linked apps'),
+        linked),
       h('section', null,
         h('h3', null, 'Get it all out'),
         h('p', { class: 'help' }, 'Everything you have entered, as one JSON file and a spreadsheet for each kind of thing, and each report you imported as it was. It goes into a new folder inside the one you choose. Nothing secret is in it.'),
