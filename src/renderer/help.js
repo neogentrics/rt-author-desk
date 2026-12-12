@@ -60,8 +60,8 @@
     function list(query) {
       const found = searchGuides(query).filter((g) => g.slug !== 'faq' || query.trim());
       nav.replaceChildren(
-        h('button', { type: 'button', class: !current && !query.trim() ? 'on' : '', onclick: () => { search.value = ''; show(''); } }, 'Help Center home'),
-        ...(found.length ? found.map((g) => h('button', { type: 'button', class: g.slug === current ? 'on' : '', 'aria-current': g.slug === current ? 'page' : null, onclick: () => show(g.slug) }, g.title)) : [none]));
+        h('button', { type: 'button', class: !current && !query.trim() ? 'on row-selected' : '', onclick: () => { search.value = ''; show(''); } }, 'Help Center home'),
+        ...(found.length ? found.map((g) => h('button', { type: 'button', class: g.slug === current ? 'on row-selected' : '', 'aria-current': g.slug === current ? 'page' : null, onclick: () => show(g.slug) }, g.title)) : [none]));
     }
 
     search.addEventListener('input', () => {

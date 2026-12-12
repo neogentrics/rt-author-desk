@@ -22,7 +22,7 @@
     const looks = Object.entries(SURFACES).map(([key, item]) => h('button', { type: 'button', class: 'seg-btn', id: `tb-${key}`, 'data-surface-choice': key, onclick: () => AD.setLook({ surface: key }) }, item.label));
     const safe = h('input', { id: 'tb-safe', type: 'checkbox', onchange: (e) => AD.setLook({ colorSafe: e.target.checked }) });
     const note = h('p', { class: 'help', id: 'tb-look-note' });
-    const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme and look' },
+    const popup = h('div', { id: 'theme-pop', class: 'popover theme-pop', popover: 'auto', 'aria-label': 'Theme and look' },
       h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-theme-label' }, h('span', { id: 'tb-theme-label', class: 'label' }, 'Theme'), themes.node),
       h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-look-label' },
         h('span', { id: 'tb-look-label', class: 'label' }, 'Look'), h('span', { class: 'seg' }, looks), note),

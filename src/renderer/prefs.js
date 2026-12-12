@@ -184,6 +184,7 @@
       for (const one of SECTIONS) {
         const on = one === wanted;
         tabs.get(one.id).setAttribute('aria-selected', String(on));
+        tabs.get(one.id).classList.toggle('row-selected', on); // Crystal's chosen-row finish
         tabs.get(one.id).tabIndex = on ? 0 : -1;
         panes.get(one.id).hidden = !on;
       }
@@ -204,7 +205,7 @@
     });
     const body = h('div', { class: 'prefs-panes' }, ...panes.values());
 
-    const dialog = h('dialog', { id: 'preferences', class: 'prefs-window', 'aria-labelledby': 'prefs-title' },
+    const dialog = h('dialog', { id: 'preferences', class: 'prefs-window shortcuts', 'aria-labelledby': 'prefs-title' },
       h('div', { class: 'prefs-head' }, h('h2', { id: 'prefs-title' }, 'Preferences'),
         h('button', { type: 'button', id: 'prefs-x', class: 'tb-btn', 'aria-label': 'Close', title: 'Close', onclick: () => dialog.close() }, AD.icon('close'))),
       h('div', { class: 'prefs-body' },

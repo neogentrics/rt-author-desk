@@ -66,6 +66,17 @@ a { color: var(--link); }
 .card.good { border-left: 4px solid var(--good); }
 .card.accent { border-left: 4px solid var(--accent); }
 .card p { margin: 0 0 6px; }
+/* A card wears the suite's panel name, so each look paints it, and a look's rim is painted over the colour of its border. The coloured edge of a card says
+   something (a problem, something to check, good news), so it keeps its colour in every look: the extra :root is to win over the look's selector. */
+:root:root:root:root .card.problem { border-left-color: var(--problem); }
+:root:root:root:root .card.check { border-left-color: var(--check); }
+:root:root:root:root .card.good { border-left-color: var(--good); }
+:root:root:root:root .card.accent { border-left-color: var(--accent); }
+/* A dialog's shadow is long, because the dialog floats. A card sits in the page, so its shadow is short and does not fall on the button beside it
+   (the look test found a main button's words under 4.7 to 1 in the shadow of the table above it). The look's own top line and glow are kept, by their tokens. */
+:root:root:root:root:is([data-surface="metallic"], [data-surface="glass"], [data-surface="crystal"]) :is(.card, .tablewrap).popover {
+  box-shadow: inset 0 1px 1px var(--g-line, var(--m-line-hi, var(--c-edge, transparent))), 0 0 14px var(--c-glow, transparent), 0 6px 16px -8px color-mix(in srgb, var(--text) 35%, transparent);
+}
 .note, .help { color: var(--text-soft); font-size: 0.933rem; }
 .stack { display: grid; gap: 12px; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -266,16 +277,16 @@ dialog.about { width: min(32rem, 94vw); }
 
 /* The theme button's pop-up sits under the button, at its right edge. It is the browser's own popover, so Escape and a click outside close it. */
 #theme-button { anchor-name: --theme-button; }
-.popover { position: fixed; inset: auto; top: 3.5rem; right: 12px; margin: 0; width: min(31rem, 94vw); padding: 14px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.35); }
+.theme-pop { position: fixed; inset: auto; top: 3.5rem; right: 12px; margin: 0; width: min(31rem, 94vw); padding: 14px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.35); }
 @supports (top: anchor(bottom)) {
-  .popover { position-anchor: --theme-button; top: calc(anchor(bottom) + 6px); right: anchor(right); }
+  .theme-pop { position-anchor: --theme-button; top: calc(anchor(bottom) + 6px); right: anchor(right); }
 }
 .label { font-weight: 600; font-size: 0.933rem; }
-.popover .seg { justify-self: start; } /* no wider than its buttons: the suite's looks paint the box they sit in */
-.popover select { width: 100%; }
+.theme-pop .seg { justify-self: start; } /* no wider than its buttons: the suite's looks paint the box they sit in */
+.theme-pop select { width: 100%; }
 /* The themes: one plain list that wraps, as in RT Markdown Reader. Nothing in it scrolls; where the pop-up is taller than the window, the pop-up
    itself scrolls, once. */
-.popover { max-height: calc(100vh - 5rem); overflow-y: auto; }
+.theme-pop { max-height: calc(100vh - 5rem); overflow-y: auto; }
 .theme-picker { display: grid; gap: 4px; }
 .theme-picker .pop-label { margin: 10px 0 2px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .seg.seg-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 4px; justify-self: stretch; }
