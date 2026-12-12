@@ -292,6 +292,73 @@ e2e('Started by another app\'s Link all with App Link off: a no leaves it off, w
   assert.equal(fs.existsSync(path.join(startedNo, 'rt-author-desk.json')), false, 'nothing is listening, so there is nothing to find');
 }, { env: { NMR_LINK_DIR: startedNo, RTAD_LINK_ANSWER: 'no', RTAD_LINK_KEEPER: 'test' } });
 
+// The suite's update card (recon-core's update-notice), in place of the strips that used to sit under the toolbar. The tests say an update is ready the way only a
+// copy run from its source can (RTAD_FAKE_UPDATE).
+e2e('An update that is ready shows the suite\'s card, not a bar: Restart to update and Later, at the bottom, without taking the keyboard', async (app) => {
+  await app.until("document.querySelector('.rt-update-notice:not([hidden])')", 'the update card');
+  const card = await app.run(`(() => {
+    const el = document.querySelector('.rt-update-notice'), r = el.getBoundingClientRect(), bar = document.getElementById('toolbar').getBoundingClientRect();
+    return { text: el.querySelector('.rt-update-text').textContent, buttons: [...el.querySelectorAll('button')].map((b) => b.textContent), label: el.getAttribute('aria-label'),
+      centre: Math.abs((r.left + r.width / 2) - document.documentElement.clientWidth / 2) < 2, where: [r.left, r.width, document.documentElement.clientWidth], bottom: innerHeight - r.bottom, belowToolbar: r.top > bar.bottom,
+      focus: document.activeElement === document.body, moduleLeft: typeof window.module, oldBars: document.querySelectorAll('#bars .bar').length, role: document.querySelector('.rt-update-sr[role=status]')?.textContent };
+  })()`);
+  assert.equal(card.text, 'Version 9.9.9 is ready to install.');
+  assert.deepEqual(card.buttons, ['Restart to update', 'Later']);
+  assert.equal(card.label, 'Update');
+  assert.equal(card.centre, true, `at the bottom centre (${card.where})`);
+  assert.ok(card.bottom > 0 && card.bottom < 60, `at the bottom (${card.bottom}px up)`);
+  assert.equal(card.belowToolbar, true, 'it does not cover the toolbar');
+  assert.equal(card.focus, true, 'it did not take the keyboard');
+  assert.equal(card.moduleLeft, 'undefined', 'the card\'s script was given a `module` for a moment and no script after it sees one');
+  assert.equal(card.oldBars, 0, 'and no bar under the toolbar says it too');
+  assert.match(card.role, /Version 9\.9\.9 is ready to install\./, 'it is said to a screen reader');
+  // Restart goes to the updater, once.
+  await app.run("window.__restarts = 0; AD.updateCard.restart = () => { window.__restarts += 1; }; true");
+  await app.click('.rt-update-primary');
+  assert.equal(await app.run('window.__restarts'), 1);
+  // Later with the mouse: the card goes, a dot stays on Help, and the Help menu still has Restart to Update (menu.test.cjs).
+  await app.click('.rt-update-later');
+  await app.until("document.querySelector('.rt-update-notice').hidden", 'the card to go');
+  const after = await app.run(`({ dot: document.getElementById('tb-help').hasAttribute('data-update-dot'), dotWords: document.getElementById('tb-help').textContent, label: document.getElementById('tb-help').getAttribute('aria-label') })`);
+  assert.equal(after.dot, true, 'a dot on Help');
+  assert.match(after.dotWords, /Update ready/, 'which a screen reader says too');
+  // A toolbar drawn again (the person changes what it shows) keeps the dot.
+  await app.run('AD.drawToolbar()');
+  assert.equal(await app.run("document.getElementById('tb-help').hasAttribute('data-update-dot')"), true, 'the new Help button has it');
+  // A newer version brings the card back.
+  await app.run("AD.updateCard.update({ state: 'ready', version: '9.9.10' })");
+  await app.until("!document.querySelector('.rt-update-notice').hidden", 'the card for the newer version');
+  assert.equal(await app.run("document.getElementById('tb-help').hasAttribute('data-update-dot')"), false, 'the dot goes while the card is up');
+}, { env: { RTAD_FAKE_UPDATE: '9.9.9' } });
+
+e2e('The update card by keyboard: Tab reaches both buttons, Escape on the card means Later and gives the focus back', async (app) => {
+  await app.until("document.querySelector('.rt-update-notice:not([hidden])')", 'the update card');
+  await app.run("document.getElementById('tb-help').focus(); true");
+  await app.run("document.querySelector('.rt-update-primary').focus(); true");
+  assert.equal(await app.run("document.activeElement.textContent"), 'Restart to update');
+  await app.key('Tab');
+  assert.equal(await app.run("document.activeElement.textContent"), 'Later', 'Tab reaches Later');
+  await app.key('Escape');
+  await app.until("document.querySelector('.rt-update-notice').hidden", 'Escape to put it off');
+  assert.equal(await app.run("document.activeElement.id"), 'tb-help', 'back where it was');
+  assert.equal(await app.run("document.getElementById('tb-help').hasAttribute('data-update-dot')"), true);
+}, { env: { RTAD_FAKE_UPDATE: '9.9.9' } });
+
+e2e('With nothing to update to there is no card and no dot', async (app) => {
+  assert.equal(await app.run("document.querySelector('.rt-update-notice').hidden"), true);
+  assert.equal(await app.run("document.querySelectorAll('[data-update-dot]').length"), 0);
+  // Downloading shows nothing either: the card is for an update that is ready.
+  await app.run("AD.updateCard.update({ state: 'downloading', version: '9.9.9' })");
+  assert.equal(await app.run("document.querySelector('.rt-update-notice').hidden"), true);
+  // And a build that can't replace itself says it is available, with the way to the download page.
+  await app.run("AD.updateCard.update({ state: 'available', version: '9.9.9' })");
+  assert.equal(await app.run("document.querySelector('.rt-update-text').textContent"), 'Version 9.9.9 is available.');
+  assert.deepEqual(await app.run("[...document.querySelectorAll('.rt-update-notice button')].map((b) => b.textContent)"), ['Open the download page', 'Later']);
+  await app.run("window.__pages = 0; AD.updateCard.download = () => { window.__pages += 1; }; true");
+  await app.click('.rt-update-primary');
+  assert.equal(await app.run('window.__pages'), 1);
+});
+
 // Backups, from Preferences: choose a folder (the app's own folder dialog is bypassed in these tests), back up, and see the file.
 const backupFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-backups-'));
 e2e('Preferences: choose a folder, back up now, and find a backup there that checks out', async (app) => {

@@ -82,3 +82,84 @@ test('core: the piece is in the build, and the app\'s files are packaged with it
   const { WORDS } = require('../src/main/core/link-all/link-all');
   assert.equal(WORDS.question, 'Link all your Recon apps?');
 });
+
+// ---- The pieces that run in the page: the update notice (core-page.lock, src/renderer/core) ----
+const pageLock = JSON.parse(fs.readFileSync(path.join(root, 'core-page.lock'), 'utf8'));
+
+test('core page: the update notice here is exactly what core-page.lock says, taken in at a tag', async () => {
+  const { verifyPage } = await script();
+  assert.deepEqual(verifyPage(root), []);
+  assert.equal(pageLock.source, 'neogentrics/recon-core');
+  assert.equal(pageLock.tag, 'v0.2.0');
+  assert.match(pageLock.commit, /^[0-9a-f]{40}$/);
+  assert.equal(pageLock.into, 'src/renderer/core');
+  assert.deepEqual(Object.keys(pageLock.pieces), ['update-notice'], 'only the piece this app takes');
+  assert.deepEqual(Object.keys(pageLock.pieces['update-notice'].files), ['update-notice.css', 'update-notice.js']);
+});
+
+test('core page: an edited, missing or added file is caught', async () => {
+  const { PAGE, verifyPage } = await script();
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'core-page-drift-'));
+  fs.cpSync(path.join(root, PAGE.into), path.join(copy, PAGE.into), { recursive: true });
+  for (const f of [PAGE.lock, 'package.json']) fs.cpSync(path.join(root, f), path.join(copy, f));
+  assert.deepEqual(verifyPage(copy), [], 'the copy starts clean');
+  const file = path.join(copy, PAGE.into, 'update-notice', 'update-notice.js');
+  const original = fs.readFileSync(file);
+  fs.writeFileSync(file, Buffer.concat([original, Buffer.from(' ')])); // one space more
+  assert.ok(verifyPage(copy).some((p) => /update-notice\.js was changed here: change it in neogentrics\/recon-core/.test(p)));
+  fs.rmSync(file);
+  assert.ok(verifyPage(copy).some((p) => /update-notice\.js is missing/.test(p)));
+  fs.writeFileSync(file, original);
+  const css = path.join(copy, PAGE.into, 'update-notice', 'update-notice.css');
+  fs.writeFileSync(css, `${fs.readFileSync(css, 'utf8')}.rt-update-notice { background: red; }`);
+  assert.ok(verifyPage(copy).some((p) => /update-notice\.css was changed here/.test(p)), 'the stylesheet is held to the lock as well');
+  fs.writeFileSync(css, fs.readFileSync(path.join(root, PAGE.into, 'update-notice', 'update-notice.css')));
+  const added = path.join(copy, PAGE.into, 'update-notice', 'mine.js');
+  fs.writeFileSync(added, 'x');
+  assert.ok(verifyPage(copy).some((p) => p.includes('mine.js isn’t in core-page.lock')));
+  fs.rmSync(added);
+  assert.deepEqual(verifyPage(copy), []);
+});
+
+test('core page: the script takes a tag into the page\'s folder with its own lock, and leaves the program\'s pieces alone', async () => {
+  const { syncPage } = await script();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'core-page-script-'));
+  const repo = path.join(dir, 'recon-core');
+  const app = path.join(dir, 'app');
+  const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { stdio: 'pipe' });
+  fs.mkdirSync(path.join(repo, 'update-notice'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'modules.json'), JSON.stringify({ 'update-notice': { files: ['update-notice.js', 'update-notice.css'] } }));
+  fs.writeFileSync(path.join(repo, 'update-notice', 'update-notice.js'), 'one\n');
+  fs.writeFileSync(path.join(repo, 'update-notice', 'update-notice.css'), 'a {}\n');
+  git('init', '-q', '-b', 'main');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'first');
+  git('tag', 'v1.0.0');
+  fs.mkdirSync(path.join(app, 'src/main/core'), { recursive: true });
+  fs.writeFileSync(path.join(app, 'src/main/core', 'keep.js'), 'x');
+  fs.writeFileSync(path.join(app, 'package.json'), '{}');
+  assert.deepEqual(syncPage({ root: app, tag: 'v1.0.0', source: repo }).problems, []);
+  assert.deepEqual(fs.readdirSync(path.join(app, 'src/renderer/core/update-notice')).sort(), ['update-notice.css', 'update-notice.js']);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(app, 'core-page.lock'), 'utf8')).tag, 'v1.0.0');
+  assert.equal(fs.existsSync(path.join(app, 'core.lock')), false, 'the program\'s lock is not written');
+  assert.equal(fs.readFileSync(path.join(app, 'src/main/core', 'keep.js'), 'utf8'), 'x');
+  assert.throws(() => syncPage({ root: app, tag: 'main', source: repo }), /isn’t a tag like/);
+  fs.writeFileSync(path.join(repo, 'update-notice', 'update-notice.js'), 'two\n');
+  git('commit', '-q', '-am', 'second');
+  git('tag', '-f', 'v1.0.0');
+  assert.throws(() => syncPage({ root: app, tag: 'v1.0.0', source: repo }), /has moved/);
+});
+
+test('core page: the window loads the card after the shared theme, takes its one `module` and removes it, and the card is in the build', () => {
+  const html = fs.readFileSync(path.join(root, 'src/renderer/index.html'), 'utf8');
+  const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
+  assert.ok(sheets.indexOf('core/update-notice/update-notice.css') > sheets.indexOf('shared/theme/theme.css'), 'its stylesheet comes after the theme that gives it its colours');
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+  const at = (name) => scripts.indexOf(name);
+  assert.ok(at('notice-shim.js') >= 0 && at('notice-shim.js') + 1 === at('core/update-notice/update-notice.js') && at('core/update-notice/update-notice.js') + 1 === at('update-card.js'), 'the shim, the card and this app\'s side of it, one after another');
+  assert.ok(at('update-card.js') < at('tour.js') && at('update-card.js') < at('app.js'), 'before anything that tells it what the updater says');
+  assert.match(fs.readFileSync(path.join(root, 'src/renderer/update-card.js'), 'utf8'), /delete window\.module/, 'no later script sees a `module`');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.ok(pkg.build.files.includes('src/renderer/**'), 'src/renderer/core goes into the installer with the rest of src/renderer');
+  for (const name of ['update-notice.js', 'update-notice.css']) assert.ok(fs.existsSync(path.join(root, 'src/renderer/core/update-notice', name)), name);
+});

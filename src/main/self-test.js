@@ -121,6 +121,8 @@ function runChecks(dir, version) {
   const { THEME_LIST } = require('../shared/themes');
   const themeFiles = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
   check('the shared themes are in the build', THEME_LIST.themes.length >= 26 && ['theme.css', 'themes.json', 'glass.css', 'metallic.css', 'crystal.css', 'buttons.css', 'brand.js'].every((name) => fs.existsSync(path.join(themeFiles, name))), String(THEME_LIST.themes.length));
+  const noticeFiles = path.join(__dirname, '..', 'renderer', 'core', 'update-notice');
+  check('the update card is in the build', ['update-notice.js', 'update-notice.css'].every((name) => fs.existsSync(path.join(noticeFiles, name))) && fs.existsSync(path.join(__dirname, '..', 'renderer', 'update-card.js')));
   const { pageAccent } = require('../shared/brand');
   check('your own colours can be worked out', /^#[0-9a-f]{6}$/.test(pageAccent('#e8590c', { page: '#ffffff', text: '#1d2330' })?.accent ?? ''));
   const { aboutLinks, detailsText } = require('../shared/about');

@@ -1,12 +1,12 @@
 'use strict';
 // A look around a made-up catalog. The catalog is a separate library that the app throws away afterwards, so nothing in the tour
-// can touch the person's own books. The bars at the top say where you are, and what to do about an update.
+// can touch the person's own books. The bars at the top say where you are.
 (() => {
   const { h } = AD;
   const bars = document.getElementById('bars');
-  AD.state = { sample: false, tour: null, update: { state: 'idle' } };
+  AD.state = { sample: false, tour: null };
 
-  // Anything that needs saying above the page: you're in a made-up catalog, or a new version is here.
+  // Anything that needs saying above the page: you're in a made-up catalog. (A new version is the update card's to say: update-card.js.)
   AD.drawBars = () => {
     const out = [];
     if (AD.state.sample) {
@@ -16,10 +16,6 @@
           AD.state.tour ? null : h('button', { type: 'button', onclick: () => AD.startTour(true) }, 'Take the tour'),
           h('button', { type: 'button', onclick: () => AD.leaveSample() }, 'Leave it'))));
     }
-    const u = AD.state.update;
-    if (u.state === 'downloading') out.push(h('div', { class: 'bar', role: 'status' }, h('span', null, `Version ${u.version} is downloading. You'll be asked to restart when it's ready.`)));
-    if (u.state === 'ready') out.push(h('div', { class: 'bar', role: 'status' }, h('span', null, `Version ${u.version} is ready.`), h('button', { type: 'button', onclick: () => window.desk.installUpdate() }, 'Restart to update')));
-    if (u.state === 'available') out.push(h('div', { class: 'bar', role: 'status' }, h('span', null, `Version ${u.version} is available.`), h('button', { type: 'button', onclick: () => window.desk.openReleases() }, 'Open the download page')));
     bars.replaceChildren(...out); // the sidebar is kept below them by the toolbar's observer
   };
 

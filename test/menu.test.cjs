@@ -71,6 +71,21 @@ test('Help is in the suite\'s order: Help Center (F1), Tutorial, Check for Updat
   assert.ok(names.includes('Find a Command…') && names.includes('Keyboard Shortcuts'));
 });
 
+test('Help has Restart to Update (version) only while a version is downloaded and ready, so the way back is there after the card is put off with Later', () => {
+  const help = (update) => named(make({ update }).template, 'Help').submenu;
+  for (const update of [undefined, null, { state: 'idle' }, { state: 'downloading', version: '9.9.9' }, { state: 'available', version: '9.9.9' }, { state: 'ready' }]) {
+    assert.ok(!labels(help(update)).some((label) => /Restart to Update/.test(label)), `nothing to restart into: ${JSON.stringify(update)}`);
+  }
+  const names = labels(help({ state: 'ready', version: '9.9.9' }));
+  assert.ok(names.includes('Restart to Update (9.9.9)'));
+  assert.ok(names.indexOf('Check for Updates…') < names.indexOf('Restart to Update (9.9.9)') && names.indexOf('Restart to Update (9.9.9)') < names.indexOf('About RT Author Desk 1.0.0'), 'beside Check for Updates, above About');
+  const installs = [];
+  const { template } = make({ update: { state: 'ready', version: '9.9.9' }, actions: { installUpdate: () => installs.push('now') } });
+  named(named(template, 'Help').submenu, 'Restart to Update (9.9.9)').click();
+  assert.deepEqual(installs, ['now'], 'it restarts into the update');
+  assert.ok(collectCommands(template).has('restart-update'), 'and Go to can run it by name');
+});
+
 test('every command has an id and a name, and no id or shortcut is used twice', () => {
   const { template } = make();
   const ids = [];

@@ -43,7 +43,7 @@ test('an edited, missing or added file is caught', async () => {
 
 test('the app loads the suite\'s themes first, then its own styles, then the three finishes, then the suite\'s buttons last, and has no other copy of a theme', () => {
   const sheets = [...read('src/renderer/index.html').matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(sheets, ['fonts.css', 'shared/theme/theme.css', 'style.css', 'shared/theme/glass.css', 'shared/theme/metallic.css', 'shared/theme/crystal.css', 'shared/theme/buttons.css'], 'buttons.css is linked after the app\'s own styles and every finish, or it does nothing');
+  assert.deepEqual(sheets, ['fonts.css', 'shared/theme/theme.css', 'core/update-notice/update-notice.css', 'style.css', 'shared/theme/glass.css', 'shared/theme/metallic.css', 'shared/theme/crystal.css', 'shared/theme/buttons.css'], 'buttons.css is linked after the app\'s own styles and every finish, or it does nothing');
   assert.match(read('src/renderer/look.js'), /import\('\.\/shared\/theme\/brand\.js'\)/, 'Customize Theme uses the suite\'s colour code');
   const sources = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map((f) => `src/${String(f).split(path.sep).join('/')}`)
     .filter((f) => !f.startsWith('src/renderer/shared/'));
