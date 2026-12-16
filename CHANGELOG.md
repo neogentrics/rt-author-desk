@@ -6,17 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-15
+
+Preferences is a proper window, there are nine looks, and App Link is here, off until you turn it on. Nothing in your library changes. **One thing does not work yet:** RT Story Tracker's *Link all* starts apps in a newer way than this version reads, so to link with it, turn App Link on in Preferences first.
+
 ### Added
+- **Five more looks:** Neon Glow, Matte, Retro CRT, Holographic and Carbon. The suite's theme files are now v0.6.0.
 - **App Link, off until you turn it on.** Preferences has a new **App Link** switch. While it is off, which is how it starts, nothing in this app listens and no other Recon Towers app can reach it. Turned on, another app can find this one, and ask to link. **Nothing is linked unless you click Link in this app**: another app's "Link all" can open this app and ask, and cannot answer for you. Preferences lists the apps that are linked, each with **Remove**. Where this computer has no safe place to keep the key a link needs, nothing is linked.
 - **Nothing from your library goes over App Link.** Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and this app takes no documents from other apps yet. A test fails if the code that answers App Link could reach the library.
 - **Crystal, a fourth look**, beside Solid, Metallic and Glass: cut and bright, with facets of light over a cast of the theme's own colour. It is in Preferences, the theme button and the View menu.
-- **When another app's Link all starts this app while App Link is off,** it asks once: **Turn on App Link and link with that app?** **Turn on and link** turns App Link on and agrees to that one app's request, so it takes one click. **Not now** changes nothing.
 - A Help guide, **App Link: working with the other Recon Towers apps**.
 
 ### Changed
+- **A library the updater uses was updated** (semver 7.8.6) for a published advisory.
 - **Preferences is now a proper window, with its sections down the left.** **Appearance**, **Backups**, **Updates** and **App Link**, one at a time, instead of one long list. The window is as tall as the section showing, so a short section is a short window. **Escape**, **Done**, the cross and a click outside it all close it. The focus goes into the window when it opens (on the section showing) and back to the button that opened it when it closes. The arrow keys, Home and End move through the sections. It has a **Help Center** button, as RT Story Tracker's and RT Markdown Reader's do. **No setting was added, removed or renamed, and every saved choice loads as before.** **How many backups to keep** is the one field that is saved when you leave it, and it is saved when the window closes too, however it closes, so a click outside can't lose what you typed. Tests now check every section for names, labels, headings, control sizes, keyboard order and the focus ring, and measure it in every theme and every look.
 - **The themes are one plain list that wraps, as in RT Markdown Reader.** In the theme button's pop-up and in Preferences, each theme is a button with its colours and its name, in groups under their headings, with **Auto** first and the one in use marked. The drop-down is gone, and nothing inside the list scrolls by itself. Which themes there are, and what each one does, has not changed. A test checks that the list holds every theme, in order, with nothing scrolling inside it.
-- **Buttons stand apart from the theme in every theme and look.** A button takes a colour from across the wheel from the theme's own, so the toolbar's buttons and a dialog's main button are easy to find. The suite's theme files are now v0.5.0. A test measures that each of these buttons stands out, in every theme and every look.
+- **Buttons stand apart from the theme in every theme and look.** A button takes a colour from across the wheel from the theme's own, so the toolbar's buttons and a dialog's main button are easy to find. A test measures that each of these buttons stands out, in every theme and every look.
 
 ## [1.2.3] - 2026-12-07
 

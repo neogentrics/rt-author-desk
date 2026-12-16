@@ -12,7 +12,7 @@ const THEME_LIST = typeof require === 'function' ? require('../renderer/shared/t
 const AUTO = 'system';
 const AUTO_THEMES = { light: 'light', dark: 'dark' };
 // The finish on top of a theme. A theme the list calls flat (High Contrast) takes none.
-const SURFACES = { solid: { label: 'Solid' }, metallic: { label: 'Metallic' }, glass: { label: 'Glass' }, crystal: { label: 'Crystal' } };
+const SURFACES = { solid: { label: 'Solid' }, metallic: { label: 'Metallic' }, glass: { label: 'Glass' }, crystal: { label: 'Crystal' }, neon: { label: 'Neon Glow' }, matte: { label: 'Matte' }, retro: { label: 'Retro CRT' }, holographic: { label: 'Holographic' }, carbon: { label: 'Carbon' } };
 
 // The theme a saved name means: its id, or an older name the list says means exactly that theme.
 const themeNamed = (name, list = THEME_LIST) => list.themes.find((theme) => theme.id === name || theme.aliases.includes(name)) ?? null;

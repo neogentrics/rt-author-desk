@@ -1,7 +1,7 @@
 {
   "name": "rt-author-desk",
   "productName": "RT Author Desk",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "The business side of being an author, on your own computer, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -152,5 +152,10 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/neogentrics/rt-author-desk.git"
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
   }
 }

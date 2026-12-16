@@ -40,7 +40,6 @@ license file ships with it. This list is made from the lockfile by `npm run noti
 | ms | 2.1.3 | MIT |
 | path-expression-matcher | 1.6.2 | MIT |
 | sax | 1.6.1 | BlueOak-1.0.0 |
-| semver | 7.7.4 | ISC |
 | strnum | 2.5.1 | MIT |
 | tiny-typed-emitter | 2.1.0 | MIT |
 | universalify | 2.0.1 | MIT |
