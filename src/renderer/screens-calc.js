@@ -369,7 +369,7 @@
 
     await load();
     return [
-      h('h1', null, 'Calculator'),
+      h('div', { class: 'row' }, h('h1', null, 'Calculator'), h('span', { class: 'row start' }, AD.quickCalculatorButton(), AD.quickCalculatorChange())),
       h('p', { class: 'lead' }, 'What a price earns on each copy, and what to charge to earn what you want. It is an estimate for planning: the store\'s own report is what counts.'),
       problem,
       section('calc-book-h', 'The book and the date',

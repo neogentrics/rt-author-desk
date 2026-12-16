@@ -185,6 +185,8 @@ const GUIDES = [
       { type: 'p', text: 'Rates are never written into the app\'s code. Each is a dated card that says where it came from, and whether it was read on the store\'s own page. A card marked as not confirmed has not been, so check it before you rely on it.' },
       { type: 'h', text: 'Your own rates' },
       { type: 'p', text: 'A contract can pay differently from the published rate. Under **The rates behind these numbers**, choose **Add a rate card of my own**, start from one the app ships if you like, and change what is different. Your card is used in place of the app\'s for the same store, format, where and currency, and an update never touches it. You can change or remove it later, and it is in your export.' },
+      { type: 'h', text: 'Quick calculator' },
+      { type: 'p', text: 'For an ordinary sum, choose **Quick calculator**: it is on the Calculator, Money and Royalties screens and where you set a price. It opens **Recon Calculator** if that is on this computer. If it is not, the app asks once whether to open its download page or to use the calculator your computer already has, and remembers. **Choose a different calculator**, on the Calculator screen, asks again.' },
       { type: 'note', text: 'The Calculator is marked early in the menu, because it has not yet been checked against the stores\' own calculators for a set of real books.' },
     ],
   },

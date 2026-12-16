@@ -282,7 +282,7 @@
         field('amount', 'Price', price?.amount, 'Write it as you would on the store, such as 12.99.'),
         field('fromDate', 'From', AD.todayIso(), null, 'date'),
         error,
-        h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save the price')));
+        h('div', { class: 'actions' }, AD.quickCalculatorButton(), h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save the price')));
       const dialog = AD.dialog(price ? `Change the ${price.marketplace} price` : 'Set a price', form);
       dialog.addEventListener('close', () => resolve(dialog.returnValue === 'saved'));
       form.addEventListener('submit', async (event) => {

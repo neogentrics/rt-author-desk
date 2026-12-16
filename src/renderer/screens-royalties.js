@@ -22,7 +22,7 @@
     const choice = view();
     const data = await AD.call('royalties', { by: choice.by, from: choice.from, to: choice.to });
     const out = [
-      h('h1', null, 'Royalties'),
+      h('div', { class: 'row' }, h('h1', null, 'Royalties'), AD.quickCalculatorButton()),
       h('p', { class: 'lead' }, 'What your books have earned, added up the way you choose. Each currency is kept on its own.'),
     ];
     if (!data.months.length) {
