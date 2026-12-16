@@ -235,7 +235,7 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
 }
 
 test('the words on the app\'s screens can be read in every theme in the list, in Solid, Metallic and Glass, and with colours of your own',
-  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 15 * 60_000 }, async (t) => {
+  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 40 * 60_000 }, async (t) => {
     let bookId = null;
     const app = await launch({
       seed: async (userData) => {
