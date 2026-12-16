@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Five more looks: Neon Glow, Matte, Retro CRT, Holographic and Carbon (shared theme v0.6.0).
+
+### Added
 - **App Link, off until you turn it on.** Preferences has a new **App Link** switch. While it is off, which is how it starts, nothing in this app listens and no other Recon Towers app can reach it. Turned on, another app can find this one, and ask to link. **Nothing is linked unless you click Link in this app**: another app's "Link all" can open this app and ask, and cannot answer for you. Preferences lists the apps that are linked, each with **Remove**. Where this computer has no safe place to keep the key a link needs, nothing is linked.
 - **Nothing from your library goes over App Link.** Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and this app takes no documents from other apps yet. A test fails if the code that answers App Link could reach the library.
 - **Crystal, a fourth look**, beside Solid, Metallic and Glass: cut and bright, with facets of light over a cast of the theme's own colour. It is in Preferences, the theme button and the View menu.

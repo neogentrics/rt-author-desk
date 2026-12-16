@@ -125,7 +125,7 @@
       sizeText.textContent = `${settings.textSize} px${settings.textSize === DEFAULT_SETTINGS.textSize ? ' (usual)' : ''}`;
       surface.disabled = Boolean(AD.theme(AD.themeName(settings))?.flat);
       showBackups();
-      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, Glass is frosted panels over colour, and Crystal is cut and bright.';
+      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme: Metallic is brushed metal, Glass is frosted panels over colour, and Crystal is cut and bright. Neon Glow, Matte, Retro CRT, Holographic and Carbon finish it in other ways.';
     };
 
     const dialog = AD.dialog('Preferences', h('div', null,
