@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-15
+
+### Added
+- **Quick calculator,** a button on the Calculator, Money and Royalties screens and where you set a price. It opens Recon Calculator if it is on this computer. If it is not, you are asked once: open its download page, or use the calculator your computer already has. **Choose a different calculator**, on the Calculator screen, asks again. Recon Calculator has to be a version that says it is installed; the alphas out today don't yet, so for now you get the question.
+
 ## [1.2.4] - 2026-12-15
 
 Preferences is a proper window, there are nine looks, and App Link is here, off until you turn it on. Nothing in your library changes. **One thing does not work yet:** RT Story Tracker's *Link all* starts apps in a newer way than this version reads, so to link with it, turn App Link on in Preferences first.
