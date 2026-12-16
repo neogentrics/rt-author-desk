@@ -406,6 +406,29 @@ e2e('Calculator: a price shows what each store\'s rates earn, a price under a li
   assert.equal(await app.run("document.querySelectorAll('#calc-earn-0').length"), 0);
 });
 
+test('Quick calculator: without Recon Calculator it asks, remembers the answer, and can ask again', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 90_000 }, async () => {
+  const link = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-link-'));
+  const app = await launch({ env: { NMR_LINK_DIR: link, RTAD_TEST_FILES: link } });
+  const saved = () => JSON.parse(fs.readFileSync(path.join(app.userData, 'settings.json'), 'utf8')).calculatorChoice;
+  try {
+    for (const screen of ['money', 'royalties', 'calculator']) {
+      await app.goTo(`#/${screen}`);
+      await app.until("document.querySelector('main [data-quick-calc]')", `the button on ${screen}`);
+    }
+    await app.run("document.querySelector('main [data-quick-calc]').click()");
+    await app.until("document.querySelector('dialog[open] #qc-system')", 'the question');
+    await app.run("document.querySelector('#qc-install').click()");
+    await app.until("/download page/.test(document.getElementById('toast')?.textContent ?? '')", 'the download page');
+    assert.equal(saved(), 'install');
+    await app.run("document.querySelector('#qc-change').click()");
+    await app.until("document.querySelector('dialog[open] #qc-system')", 'the question again');
+    assert.equal(saved(), '');
+  } finally {
+    await app.close();
+    fs.rmSync(link, { recursive: true, force: true });
+  }
+});
+
 // A rate card of your own: copied from one the app ships, changed, used by the calculator in place of the shipped one, and taken away again.
 e2e('Calculator: a card of your own is made from a shipped one, wins over it, can be changed, and goes when removed', async (app) => {
   await app.goTo('#/calculator');

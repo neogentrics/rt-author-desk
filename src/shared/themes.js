@@ -60,6 +60,7 @@ const DEFAULT_SETTINGS = {
   backupKeep: 10,
   autoUpdate: true, // look for a newer version by itself, every few hours, from GitHub (nothing from the library is sent)
   appLink: false, // let other Recon Towers apps link with this one. Off until it is turned on: while it is off nothing listens (see main/linking.js)
+  calculatorChoice: '', // what the Quick calculator button does while Recon Calculator isn't installed: ask (empty), 'install' or 'system'
   welcomed: false,
   themeNames: THEME_NAMES, // the theme names in this file are today's (see migrateSettings)
 };
@@ -87,6 +88,7 @@ function cleanSettings(input) {
     backupKeep: within('backupKeep'),
     autoUpdate: source.autoUpdate !== false, // on unless it was turned off
     appLink: source.appLink === true, // off unless it was turned on: only a real yes counts
+    calculatorChoice: ['install', 'system'].includes(source.calculatorChoice) ? source.calculatorChoice : '',
     welcomed: source.welcomed === true,
     themeNames: THEME_NAMES,
   };

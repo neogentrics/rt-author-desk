@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('desk', {
   leaveSample: () => ipcRenderer.invoke('desk:leave-sample'),
   installUpdate: () => ipcRenderer.invoke('desk:install-update'),
   openReleases: () => ipcRenderer.invoke('desk:open-releases'),
+  quickCalculator: (choice) => ipcRenderer.invoke('desk:quick-calculator', choice),
   backupStatus: () => ipcRenderer.invoke('desk:backup-status'),
   chooseBackupFolder: () => ipcRenderer.invoke('desk:choose-backup-folder'),
   backupNow: () => ipcRenderer.invoke('desk:backup-now'),

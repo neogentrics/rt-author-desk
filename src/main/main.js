@@ -12,6 +12,7 @@ const { BookImportError } = require('./books-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
 const { ExportError, exportAll } = require('./export');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
+const quickCalculator = require('./quick-calculator');
 const { Linking, questionFor } = require('./linking');
 const { ImportError } = require('./importer');
 const { Library } = require('./storage/library');
@@ -369,6 +370,10 @@ if (selfTestArg) {
 
     // Updates: restarting into a downloaded one, and opening the page for a build that can't replace itself.
     ipcMain.handle('desk:install-update', (event) => (fromApp(event) ? updater.installNow() : false));
+    ipcMain.handle('desk:quick-calculator', (event, choice) => (fromApp(event) ? quickCalculator.run(['install', 'system', 'forget'].includes(choice) ? choice : undefined, {
+      settings, shared: sharedFolder({ home: app.getPath('home'), packaged: app.isPackaged }),
+      openExternal: (url) => (process.env.RTAD_TEST_FILES && !app.isPackaged ? null : shell.openExternal(url)),
+    }) : null));
     ipcMain.handle('desk:open-releases', (event) => {
       if (fromApp(event)) shell.openExternal(RELEASES_URL);
     });
