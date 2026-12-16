@@ -12,7 +12,7 @@ const { launch } = require('./e2e/driver.cjs');
 const { LIST } = require('./helpers/theme-css.cjs');
 
 const enabled = process.env.RTAD_LOOKS === '1' || process.env.npm_lifecycle_event === 'test:looks';
-const SURFACES = ['solid', 'metallic', 'glass', 'crystal'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
 // The buttons the suite's buttons.css styles in this app: the toolbar's (.tb-btn, with .tb-primary the main one) and a dialog's main button (.big-btn).
 // Each has to stand out from the surface it sits on, 3 to 1 (WCAG 1.4.11), in every theme and every look, Solid included.
 const BUTTONS = '.tb-btn:not(:disabled), .big-btn';
@@ -253,7 +253,7 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
 }
 
 test('the words on the app\'s screens can be read in every theme in the list, in Solid, Metallic and Glass, and with colours of your own',
-  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 15 * 60_000 }, async (t) => {
+  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 40 * 60_000 }, async (t) => {
     let bookId = null;
     const app = await launch({
       seed: async (userData) => {
