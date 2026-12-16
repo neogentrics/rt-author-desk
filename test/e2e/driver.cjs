@@ -82,6 +82,16 @@ async function launch({ seed, env: extraEnv = {}, userData: given = null, welcom
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
       await sleep(120);
     },
+    // A real mouse: presses at one place and lets go at another (the same place is a click). Unlike a script's .click(), the page gets the pointer events
+    // a person's hand makes, and the click lands where the pointer let go.
+    async mouse(from, to = from) {
+      const at = ([x, y]) => ({ x, y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from[0], y: from[1] });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at(from) });
+      if (to !== from) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: to[0], y: to[1], button: 'left', buttons: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...at(to) });
+      await sleep(150);
+    },
     // Turns on a way the computer can ask for the page to look: [{ name: 'forced-colors', value: 'active' }] is Windows high contrast,
     // and [{ name: 'prefers-contrast', value: 'more' }] is a request for more contrast. An empty list turns them off.
     async media(features) {

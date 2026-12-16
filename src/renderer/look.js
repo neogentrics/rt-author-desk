@@ -28,12 +28,43 @@
   };
   AD.suiteColors = () => suite;
 
-  // The themes to choose from, as the list has them: Auto first, then a heading for each group in the list's order.
-  AD.themeOptions = () => [
-    AD.h('option', { value: AUTO }, 'Auto (follow the system)'),
-    ...list.groups.map((group) => AD.h('optgroup', { label: group.label },
-      list.themes.filter((theme) => theme.group === group.id).map((theme) => AD.h('option', { value: theme.id }, theme.label)))),
-  ];
+  // The themes to choose from, as one plain list that wraps (RT Markdown Reader's layout): Auto first, then the shared ten, then a heading for each
+  // other group in the list's order. Each is a button with a three-colour swatch and its name, so nothing scrolls inside it. `id` is the
+  // list's own id (the pop-up and Preferences each have one); `onPick` gets the theme chosen. `show(theme)` marks the one in use.
+  AD.themePicker = (id, onPick) => {
+    const buttons = [];
+    const choice = (value, label, swatch) => {
+      const dot = AD.h('span', { class: 'theme-sw', 'aria-hidden': 'true' });
+      if (swatch) for (const [name, colour] of Object.entries({ desk: swatch.desk, page: swatch.page, accent: swatch.accent })) dot.style.setProperty(`--sw-${name}`, colour);
+      const button = AD.h('button', { type: 'button', class: 'seg-btn', 'data-theme-choice': value, 'aria-pressed': 'false', title: label, onclick: () => onPick(value) },
+        swatch ? dot : null, AD.h('span', { class: 'theme-name' }, label));
+      buttons.push(button);
+      return button;
+    };
+    const wide = (themes) => themes.some((theme) => theme.label.length > 14);
+    const row = (children, name, extra = '') => AD.h('div', { class: `seg seg-themes${extra}`, role: 'group', 'aria-label': name }, children);
+    const parts = list.groups.map((group) => {
+      const themes = list.themes.filter((theme) => theme.group === group.id);
+      const buttonsOf = themes.map((theme) => choice(theme.id, theme.label, theme.swatch));
+      if (group.id === 'shared') {
+        // Auto and the ten the apps share sit straight under the picker's own heading, so the group has no heading of its own.
+        const auto = choice(AUTO, 'Auto (follow the system)');
+        auto.classList.add('theme-auto');
+        return [row([auto, ...buttonsOf], group.label)];
+      }
+      return [AD.h('div', { class: 'pop-label', 'aria-hidden': 'true' }, group.label), row(buttonsOf, group.label, wide(themes) ? ' one' : '')];
+    });
+    const node = AD.h('div', { id, class: 'theme-picker' }, parts.flat());
+    const show = (theme) => {
+      node.dataset.value = theme;
+      for (const button of buttons) {
+        const chosen = button.dataset.themeChoice === theme;
+        button.setAttribute('aria-pressed', String(chosen));
+        button.classList.toggle('active', chosen);
+      }
+    };
+    return { node, show };
+  };
 
   // The look as it is now, for anything that shows it.
   AD.currentLook = () => current;

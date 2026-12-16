@@ -271,7 +271,7 @@ const GUIDES = [
       ] },
       { type: 'h', text: 'Backups' },
       { type: 'ol', items: [
-        'Open **Preferences** (Ctrl+,) and find **Backups**.',
+        'Open **Preferences** (Ctrl+,) and choose **Backups** in the list down the left.',
         'Choose a folder that only you can reach. One that OneDrive or Dropbox keeps is a good choice, because the copy then lives on another computer too. A backup is not secret: anyone who has the file can open it with this app.',
         'Choose how often. A backup is only made when something has changed, and the oldest ones are removed past the number you keep.',
         '**Back up now** makes one whenever you like.',
@@ -297,7 +297,7 @@ const GUIDES = [
     summary: 'Change how the app looks in Preferences.',
     keywords: 'theme dark light paper night glass metallic crystal solid look colour color safe blind font text size preferences appearance contrast evergreen aero',
     blocks: [
-      { type: 'p', text: 'The **theme button** (the moon, at the right of the toolbar) is on every screen. It changes the theme, the look and colour-safe colours without opening anything else. For everything else, open **Preferences** from the File menu or the toolbar, or press **Ctrl+,** (**Cmd+,** on a Mac). Everything changes the moment you pick it, so there is nothing to apply. The View menu has the same choices.' },
+      { type: 'p', text: 'The **theme button** (the moon, at the right of the toolbar) is on every screen. It changes the theme, the look and colour-safe colours without opening anything else. For everything else, open **Preferences** from the File menu or the toolbar, or press **Ctrl+,** (**Cmd+,** on a Mac). Preferences is a window with its sections listed down the left (**Appearance**, **Backups**, **Updates** and **App Link**), and the window is as tall as the section you are looking at. Press **Escape**, click outside it, or choose **Done** to close it. Everything changes the moment you pick it, so there is nothing to apply. The View menu has the same choices.' },
       { type: 'ul', items: [
         '**Theme.** The same themes as the other Recon Towers apps, in groups, or **Auto** to follow this computer\'s light and dark setting.',
         '**Look.** A finish on top of the theme: **Solid** is plain, **Metallic** is brushed metal on the bars, the sidebar and the windows that open over the page, **Glass** is frosted panels over colour, and **Crystal** is cut and bright, with facets of light over a cast of the theme\'s own colour. High Contrast stays solid. Buttons take a colour that stands apart from the theme\'s own, so they are easy to find in every theme and look. Glass also stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.',
