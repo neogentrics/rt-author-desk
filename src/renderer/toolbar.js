@@ -25,7 +25,7 @@
     const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme and look' },
       h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-theme-label' }, h('span', { id: 'tb-theme-label', class: 'label' }, 'Theme'), themes.node),
       h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-look-label' },
-        h('span', { id: 'tb-look-label', class: 'label' }, 'Look'), h('span', { class: 'seg' }, looks), note),
+        h('span', { id: 'tb-look-label', class: 'label' }, 'Look'), h('span', { class: 'seg seg-looks' }, looks), note),
       h('div', { class: 'field check' }, safe, h('label', { for: 'tb-safe' }, 'Colour-safe colours')),
       h('p', { class: 'row start' }, h('button', { type: 'button', class: 'link', id: 'tb-customize', onclick: () => { popup.hidePopover(); AD.openCustomize(); } }, 'Customize Theme…')),
       h('p', { class: 'row start' }, h('button', { type: 'button', class: 'link', id: 'tb-more', onclick: () => { popup.hidePopover(); AD.openPreferences(); } }, 'All appearance settings…')));

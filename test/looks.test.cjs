@@ -12,7 +12,7 @@ const { launch } = require('./e2e/driver.cjs');
 const { LIST } = require('./helpers/theme-css.cjs');
 
 const enabled = process.env.RTAD_LOOKS === '1' || process.env.npm_lifecycle_event === 'test:looks';
-const SURFACES = ['solid', 'metallic', 'glass', 'crystal'];
+const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon'];
 // The buttons the suite's buttons.css styles in this app: the toolbar's (.tb-btn, with .tb-primary the main one) and a dialog's main button (.big-btn).
 // Each has to stand out from the surface it sits on, 3 to 1 (WCAG 1.4.11), in every theme and every look, Solid included.
 const BUTTONS = '.tb-btn:not(:disabled), .big-btn';
@@ -230,6 +230,10 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
   assert.equal(shown.metallic, expected === 'metallic', `${theme.id}: the Metallic finish is on only when it is the look`);
   assert.equal(shown.glass, expected === 'glass', `${theme.id}: the Glass finish is on only when it is the look`);
   assert.equal(shown.crystal, expected === 'crystal', `${theme.id}: the Crystal finish is on only when it is the look`);
+  for (const look of SURFACES.slice(4)) {
+    const on = await app.run(`getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--${look}-finish').trim() !== ''`);
+    assert.equal(on, expected === look, `${theme.id}: the ${look} finish is on only when it is the look`);
+  }
   const bad = [];
   let buttonsMeasured = 0;
   for (const [screen, groups] of Object.entries(SCREENS)) {
@@ -272,7 +276,8 @@ test('the words on the app\'s screens can be read in every theme in the list, in
       for (const theme of themes) {
         await t.test(theme.id, async () => {
           const bad = [];
-          for (const surface of theme.flat ? ['solid'] : SURFACES) bad.push(...await everyScreen(app, bookId, theme, surface));
+          // The five looks of recon-theme 0.6 are measured in every theme by that repo's own tests; here, with your own colours below, to keep this inside its time.
+          for (const surface of theme.flat ? ['solid'] : SURFACES.slice(0, 4)) bad.push(...await everyScreen(app, bookId, theme, surface));
           assert.deepEqual(bad, [], `words that can't be read well:\n  ${bad.join('\n  ')}`);
         });
       }
