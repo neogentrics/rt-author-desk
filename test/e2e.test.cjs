@@ -188,6 +188,21 @@ e2e('books come in from a Notion-style file: match the columns, fix what is not 
   assert.equal((await app.call('names')).series.length, 0, 'the series the import made went too');
 }, { env: { RTAD_TEST_FILES: JSON.stringify({ books: csvFile() }) } });
 
+e2e('a part the books import has nothing to say for is left out, and never written as "null"', async (app) => {
+  const nulls = "[...document.querySelector('dialog.import-dialog .import-body').childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)";
+  await app.goTo('#/books');
+  await app.until("document.querySelector('main .empty')");
+  await app.clickText('Bring in books from a file…', 'main .empty');
+  await app.until("document.querySelector('dialog.import-dialog #col-title')");
+  assert.deepEqual(await app.run(nulls), [], 'choosing the columns');
+  await app.clickText('Check what it found', 'dialog');
+  await app.until("document.querySelector('dialog .import-list')");
+  assert.deepEqual(await app.run(nulls), [], 'checking what it found');
+  await app.clickText('Back', 'dialog');
+  await app.until("document.querySelector('dialog.import-dialog #col-title')");
+  assert.deepEqual(await app.run(nulls), [], 'and back again');
+}, { env: { RTAD_TEST_FILES: JSON.stringify({ books: csvFile() }) } });
+
 e2e('a file with no title column is stopped in step one, and a repeat import is refused in words', async (app) => {
   await app.goTo('#/books');
   await app.until("document.querySelector('main .empty')");
