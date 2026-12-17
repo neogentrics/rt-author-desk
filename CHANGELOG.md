@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **The Welcome window fits in the app's window.** On first start it was taller than the window, with its own scrollbar and the **I'll look around myself** button cut off. It now lays itself out to fit: side by side, and in a small window or with large text it leaves out some of the explanation. The text is never made smaller. A test checks it at the usual and the smallest window size, in every theme and look, in every font and at larger text sizes.
+
 ## [1.2.5] - 2026-12-15
 
 ### Added
