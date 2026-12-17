@@ -190,3 +190,96 @@ test('a Google Play Books Sales Summary report is recognized by its headings, an
   assert.deepEqual(library.db.prepare('SELECT period, store_item, marketplace, royalty_type, net_units FROM sale_lines').all(), [{ period: '2026-09', store_item: 'GGKEY:MADEUP0001', marketplace: 'AU', royalty_type: 'Audiobook', net_units: 1 }]);
   library.close();
 });
+
+// ---- Rows with no ISBN or store number: told apart by their title, and never credited to a book the person didn't pick ----------------
+
+const NO_ISBN = 'Title,Month,Units,Royalty,Currency';
+function twoBooks() {
+  const { library, importer } = start();
+  const catalog = new Catalog(library);
+  const edition = (title) => catalog.saveEdition({ book_id: catalog.saveBook({ title }).id, format: 'ebook' }).id;
+  return { library, importer, harbor: edition('Test Harbor'), lantern: edition('Test Lantern') };
+}
+const bring = (importer, ...lines) => importer.accept({ previewId: importer.previewColumns(choose(importer, csv(...lines)).args).previewId });
+const credited = (library) => library.db.prepare('SELECT title, edition_id FROM sale_lines ORDER BY period, title').all().map((r) => [r.title, r.edition_id]);
+
+test('two books in a report with no ISBN column are two questions, and answering one leaves the other alone', () => {
+  const { library, importer, harbor, lantern } = twoBooks();
+  const file = [NO_ISBN, 'Test Harbor,2026-11,3,6.30,USD', 'Test Lantern,2026-11,1,2.10,USD'];
+  assert.deepEqual(importer.previewColumns(choose(importer, csv(...file)).args).needsMatching.map((n) => [n.title, n.rows]), [['Test Harbor', 1], ['Test Lantern', 1]]);
+  bring(importer, ...file);
+  const asked = importer.needsMatching();
+  assert.deepEqual(asked.map((n) => [n.title, n.rows]), [['Test Harbor', 1], ['Test Lantern', 1]]);
+  assert.deepEqual(credited(library), [['Test Harbor', null], ['Test Lantern', null]], 'an exact title is not credited until the person says so');
+
+  // through the api, as the window calls it
+  const api = createApi(library, { locale: 'en-US' });
+  const answer = (item, editionId) => api.call('matchItem', { storeId: item.storeId, storeItem: item.storeItem, title: item.title, author: item.author, kind: item.kind, editionId });
+  assert.equal(answer(asked[0], harbor).ok, true);
+  assert.deepEqual(credited(library), [['Test Harbor', harbor], ['Test Lantern', null]]);
+  assert.deepEqual(importer.needsMatching().map((n) => n.title), ['Test Lantern']);
+  assert.equal(answer(asked[1], lantern).ok, true);
+
+  // next month, each answer is remembered for its own title, and a third title is asked about
+  bring(importer, NO_ISBN, 'Test Lantern,2026-12,2,4.20,USD', 'test  harbor,2026-12,1,2.10,USD', 'Test Kite,2026-12,1,2.10,USD');
+  assert.deepEqual(importer.needsMatching().map((n) => n.title), ['Test Kite']);
+  const after = Object.fromEntries(credited(library));
+  assert.deepEqual([after['Test Harbor'], after['test  harbor'], after['Test Lantern'], after['Test Kite']], [harbor, harbor, lantern, null]);
+  library.close();
+});
+
+test('the same title as an ebook and as an audiobook is two questions', () => {
+  const { library, importer } = start();
+  bring(importer, 'Title,Month,Format,Royalty,Currency', 'Test Harbor,2026-11,eBook,6.30,USD', 'Test Harbor,2026-11,Audiobook,2.10,USD');
+  assert.deepEqual(importer.needsMatching().map((n) => n.kind).sort(), ['Audiobook', 'eBook']);
+  library.close();
+});
+
+test('a filler such as N/A is not an identifier, and an answer once given for it credits nothing new', () => {
+  for (const filler of ['N/A', 'na', '-', 'None', '0']) {
+    const { library, importer, harbor } = twoBooks();
+    library.put('item_matches', { store_id: 'store-kobo', store_item: filler.toUpperCase(), edition_id: harbor }); // as an earlier version could have saved
+    bring(importer, 'Title,ISBN,Month,Royalty,Currency', `Test Harbor,${filler},2026-11,6.30,USD`, `Test Lantern,${filler},2026-11,2.10,USD`);
+    assert.deepEqual(importer.needsMatching().map((n) => n.title), ['Test Harbor', 'Test Lantern'], filler);
+    assert.deepEqual(credited(library), [['Test Harbor', null], ['Test Lantern', null]], filler);
+    library.close();
+  }
+});
+
+for (const storeId of ['store-kdp', 'store-lulu', 'store-bn-press']) {
+  test(`${storeId}: rows its reader saved with no identifier are told apart by title and author`, () => {
+    const { library, importer, harbor } = twoBooks();
+    const file = library.put('report_files', { store_id: storeId, kind: 'made-up', file_name: 'made-up.csv', fingerprint: 'made-up', rows_in_file: 3 });
+    const sale = (n, title, author) => library.put('sale_lines', { report_id: file.id, fingerprint: n, store_id: storeId, store_item: '', title, author, period: '2026-11', royalty_date: '2026-11', currency: 'USD', royalty: '210', net_units: 1 });
+    sale('a', 'Test Harbor', 'A. Writer');
+    sale('b', 'Test Lantern', 'A. Writer');
+    sale('c', 'Test Harbor', 'B. Writer');
+    const asked = importer.needsMatching();
+    assert.deepEqual(asked.map((n) => [n.title, n.author, n.rows]).sort(), [['Test Harbor', 'A. Writer', 1], ['Test Harbor', 'B. Writer', 1], ['Test Lantern', 'A. Writer', 1]]);
+    const first = asked.find((n) => n.author === 'A. Writer' && n.title === 'Test Harbor');
+    assert.deepEqual(importer.matchItem({ ...first, editionId: harbor }), { rows: 1 });
+    assert.equal(importer.needsMatching().length, 2);
+    library.close();
+  });
+}
+
+test('pages read and order counts with no ASIN are told apart by title too', () => {
+  const { library, importer, harbor } = twoBooks();
+  const file = library.put('report_files', { store_id: 'store-kdp', kind: 'kdp-orders', file_name: 'made-up.xlsx', fingerprint: 'made-up', rows_in_file: 3 });
+  library.put('pages_read', { report_id: file.id, fingerprint: 'a', store_id: 'store-kdp', store_item: '', title: 'Test Harbor', period: '2026-11', read_date: '2026-11-03', pages: 10 });
+  library.put('order_counts', { report_id: file.id, fingerprint: 'b', store_id: 'store-kdp', store_item: '', title: 'Test Lantern', kind: 'placed', period: '2026-11', order_date: '2026-11-03', paid_units: 1 });
+  assert.equal(importer.needsMatching().length, 2);
+  assert.deepEqual(importer.matchItem({ storeId: 'store-kdp', storeItem: '', title: 'Test Harbor', editionId: harbor }), { rows: 1 });
+  assert.deepEqual(importer.needsMatching().map((n) => n.title), ['Test Lantern']);
+  library.close();
+});
+
+test('rows with no title and no identifier are never lumped together, and cannot be matched as one', () => {
+  const { library, importer, harbor } = twoBooks();
+  const file = library.put('report_files', { store_id: 'store-kdp', kind: 'kdp-orders', file_name: 'made-up.xlsx', fingerprint: 'made-up', rows_in_file: 3 });
+  for (const n of ['a', 'b']) library.put('sale_lines', { report_id: file.id, fingerprint: n, store_id: 'store-kdp', store_item: '', title: '', period: '2026-11', royalty_date: '2026-11', currency: 'USD', royalty: '210', net_units: 1 });
+  assert.deepEqual(importer.needsMatching().map((n) => n.rows), [1, 1]);
+  refused(() => importer.matchItem({ storeId: 'store-kdp', storeItem: '', title: '', editionId: harbor }), /no title and no ISBN/);
+  assert.deepEqual(credited(library), [['', null], ['', null]]);
+  library.close();
+});
