@@ -8,6 +8,7 @@ const { LayoutError } = require('./reports/kdp');
 const { readReport, readerStatus } = require('./reports/index');
 const { readWorkbook, WorkbookError } = require('./reports/xlsx');
 const { FIELDS, MappingError, compareLayout, guessMapping, headingsOf, isWorkbook, knownFor, layoutOf, readMapped, readTable } = require('./reports/mapped');
+const { localDay } = require('../shared/dates');
 const { parseIsbn } = require('../shared/isbn');
 const { add, format, money, toDecimalString, zero } = require('../shared/money');
 
@@ -261,7 +262,7 @@ class Importer {
       kind: report.kind,
       kindLabel: KIND_LABELS[report.kind] ?? report.kind,
       fileName: String(fileName).slice(0, 200),
-      alreadyImported: earlier ? { on: earlier.created_at.slice(0, 10), fileName: earlier.file_name } : null,
+      alreadyImported: earlier ? { on: localDay(earlier.created_at), fileName: earlier.file_name } : null,
       period: plan.period,
       rowsInFile: report.rowsInFile,
       counts: plan.counts,
@@ -288,7 +289,7 @@ class Importer {
     const { report, buffer, fileName, fingerprint, layout } = pending;
     if (report.needs) throw new ImportError(`Answer the question about the ${report.needs.join(' and the ')} first. Nothing was imported.`);
     const earlier = this.#liveFile(fingerprint);
-    if (earlier) throw new ImportError(`You already imported this exact file on ${earlier.created_at.slice(0, 10)}. Nothing was changed.`);
+    if (earlier) throw new ImportError(`You already imported this exact file on ${localDay(earlier.created_at)}. Nothing was changed.`);
     if (report.problems.length && !knowingMismatch) {
       throw new ImportError(`This report doesn't add up. ${report.problems[0]} Nothing was imported. You can import it anyway if you tick that you know.`);
     }
@@ -467,7 +468,7 @@ class Importer {
         id: row.id, store: stores.get(row.store_id) ?? row.store_id, kind: row.kind, kindLabel: KIND_LABELS[row.kind] ?? row.kind,
         fileName: row.file_name, periodStart: row.period_start, periodEnd: row.period_end, status: row.status, rowsInFile: row.rows_in_file,
         counts: JSON.parse(row.counts), problems: JSON.parse(row.problems), mismatchAccepted: Boolean(row.mismatch_accepted),
-        hasOriginal: Boolean(row.has_original), importedOn: row.created_at.slice(0, 10),
+        hasOriginal: Boolean(row.has_original), importedOn: localDay(row.created_at),
       }));
   }
 

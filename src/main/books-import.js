@@ -6,7 +6,7 @@
 const crypto = require('node:crypto');
 const { Catalog, CatalogError } = require('./catalog');
 const { CsvError, decodeText, parseCsv } = require('../shared/csv');
-const { isRealDate } = require('../shared/dates');
+const { isRealDate, localDay } = require('../shared/dates');
 
 class BookImportError extends Error {
   constructor(message) {
@@ -386,7 +386,7 @@ class BookImporter {
 
   history() {
     return this.library.list('catalog_imports').reverse().map((row) => ({
-      id: row.id, fileName: row.file_name, status: row.status, counts: JSON.parse(row.counts), on: row.created_at.slice(0, 10),
+      id: row.id, fileName: row.file_name, status: row.status, counts: JSON.parse(row.counts), on: localDay(row.created_at),
     }));
   }
 

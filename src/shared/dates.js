@@ -27,4 +27,7 @@ function today(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-module.exports = { daysBetween, isRealDate, today };
+// The day a stored time was, where the person is. Times are stored in UTC, so cutting one short gives tomorrow's date for an evening west of UTC.
+const localDay = (stored) => today(new Date(stored));
+
+module.exports = { daysBetween, isRealDate, localDay, today };

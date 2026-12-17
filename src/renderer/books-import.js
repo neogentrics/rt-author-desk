@@ -30,7 +30,9 @@
 
     const args = () => ({ id: file.id, mapping: state.mapping, options: state.options, maps: state.maps });
     const draw = () => {
-      body.replaceChildren(...(state.step === 1 ? stepOne() : stepTwo()), state.error ? h('p', { class: 'error', role: 'alert' }, state.error) : null);
+      // A part that has nothing to say is null, and replaceChildren would write that out as the word "null", so those are left out.
+      const parts = (state.step === 1 ? stepOne() : stepTwo()).filter(Boolean);
+      body.replaceChildren(...parts, ...(state.error ? [h('p', { class: 'error', role: 'alert' }, state.error)] : []));
     };
     const fail = (problem) => { state.error = problem.message; state.busy = false; draw(); };
 

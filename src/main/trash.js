@@ -6,6 +6,7 @@ const { Catalog, CatalogError } = require('./catalog');
 
 const KEEP_DAYS = 30;
 const DAY = 86_400_000;
+const { localDay } = require('../shared/dates');
 
 class TrashError extends CatalogError {
   constructor(message) {
@@ -69,7 +70,7 @@ class Trash {
     return this.library.db.prepare('SELECT * FROM trash_items ORDER BY created_at DESC, rowid DESC').all().map((row) => {
       const days = Math.max(0, Math.ceil((new Date(row.created_at).getTime() + KEEP_DAYS * DAY - today) / DAY));
       const block = this.#blocker(row);
-      return { id: row.id, kind: row.kind, label: row.label, removedOn: row.created_at.slice(0, 10), daysLeft: days, restorable: !block, why: block };
+      return { id: row.id, kind: row.kind, label: row.label, removedOn: localDay(row.created_at), daysLeft: days, restorable: !block, why: block };
     });
   }
 

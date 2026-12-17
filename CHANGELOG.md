@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **Dates are no longer a day ahead in the evening.** West of UTC, something imported or removed late in the day was shown with tomorrow's date: on the Money screen's list of imports, on the books you brought in, in the Trash, and in "You already imported this exact file on". They now show the date where you are. Nothing stored has changed, and no date you typed is touched.
+- **The stray word "null"** no longer appears in the window for bringing books in from a CSV file.
+
 ## [1.2.5] - 2026-12-15
 
 ### Added
