@@ -131,7 +131,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     imports: () => importer.reports(),
     readers: () => importer.readers(),
     needsMatching: () => importer.needsMatching(),
-    matchItem: ({ storeId, storeItem, editionId }) => importer.matchItem({ storeId, storeItem, editionId }),
+    matchItem: ({ storeId, storeItem, title, author, kind, editionId }) => importer.matchItem({ storeId, storeItem, title, author, kind, editionId }),
     earnings: () => importer.earnedVsPaid(),
     royalties: ({ by, from, to } = {}) => royalties(library, { by, from, to, locale }),
 

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **Sales with no ISBN are no longer lumped together as one book.** When a report had no ISBN or store number for its rows, **Which book is this?** showed every such book as one question, under the first book's title. Each title is now asked about on its own (and each author, or ebook and audiobook, where the report says), and your answer is remembered for that title only. A filler such as N/A or a dash counts as no ISBN. A title that matches one of your books is still not credited until you say so.
+
 ## [1.2.5] - 2026-12-15
 
 ### Added
