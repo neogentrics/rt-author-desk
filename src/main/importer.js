@@ -61,6 +61,25 @@ function itemKey(text) {
   return isbn.ok ? isbn.isbn13 : t.toUpperCase();
 }
 
+// What a store item's rows are grouped and remembered by. A row's ISBN, ASIN or store number, when it has one. A blank, or a filler such as N/A, is
+// not one: those rows are told apart by title, author and, in a report read with Match your columns, the kind of book, so two books are never one
+// question and one answer. '' when the row says nothing that tells its book apart. An identifier's key is in capitals, so it can't look like a title's.
+const NO_IDENTIFIER = /^(?:N\/?A|NONE|NULL|NIL|UNKNOWN|NOT AVAILABLE|0+)$/;
+const identifierKey = (text) => {
+  const key = itemKey(text);
+  return /[\p{L}\p{N}]/u.test(key) && !NO_IDENTIFIER.test(key) ? key : '';
+};
+const plain = (text) => String(text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+function bookKey({ storeItem, title, author, kind }) {
+  const id = identifierKey(storeItem);
+  if (id || !plain(title)) return id;
+  return `title:${JSON.stringify([plain(title), plain(author), plain(kind)])}`;
+}
+// A row as a reader gives it, and as it is saved, in the one shape bookKey takes.
+const readRow = (row, report) => ({ storeItem: row.storeId, title: row.title, author: row.author ?? '', kind: report.kind === 'mapped' ? row.royaltyType ?? '' : '' });
+const savedRow = (row) => ({ storeItem: row.store_item, title: row.title, author: row.author ?? '', kind: row.report_kind === 'mapped' ? row.royalty_type ?? '' : '' });
+const savedRows = (db, table, where) => db.prepare(`SELECT t.*, f.kind AS report_kind FROM ${table} t JOIN report_files f ON f.id = t.report_id WHERE ${where}`);
+
 const monthOf = (text, where) => {
   const found = /^(\d{4})-(\d{2})(?:-\d{2})?/.exec(String(text).trim());
   if (!found || Number(found[2]) < 1 || Number(found[2]) > 12) throw new ImportError(`There is a date I can't read in ${where}: "${text}". Nothing was imported.`);
@@ -83,9 +102,9 @@ const lastDay = (month) => {
 const minor = (amount) => (amount ? amount.minor.toString() : null);
 
 // The edition a row belongs to: by the number the row is kept under, or by the other one the report gives for the same book.
-const editionFor = (resolve, row) => {
-  const found = resolve(row.storeId);
-  return found.edition_id || !row.otherId ? found : resolve(row.otherId);
+const editionFor = (resolve, row, report) => {
+  const found = resolve(readRow(row, report));
+  return found.edition_id || !row.otherId ? found : resolve({ storeItem: row.otherId });
 };
 
 class Importer {
@@ -306,7 +325,7 @@ class Importer {
       });
       const base = { report_id: file.id, store_id: report.reader.storeId };
       for (const sale of plan.sales) {
-        const found = editionFor(resolve, sale);
+        const found = editionFor(resolve, sale, report);
         this.library.put('sale_lines', {
           ...base, fingerprint: sale.fingerprint, store_item: sale.storeId, title: sale.title, author: sale.author,
           marketplace: sale.marketplace, period: monthOf(sale.royaltyDate, `row ${sale.row} of ${sale.sheet}`), royalty_date: sale.royaltyDate,
@@ -326,14 +345,14 @@ class Importer {
       for (const row of plan.pages) {
         this.library.put('pages_read', {
           ...base, fingerprint: row.fingerprint, store_item: row.storeId, title: row.title, marketplace: row.marketplace,
-          read_date: row.date, period: monthOf(row.date, `row ${row.row} of ${row.sheet}`), pages: row.pages, edition_id: resolve(row.storeId).edition_id,
+          read_date: row.date, period: monthOf(row.date, `row ${row.row} of ${row.sheet}`), pages: row.pages, edition_id: resolve(readRow(row, report)).edition_id,
         });
       }
       for (const row of plan.orders) {
         this.library.put('order_counts', {
           ...base, fingerprint: row.fingerprint, store_item: row.storeId, title: row.title, marketplace: row.marketplace,
           kind: row.kind, order_date: row.date, period: monthOf(row.date, `row ${row.row} of ${row.sheet}`),
-          paid_units: row.paid, free_units: row.free, edition_id: resolve(row.storeId).edition_id,
+          paid_units: row.paid, free_units: row.free, edition_id: resolve(readRow(row, report)).edition_id,
         });
       }
       for (const row of plan.payments) {
@@ -398,9 +417,9 @@ class Importer {
 
   // The person's one answer for an item: this ASIN or ISBN is that edition. It's remembered, and every row already saved
   // for the item is pointed at it.
-  matchItem({ storeId = 'store-kdp', storeItem, editionId } = {}) {
-    const key = itemKey(storeItem);
-    if (!key) throw new ImportError('Say which ASIN or ISBN you mean.');
+  matchItem({ storeId = 'store-kdp', storeItem, title, author, kind, editionId } = {}) {
+    const key = bookKey({ storeItem, title, author, kind });
+    if (!key) throw new ImportError('Say which ASIN or ISBN you mean. Rows with no title and no ISBN or store number have nothing that says which book they are.');
     if (!this.library.get('stores', storeId)) throw new ImportError("That store isn't in your library.");
     if (!this.library.get('editions', editionId)) throw new ImportError("That edition isn't in your library.");
     return this.library.db.transaction(() => {
@@ -410,10 +429,10 @@ class Importer {
       const resolve = this.#resolver(storeId);
       let rows = 0;
       for (const table of SALE_TABLES) {
-        for (const row of this.library.db.prepare(`SELECT id, store_item, edition_id FROM ${table} WHERE store_id = ?`).all(storeId)) {
-          if (itemKey(row.store_item) !== key || row.edition_id === editionId) continue;
+        for (const row of savedRows(this.library.db, table, 't.store_id = ?').all(storeId)) {
+          if (bookKey(savedRow(row)) !== key || row.edition_id === editionId) continue;
           const change = { id: row.id, edition_id: editionId };
-          if (table === 'sale_lines') change.listing_id = resolve(row.store_item).listing_id;
+          if (table === 'sale_lines') change.listing_id = resolve(savedRow(row)).listing_id;
           this.library.put(table, change);
           rows += 1;
         }
@@ -428,10 +447,9 @@ class Importer {
     this.rematch();
     const found = new Map();
     for (const table of SALE_TABLES) {
-      const units = { sale_lines: 'net_units', pages_read: 'pages', order_counts: 'paid_units' }[table];
-      for (const row of this.library.db.prepare(`SELECT store_id, store_item, title, ${units} AS units FROM ${table} WHERE edition_id IS NULL`).all()) {
-        const key = `${row.store_id}\u0000${itemKey(row.store_item)}`;
-        const item = found.get(key) ?? { storeId: row.store_id, storeItem: row.store_item, title: row.title, rows: 0 };
+      for (const row of savedRows(this.library.db, table, 't.edition_id IS NULL').all()) {
+        const key = JSON.stringify([row.store_id, bookKey(savedRow(row)) || row.id]);
+        const item = found.get(key) ?? { storeId: row.store_id, ...savedRow(row), rows: 0 };
         item.rows += 1;
         found.set(key, item);
       }
@@ -449,8 +467,8 @@ class Importer {
     for (const storeId of stores) {
       const resolve = this.#resolver(storeId);
       for (const table of SALE_TABLES) {
-        for (const row of this.library.db.prepare(`SELECT id, store_item FROM ${table} WHERE store_id = ? AND edition_id IS NULL`).all(storeId)) {
-          const found = resolve(row.store_item);
+        for (const row of savedRows(this.library.db, table, 't.store_id = ? AND t.edition_id IS NULL').all(storeId)) {
+          const found = resolve(savedRow(row));
           if (!found.edition_id) continue;
           this.library.put(table, { id: row.id, edition_id: found.edition_id, ...(table === 'sale_lines' ? { listing_id: found.listing_id } : {}) });
         }
@@ -570,12 +588,12 @@ class Importer {
     const answers = new Map(lib.db.prepare('SELECT store_item, edition_id FROM item_matches WHERE store_id = ?').all(storeId).map((r) => [r.store_item, r.edition_id]));
     const listings = lib.db.prepare("SELECT id, edition_id, store_item_id, route FROM listings WHERE store_id = ? AND route = 'direct' ORDER BY created_at, rowid").all(storeId);
     const byStoreId = new Map();
-    for (const l of listings) if (l.store_item_id.trim() && !byStoreId.has(itemKey(l.store_item_id))) byStoreId.set(itemKey(l.store_item_id), l);
+    for (const l of listings) if (identifierKey(l.store_item_id) && !byStoreId.has(itemKey(l.store_item_id))) byStoreId.set(itemKey(l.store_item_id), l);
     const byEdition = new Map();
     for (const l of listings) if (!byEdition.has(l.edition_id)) byEdition.set(l.edition_id, l.id);
     const byIsbn = new Map(lib.db.prepare('SELECT isbn, edition_id FROM isbns WHERE edition_id IS NOT NULL').all().map((r) => [itemKey(r.isbn), r.edition_id]));
-    return (item) => {
-      const key = itemKey(item);
+    return (row) => {
+      const key = bookKey(row);
       const none = { edition_id: null, listing_id: null };
       if (!key) return none;
       const answered = answers.get(key);
@@ -677,9 +695,9 @@ class Importer {
     const resolve = this.#resolver(report.reader.storeId);
     const unmatched = new Map();
     for (const row of [...sales, ...orders, ...pages]) {
-      if (editionFor(resolve, row).edition_id) continue;
-      const key = itemKey(row.storeId);
-      const item = unmatched.get(key) ?? { storeItem: row.storeId, title: row.title, rows: 0 };
+      if (editionFor(resolve, row, report).edition_id) continue;
+      const key = bookKey(readRow(row, report)) || `${row.sheet}:${row.row}`;
+      const item = unmatched.get(key) ?? { ...readRow(row, report), rows: 0 };
       item.rows += 1;
       unmatched.set(key, item);
     }

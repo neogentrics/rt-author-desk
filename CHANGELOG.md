@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 - **Dates are no longer a day ahead in the evening.** West of UTC, something imported or removed late in the day was shown with tomorrow's date: on the Money screen's list of imports, on the books you brought in, in the Trash, and in "You already imported this exact file on". They now show the date where you are. Nothing stored has changed, and no date you typed is touched.
 - **The stray word "null"** no longer appears in the window for bringing books in from a CSV file.
+- **Sales with no ISBN are no longer lumped together as one book.** When a report had no ISBN or store number for its rows, **Which book is this?** showed every such book as one question, under the first book's title. Each title is now asked about on its own (and each author, or ebook and audiobook, where the report says), and your answer is remembered for that title only. A filler such as N/A or a dash counts as no ISBN. A title that matches one of your books is still not credited until you say so.
+- **The Welcome window fits in the app's window.** On first start it was taller than the window, with its own scrollbar and the **I'll look around myself** button cut off. It now lays itself out to fit: side by side, and in a small window or with large text it leaves out some of the explanation. The text is never made smaller. A test checks it at the usual and the smallest window size, in every theme and look, in every font and at larger text sizes.
 
 ## [1.2.5] - 2026-12-15
 

@@ -804,6 +804,57 @@ manual('closing the welcome without choosing counts, and a library that already 
   }
 });
 
+manual('the welcome fits in the window, buttons and all, at the usual size and the smallest, in every theme, look, font and text size', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-first-'));
+  const app = await launch({ userData: dir, welcome: true });
+  try {
+    await app.until(welcomeOpen);
+    const { THEME_LIST, SURFACES, UI_FONTS, DEFAULT_SETTINGS, LIMITS } = require('../src/shared/themes');
+    const themes = THEME_LIST.themes.map((t) => t.id);
+    const usual = { ...DEFAULT_SETTINGS, theme: themes[0] };
+    const looks = [
+      ...themes.flatMap((theme) => Object.keys(SURFACES).map((surface) => ({ ...usual, theme, surface }))),
+      ...Object.keys(UI_FONTS).map((uiFont) => ({ ...usual, uiFont })),
+    ];
+    // The page inside the default 1200x800 window and inside the 720x480 smallest one, less a Windows frame, title bar and menu bar.
+    for (const [width, height] of [[1184, 741], [704, 421]]) {
+      await app.viewport(width, height);
+      for (const textSize of [DEFAULT_SETTINGS.textSize, 18, LIMITS.textSize[1]]) {
+        const wrong = await app.run(`(async () => {
+          const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+          const wrong = [];
+          for (const look of ${JSON.stringify(looks.map((look) => ({ ...look, textSize })))}) {
+            AD.applyLook(look);
+            await document.fonts.ready;
+            await new Promise((resolve) => setTimeout(resolve)); // the dialog lays itself out again when the look changes
+            const say = (what) => wrong.push([look.theme, look.surface, look.uiFont, what].join(' / '));
+            if (dialog.scrollHeight > dialog.clientHeight) say('scrolls down: needs ' + dialog.scrollHeight + 'px, has ' + dialog.clientHeight);
+            if (dialog.scrollWidth > dialog.clientWidth) say('scrolls sideways');
+            const box = dialog.getBoundingClientRect();
+            if (box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) say('the dialog reaches outside the window');
+            const buttons = [...dialog.querySelectorAll('button')].filter((b) => b.checkVisibility());
+            if (buttons.length !== 4) say(buttons.length + ' of the 4 buttons are showing');
+            for (const el of [...dialog.querySelectorAll('h2, p, strong, span, button')].filter((e) => e.checkVisibility())) {
+              const r = el.getBoundingClientRect();
+              if (r.top < box.top || r.left < box.left || r.right > box.right || r.bottom > box.bottom) say('cut off: ' + el.textContent.slice(0, 50));
+            }
+          }
+          return wrong;
+        })()`);
+        assert.deepEqual(wrong.slice(0, 8), [], `${width}x${height}, text ${textSize}px: ${wrong.length} problems`);
+      }
+    }
+    // Fitting is no excuse for saying less when there is room.
+    await app.viewport(1184, 741);
+    await app.run(`AD.applyLook(${JSON.stringify(usual)})`);
+    assert.equal(await app.run("[...document.querySelectorAll('dialog[open] .lead, dialog[open] .note, dialog[open] .choice span')].filter((e) => e.checkVisibility()).length"), 5, 'at the usual size, every word is there');
+    assert.deepEqual(app.problems, []);
+  } finally {
+    await app.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 manual('the welcome can start the tour of a made-up catalog, and leaving the tour puts the empty library back', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-first-'));
   const app = await launch({ userData: dir, welcome: true });

@@ -96,11 +96,11 @@
 
   async function match(item, editions) {
     const saved = await AD.form({
-      title: `Which book is ${item.storeItem}?`,
-      hint: `${item.title} · ${AD.plural(item.rows, 'row')}. You'll only be asked once.`,
+      title: `Which book is ${item.storeItem || item.title || 'this'}?`,
+      hint: `${[item.title, item.author, item.kind].filter(Boolean).join(' · ')} · ${AD.plural(item.rows, 'row')}. You'll only be asked once.`,
       fields: [{ name: 'editionId', label: 'Edition', type: 'select', options: editions.map((e) => ({ value: e.id, label: e.label })), blank: '(choose)', required: true }],
       submit: 'Match',
-      onSubmit: ({ editionId }) => AD.call('matchItem', { storeId: item.storeId, storeItem: item.storeItem, editionId }),
+      onSubmit: ({ editionId }) => AD.call('matchItem', { storeId: item.storeId, storeItem: item.storeItem, title: item.title, author: item.author, kind: item.kind, editionId }),
     });
     if (saved) AD.refresh();
   }
@@ -127,7 +127,7 @@
         h('h2', { id: 'matching' }, 'Which book is this?'),
         h('p', { class: 'note' }, 'These rows are kept, and counted in the totals, but no book owns them yet. Answer once for each and it is remembered.'),
         h('ul', { class: 'list' }, matching.map((item) => h('li', { class: 'row' },
-          h('span', null, h('strong', null, item.title || '(no title)'), ' ', h('span', { class: 'mono' }, item.storeItem), h('span', { class: 'note' }, ` · ${item.storeName} · ${AD.plural(item.rows, 'row')}`)),
+          h('span', null, h('strong', null, item.title || '(no title)'), ' ', h('span', { class: 'mono' }, item.storeItem), h('span', { class: 'note' }, ` · ${[item.author, item.kind, item.storeName, AD.plural(item.rows, 'row')].filter(Boolean).join(' · ')}`)),
           h('button', { class: 'small', onclick: () => match(item, editions) }, 'Match…'))))));
     }
 
