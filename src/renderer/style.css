@@ -223,6 +223,21 @@ a[aria-current="page"] .tally { background: var(--page); color: var(--text); }
 .choices { display: grid; gap: 10px; }
 button.choice { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 10px; }
 button.choice span { color: inherit; opacity: 0.85; font-weight: 400; }
+/* welcome.js adds split, brief or terse, whichever is the least it takes to fit the window */
+dialog.welcome-dialog { max-height: calc(100vh - 16px); }
+dialog.welcome-dialog:is(.split, .brief) { width: min(60rem, calc(100vw - 16px)); max-width: calc(100vw - 16px); }
+dialog.welcome-dialog.split .welcome-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "lead choices" "ask choices" "note choices" ". actions"; column-gap: 24px; }
+.split .welcome-body > .lead { grid-area: lead; }
+.split .welcome-body > .ask { grid-area: ask; }
+.split .welcome-body > .note { grid-area: note; }
+.split .welcome-body > .choices { grid-area: choices; align-content: start; }
+.split .welcome-body > .actions { grid-area: actions; }
+dialog.welcome-dialog:is(.split, .brief) .actions { margin-top: 0; }
+dialog.welcome-dialog.brief { padding: 12px 16px; }
+dialog.welcome-dialog.brief .welcome-body { gap: 8px; }
+dialog.welcome-dialog.brief .choices { gap: 6px; }
+dialog.welcome-dialog.brief button.choice { padding: 8px 12px; }
+.welcome-dialog.brief :is(.lead, .note), .welcome-dialog.terse .choice span { display: none; }
 
 /* Go to (Ctrl+K): a box near the top of the window. The chosen row uses the button colours, which every theme already keeps readable. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
