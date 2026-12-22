@@ -2,6 +2,7 @@
 // the logic, with this app's settings: which pieces of recon-core, where they land and the lock that records them.
 //
 //   node scripts/core-sync.mjs v0.5.1            copy the shared files and write core.lock
+//   node scripts/core-sync.mjs v0.2.0 --page     the same for the pieces that run in the page (update-notice), into core-page.lock
 //   node scripts/core-sync.mjs v0.5.1 --check    compare the copies here with that tag; writes nothing
 //   --source <url or folder>                     where to clone from (default: the GitHub repository)
 //
@@ -19,9 +20,28 @@ export const CORE = {
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',
 };
-export const { into: INTO, lock: LOCK } = CORE;
+
+/**
+ * The same repository's pieces that run in the page, not in the program behind it: the update notice. They land with the page's own files and are
+ * recorded in their own lock, at their own tag, so taking in a newer piece for one never moves the other. `--page` picks this one.
+ */
+export const PAGE = {
+  repository: 'neogentrics/recon-core',
+  pieces: ['update-notice'],       // The update card: bottom-centre, Restart to update / Later. Plain DOM and CSS, no imports.
+  into: 'src/renderer/core',       // inside src/renderer/, which the installers take in; the window loads the files as they are
+  lock: 'core-page.lock',
+  script: 'scripts/core-sync.mjs --page',
+};
+export const { into: PAGE_INTO, lock: PAGE_LOCK } = PAGE;
 
 export const verifyCore = (root) => verify(root, CORE);
+export const verifyPage = (root) => verify(root, PAGE);
 export const syncCore = (options) => sync({ ...options, module: CORE });
+export const syncPage = (options) => sync({ ...options, module: PAGE });
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(CORE);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // `node scripts/core-sync.mjs v0.2.0 --page` takes in the page's pieces; without `--page`, the program's.
+  const page = process.argv.includes('--page');
+  if (page) process.argv.splice(process.argv.indexOf('--page'), 1);
+  run(page ? PAGE : CORE);
+}

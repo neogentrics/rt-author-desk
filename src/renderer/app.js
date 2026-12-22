@@ -65,7 +65,7 @@
     if (name === 'preferences') AD.openPreferences();
     else if (name === 'help') AD.openHelp(where);
     else if (name === 'tour') AD.startTour();
-    else if (name === 'update-status') { AD.state.update = where; AD.drawBars(); }
+    else if (name === 'update-status') AD.updateCard.update(where);
     else if (name === 'new-book') AD.addBook();
     else if (name === 'import-books') AD.importBooks();
     else if (name === 'export-all') AD.exportAll();
@@ -96,7 +96,7 @@
       const { library } = info;
       AD.platform = info.platform;
       AD.drawToolbar(); // again, now that the shortcuts can be written the way this computer writes them
-      AD.state.update = info.update ?? AD.state.update;
+      AD.updateCard.update(info.update);
       AD.state.sample = Boolean(info.sample);
       AD.drawBars();
       if (!library.ok) {
