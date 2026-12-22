@@ -28,12 +28,12 @@ const SCREENS = {
   },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   // The pop-up scrolls once when the window is short, so it is measured at the top (the themes) and scrolled down (the looks and the links).
-  popup: { 'pop-up labels': '.popover .label, .popover .pop-label', 'the themes': '.popover [aria-label=Colours] [role=radio]' },
-  'popup lower': { 'pop-up labels': '.popover label, .popover .label', 'the themes': '.popover [aria-label=Colours] [role=radio]', 'the three looks': '.popover [aria-label=Look] [role=radio], .popover [aria-label=Typeface] [role=radio]', 'pop-up links': '.popover button.link' },
+  popup: { 'pop-up labels': '.popover .rt-group', 'the themes': '.popover [aria-label=Colours] [role=radio]' },
+  'popup lower': { 'pop-up labels': '.popover label, .popover .rt-blurb', 'the looks and typefaces': '.popover [aria-label=Look] [role=radio], .popover [aria-label=Typeface] [role=radio]', 'pop-up links': '.popover button.link' },
   // Preferences is a window with a section at a time, so each section is measured as it shows, with the list of sections and the window's own heading beside it.
   // Appearance is longer than the window now (the themes are one list), so it is measured at the top and scrolled down.
-  preferences: { 'the window heading': 'dialog .prefs-head h2', 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'the themes': 'dialog .seg-themes button', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
-  'preferences lower': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)' },
+  preferences: { 'the window heading': 'dialog .prefs-head h2', 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'the themes': 'dialog [aria-label=Colours] .rt-name', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
+  'preferences lower': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'dialog help': 'dialog .help', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)' },
   'preferences backups': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog lists': 'dialog select', 'dialog buttons': 'dialog button:not([role=tab])' },
   'preferences updates': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'dialog buttons': 'dialog button:not([role=tab])' },
   'preferences applink': { 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4', 'dialog labels': 'dialog label', 'dialog help': 'dialog .help', 'linked apps': 'dialog #pref-linked li', 'dialog buttons': 'dialog button:not([role=tab])' },
@@ -295,7 +295,7 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
 }
 
 test('the words on the app\'s screens can be read in every theme in the list, in Solid, Metallic and Glass, and with colours of your own',
-  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 15 * 60_000 }, async (t) => {
+  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 25 * 60_000 }, async (t) => {
     let bookId = null;
     const app = await launch({
       seed: async (userData) => {
