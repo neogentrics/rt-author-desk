@@ -6,12 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+Typefaces and your own fonts, a look behind every screen, and a new version that says so with the suite's card.
+
 ### Added
+- **A new version now says so with the suite's update card.** A card at the bottom of the window says **Version 1.3.0 is ready to install** with **Restart to update** and **Later** (on a Mac, and with the Linux .deb, **Version 1.3.0 is available** with **Open the download page**). **Later** puts it away until you next start the app or a newer version comes, and leaves a small dot on the Help button. It does not take the keyboard: Tab reaches its buttons and Escape means Later. Colours come from your theme, and a test measures its words and edges in every theme and every look. It is the same card in every Recon Towers app.
+- **Help, then Restart to Update (version)** is there whenever a version is downloaded and ready, so Later never takes the way back.
 - **Six more typefaces, and your own.** Preferences and the theme button now have one picker for the colours, the look and the typeface, the same as the other Recon Towers apps. Besides this app's own fonts there are Atkinson Hyperlegible Next, Lexend and OpenDyslexic (made to be easier to read), Literata and JetBrains Mono. **Add a font…** takes a font file of your own (woff2, woff, ttf or otf): it is kept in this app's own folder on your computer and never sent anywhere, and you are responsible for its licence. The font you had chosen stays as it was.
 - **The look now reaches behind every screen,** not only the bars and panels, and gently under the pages you read. Solid stays plain, and High Contrast stays flat.
 - **Crystal's blue version** (blue, with orange buttons) is a choice beside Crystal.
 
 ### Changed
+- **One updater for every Recon Towers app.** The checking, the background download and Restart to update are now the suite's own updater (recon-core v0.7.0), the same in every app, so a fix is made once. Your "Look for new versions by itself" setting, the Help menu's Check for Updates and what the card says are this app's, as before. A test build (1.3.0-alpha.1) is still offered test builds, and a release only releases.
+- **The strips under the toolbar that told you about an update are gone.** There were three: "Version … is downloading", "Version … is ready" with Restart to update, and "Version … is available" with the download link. The card above replaces the last two. Nothing is shown while a version downloads, as the suite asks. **Check for Updates** still answers in a dialog, and on a Mac and the .deb it now has an **Open the download page** button.
+- **The Windows portable build now tells you about a new version instead of trying to update itself.** A single file run from anywhere can't replace itself, so it shows the update card with a button to the download page, as the Mac app and the Linux .deb do. The installed app and the Linux AppImage still update on their own.
+- **A closed console can no longer get in the way of an update.** The updater's own log lines now go through a logger that carries on when the console is gone.
 - The suite's theme files are now v0.7.0.
 
 ## [1.2.6] - 2026-12-18
@@ -38,16 +48,11 @@ Preferences is a proper window, there are nine looks, and App Link is here, off 
 - **Nothing from your library goes over App Link.** Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and this app takes no documents from other apps yet. A test fails if the code that answers App Link could reach the library.
 - **Crystal, a fourth look**, beside Solid, Metallic and Glass: cut and bright, with facets of light over a cast of the theme's own colour. It is in Preferences, the theme button and the View menu.
 - A Help guide, **App Link: working with the other Recon Towers apps**.
-- **A new version now says so with the suite's update card.** A card at the bottom of the window says **Version 1.3.0 is ready to install** with **Restart to update** and **Later** (on a Mac, and with the Linux .deb, **Version 1.3.0 is available** with **Open the download page**). **Later** puts it away until you next start the app or a newer version comes, and leaves a small dot on the Help button. It does not take the keyboard: Tab reaches its buttons and Escape means Later. Colours come from your theme, and a test measures its words and edges in every theme and every look. It is the same card in every Recon Towers app.
-- **Help, then Restart to Update (version)** is there whenever a version is downloaded and ready, so Later never takes the way back.
 
 ### Changed
 - **A library the updater uses was updated** (semver 7.8.6) for a published advisory.
 - **Preferences is now a proper window, with its sections down the left.** **Appearance**, **Backups**, **Updates** and **App Link**, one at a time, instead of one long list. The window is as tall as the section showing, so a short section is a short window. **Escape**, **Done**, the cross and a click outside it all close it. The focus goes into the window when it opens (on the section showing) and back to the button that opened it when it closes. The arrow keys, Home and End move through the sections. It has a **Help Center** button, as RT Story Tracker's and RT Markdown Reader's do. **No setting was added, removed or renamed, and every saved choice loads as before.** **How many backups to keep** is the one field that is saved when you leave it, and it is saved when the window closes too, however it closes, so a click outside can't lose what you typed. Tests now check every section for names, labels, headings, control sizes, keyboard order and the focus ring, and measure it in every theme and every look.
 - **The themes are one plain list that wraps, as in RT Markdown Reader.** In the theme button's pop-up and in Preferences, each theme is a button with its colours and its name, in groups under their headings, with **Auto** first and the one in use marked. The drop-down is gone, and nothing inside the list scrolls by itself. Which themes there are, and what each one does, has not changed. A test checks that the list holds every theme, in order, with nothing scrolling inside it.
-- **The strips under the toolbar that told you about an update are gone.** There were three: "Version … is downloading", "Version … is ready" with Restart to update, and "Version … is available" with the download link. The card above replaces the last two. Nothing is shown while a version downloads, as the suite asks. **Check for Updates** still answers in a dialog, and on a Mac and the .deb it now has an **Open the download page** button.
-- **The Windows portable build now tells you about a new version instead of trying to update itself.** A single file run from anywhere can't replace itself, so it shows the update card with a button to the download page, as the Mac app and the Linux .deb do. The installed app and the Linux AppImage still update on their own.
-- **A closed console can no longer get in the way of an update.** The updater's own log lines now go through a logger that carries on when the console is gone.
 - **Buttons stand apart from the theme in every theme and look.** A button takes a colour from across the wheel from the theme's own, so the toolbar's buttons and a dialog's main button are easy to find. A test measures that each of these buttons stands out, in every theme and every look.
 
 ## [1.2.3] - 2026-12-07
