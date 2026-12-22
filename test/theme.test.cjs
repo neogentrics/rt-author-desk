@@ -12,14 +12,14 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const lock = JSON.parse(read('theme.lock'));
 const script = () => import('../scripts/theme-sync.mjs');
-const FILES = ['brand.js', 'buttons.css', 'carbon.css', 'crystal-colors.json', 'crystal.css', 'crystal.json', 'glass.css', 'holographic.css', 'matte.css', 'metallic.css', 'neon.css', 'retro.css', 'theme.css', 'themes.json'];
+const FILES = ['backdrop.css', 'brand.js', 'buttons.css', 'carbon.css', 'crystal-colors.json', 'crystal.css', 'crystal.json', 'fonts-folder.mjs', 'fonts-user.js', 'fonts.css', 'fonts.json', 'fonts/atkinson-hyperlegible-next/LICENSE.txt', 'fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2', 'fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/atkinson-hyperlegible-next/font.css', 'fonts/inter/LICENSE.txt', 'fonts/inter/font.css', 'fonts/inter/inter-latin-ext-wght-normal.woff2', 'fonts/inter/inter-latin-wght-normal.woff2', 'fonts/jetbrains-mono/LICENSE.txt', 'fonts/jetbrains-mono/font.css', 'fonts/jetbrains-mono/jetbrains-mono-latin-ext-wght-normal.woff2', 'fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2', 'fonts/lexend/LICENSE.txt', 'fonts/lexend/font.css', 'fonts/lexend/lexend-latin-ext-wght-normal.woff2', 'fonts/lexend/lexend-latin-wght-normal.woff2', 'fonts/literata/LICENSE.txt', 'fonts/literata/font.css', 'fonts/literata/literata-latin-ext-wght-normal.woff2', 'fonts/literata/literata-latin-wght-normal.woff2', 'fonts/opendyslexic/LICENSE.txt', 'fonts/opendyslexic/font.css', 'fonts/opendyslexic/opendyslexic-latin-400-normal.woff2', 'fonts/opendyslexic/opendyslexic-latin-700-normal.woff2', 'glass.css', 'holographic.css', 'looks.json', 'matte.css', 'metallic.css', 'neon.css', 'picker.css', 'picker.js', 'retro.css', 'theme.css', 'themes.json'];
 
 test('the shared files here are exactly what theme.lock says, taken in at a tag', async () => {
   const { verify } = await script();
   assert.deepEqual(verify(root), []);
   assert.equal(lock.source, 'neogentrics/recon-theme');
-  assert.equal(lock.tag, 'v0.6.0');
-  assert.equal(lock.commit, 'd343715ae4045fe76255c58120c0003af083761e');
+  assert.equal(lock.tag, 'v0.7.0');
+  assert.equal(lock.commit, 'ab2aefab436e4a5c694f8d46ccd312dbc9cf85e1');
   assert.deepEqual(Object.keys(lock.pieces.theme.files), FILES);
   assert.match(read('.gitattributes'), /^\* text=auto eol=lf$/m, 'a checkout on Windows must not change a line ending, or the hashes would differ');
 });
@@ -43,7 +43,7 @@ test('an edited, missing or added file is caught', async () => {
 
 test('the app loads the suite\'s themes first, then its own styles, then the finishes, then the suite\'s buttons last, and has no other copy of a theme', () => {
   const sheets = [...read('src/renderer/index.html').matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(sheets, ['fonts.css', 'shared/theme/theme.css', 'core/update-notice/update-notice.css', 'style.css', 'shared/theme/glass.css', 'shared/theme/metallic.css', 'shared/theme/crystal.css', 'shared/theme/neon.css', 'shared/theme/matte.css', 'shared/theme/retro.css', 'shared/theme/holographic.css', 'shared/theme/carbon.css', 'shared/theme/buttons.css'], 'buttons.css is linked after the app\'s own styles and every finish, or it does nothing');
+  assert.deepEqual(sheets, ['fonts.css', 'shared/theme/theme.css', 'shared/theme/fonts.css', 'core/update-notice/update-notice.css', 'style.css', 'shared/theme/glass.css', 'shared/theme/metallic.css', 'shared/theme/crystal.css', 'shared/theme/neon.css', 'shared/theme/matte.css', 'shared/theme/retro.css', 'shared/theme/holographic.css', 'shared/theme/carbon.css', 'shared/theme/backdrop.css', 'shared/theme/picker.css', 'shared/theme/buttons.css'], 'buttons.css is linked after the app\'s own styles and every finish, or it does nothing');
   assert.match(read('src/renderer/look.js'), /import\('\.\/shared\/theme\/brand\.js'\)/, 'Customize Theme uses the suite\'s colour code');
   const sources = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map((f) => `src/${String(f).split(path.sep).join('/')}`)
     .filter((f) => !f.startsWith('src/renderer/shared/'));
@@ -114,5 +114,4 @@ test('every class this app gives a button is either one the suite\'s buttons sty
   // The two the suite does style are really drawn that way: the toolbar's buttons, and every main button of a dialog (dom.js adds big-btn to class "primary").
   assert.match(read('src/renderer/toolbar.js'), /class: `tb-btn\$\{primary \? ' primary tb-primary' : ''\}`/);
   assert.match(read('src/renderer/dom.js'), /classList\.contains\('primary'\)\) el\.classList\.add\('big-btn'\)/);
-  assert.match(read('src/renderer/toolbar.js'), /class: 'seg-btn'[^]*button\.classList\.toggle\('active'/);
 });

@@ -6,7 +6,7 @@
 // closes too, however it closes. The themes, the looks and colour-safe colours are the suite's, and so is this way of doing it.
 (() => {
   const { h } = AD;
-  const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS, SURFACES, UI_FONTS } = window.ADThemes;
+  const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS } = window.ADThemes;
 
   // Everything out: the library as JSON, a spreadsheet for each kind of thing, and each original report, in a new folder.
   AD.exportAll = async () => {
@@ -50,9 +50,7 @@
 
     const field = (label, control, help) => h('div', { class: 'field' }, h('label', { for: control.id }, label), control, help ? h('p', { class: 'help' }, help) : null);
     const options = (table, extra = {}) => [...Object.entries(extra), ...Object.entries(table)].map(([key, item]) => h('option', { value: key }, item.label));
-    const themes = AD.themePicker('pref-theme', (theme) => change({ theme }));
-    const fontSelect = h('select', { id: 'pref-font', onchange: (e) => change({ uiFont: e.target.value }) }, options(UI_FONTS));
-    const surface = h('select', { id: 'pref-surface', onchange: (e) => change({ surface: e.target.value }) }, options(SURFACES));
+    const picker = AD.lookPicker('pref-picker'); // the suite's one picker: colours, look and typeface
     const safe = h('input', { id: 'pref-safe', type: 'checkbox', onchange: (e) => change({ colorSafe: e.target.checked }) });
     const updates = h('input', { id: 'pref-updates', type: 'checkbox', onchange: (e) => change({ autoUpdate: e.target.checked }) });
     // App Link: off until this is ticked. The list below it is the apps that are linked, each with a button to take the link away.
@@ -120,17 +118,14 @@
     document.addEventListener('ad:look', followMenu);
 
     const refresh = () => {
-      themes.show(settings.theme);
-      fontSelect.value = settings.uiFont;
-      surface.value = settings.surface;
+      picker.update(settings);
       safe.checked = settings.colorSafe;
       updates.checked = settings.autoUpdate;
       showLinks();
       size.value = String(settings.textSize);
       sizeText.textContent = `${settings.textSize} px${settings.textSize === DEFAULT_SETTINGS.textSize ? ' (usual)' : ''}`;
-      surface.disabled = Boolean(AD.theme(AD.themeName(settings))?.flat);
       showBackups();
-      lookHelp.textContent = AD.lookNote(settings) || 'A finish on top of any theme, such as brushed Metallic, frosted Glass or cut and bright Crystal. Solid is plain.';
+      lookHelp.textContent = AD.lookNote(settings) || 'The themes, looks and typefaces are the same as in the other Recon Towers apps. A look works over every theme.';
     };
 
     // The sections, in the order they are listed. Each is a heading and what is under it; the settings and their words are the ones this window has always had.
@@ -140,17 +135,14 @@
           h('span', { class: 'chip live' }, 'live'), h('span', { class: 'chip check' }, 'check'), h('span', { class: 'chip problem' }, 'fix'),
           h('button', { class: 'primary', type: 'button' }, 'A button'), h('a', { href: '#/' }, 'A link')),
         h('h4', null, 'Look'),
-        h('div', { class: 'field', role: 'group', 'aria-labelledby': 'prefs-theme-label' }, h('span', { id: 'prefs-theme-label', class: 'label' }, 'Theme'),
-          themes.node, h('p', { class: 'help' }, 'The same themes as the other Recon Towers apps.')),
-        h('div', { class: 'field' }, h('label', { for: 'pref-surface' }, 'Look'), surface, lookHelp),
+        h('div', { class: 'field' }, picker.node, lookHelp),
         h('div', { class: 'field check' }, safe, h('label', { for: 'pref-safe' }, 'Colour-safe colours'),
           h('p', { class: 'help' }, 'Blue, orange and purple instead of green, amber and red, so they stay apart with colour blindness.')),
         h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-customize', onclick: () => { dialog.close(); AD.openCustomize(); } }, 'Customize Theme…'),
           h('span', { class: 'help' }, 'Your own accent, panel and background colours.')),
         h('h4', null, 'Text'),
-        field('Font', fontSelect, 'Atkinson Hyperlegible is made to be easier to read.'),
         h('div', { class: 'field' }, h('label', { for: 'pref-size' }, 'Text size'), h('div', { class: 'prefs-range' }, size, sizeText)),
-        h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-usual', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual')),
+        h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-usual', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, crystalBlue: DEFAULT_SETTINGS.crystalBlue, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual')),
       ] },
       { id: 'backups', label: 'Backups', body: () => [
         h('p', { class: 'help' }, 'A backup is one file with your whole library and the key that opens it. It is not secret: anyone who has the file can open it with this app, so keep it where only you can reach. Nothing is backed up until you choose a folder.'),
@@ -232,6 +224,7 @@
     dialog.addEventListener('close', () => {
       saveKeep();
       document.removeEventListener('ad:look', followMenu);
+      picker.destroy();
       dialog.remove();
       // Back to what had the focus (a toolbar button is drawn again now and then, so it is found by its name if the old one has gone).
       const back = opener?.isConnected ? opener : opener?.id && document.getElementById(opener.id);

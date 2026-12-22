@@ -7,6 +7,9 @@
 const themesBrand = typeof require === 'function' ? require('./brand') : window.ADBrand;
 // The list of themes. The main process and the tests read the file. The window asks the main process for it (see look.js), so there it is null.
 const THEME_LIST = typeof require === 'function' ? require('../renderer/shared/theme/themes.json') : null;
+// The suite's looks and typefaces (v0.7.0), read the same way. The window gets them with the themes (see look.js).
+const LOOK_LIST = typeof require === 'function' ? require('../renderer/shared/theme/looks.json') : null;
+const FONT_LIST = typeof require === 'function' ? require('../renderer/shared/theme/fonts.json') : null;
 
 // Auto follows the computer, which asks for light or dark. It is saved as 'system', and these are the two themes it uses.
 const AUTO = 'system';
@@ -46,12 +49,22 @@ const UI_FONTS = {
   trebuchet: { label: 'Trebuchet MS', stack: "'Trebuchet MS', 'Fira Sans', sans-serif" },
 };
 
+// The font choice, as saved in `uiFont`: one of this app's own fonts above (what it has always saved), 'theme' (whatever the theme sets), one of the
+// suite's typefaces by its id, or 'user:' and the file name of a font the person added. Anything else is the default, never a blank page.
+const FONT_FAMILIES = (FONT_LIST?.families ?? []).map((family) => family.id);
+const cleanFont = (value) => {
+  if (typeof value !== 'string') return DEFAULT_SETTINGS.uiFont;
+  if (Object.hasOwn(UI_FONTS, value) || value === 'theme' || FONT_FAMILIES.includes(value)) return value;
+  return /^user:[^\u0000-\u001f\u007f/\\]{1,120}$/u.test(value) ? value : DEFAULT_SETTINGS.uiFont;
+};
+
 const BACKUP_EVERY = { off: { label: 'Off' }, hour: { label: 'Every hour' }, day: { label: 'Every day' }, week: { label: 'Every week' } };
 
 const DEFAULT_SETTINGS = {
   theme: AUTO,
   surface: 'solid',
   colorSafe: false,
+  crystalBlue: false, // Crystal's blue version, with orange buttons
   uiFont: 'inter',
   textSize: 15,
   brand: { accent: '', panel: '', background: '' }, // your own colours, from Customize Theme: each #rrggbb, or empty for the theme's own
@@ -80,8 +93,9 @@ function cleanSettings(input) {
     theme: source.theme === AUTO ? AUTO : themeNamed(source.theme)?.id ?? DEFAULT_SETTINGS.theme, // an unknown name is Auto, never a blank page
     surface: known(source.surface, SURFACES, 'surface'),
     colorSafe: source.colorSafe === true,
+    crystalBlue: source.crystalBlue === true,
     brand: themesBrand.cleanBrand(source.brand),
-    uiFont: known(source.uiFont, UI_FONTS, 'uiFont'),
+    uiFont: cleanFont(source.uiFont),
     textSize: within('textSize'),
     backupFolder: typeof source.backupFolder === 'string' && source.backupFolder.length <= 1024 ? source.backupFolder : '',
     backupEvery: known(source.backupEvery, BACKUP_EVERY, 'backupEvery'),
@@ -94,7 +108,7 @@ function cleanSettings(input) {
   };
 }
 
-const themesApi = { AUTO, AUTO_THEMES, BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, themeNamed };
+const themesApi = { AUTO, AUTO_THEMES, BACKUP_EVERY, DEFAULT_SETTINGS, FONT_LIST, LIMITS, LOOK_LIST, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, themeNamed };
 // The main process loads this as a module, and the window loads it as a plain script.
 if (typeof module !== 'undefined' && module.exports) module.exports = themesApi;
 else window.ADThemes = themesApi;

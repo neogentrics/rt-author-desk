@@ -6,6 +6,11 @@ contextBridge.exposeInMainWorld('desk', {
   call: (name, args) => ipcRenderer.invoke('desk:call', name, args),
   settings: () => ipcRenderer.invoke('desk:settings'),
   themes: () => ipcRenderer.invoke('desk:themes'),
+  // The fonts a person adds: kept as plain files in the app's own data folder, never uploaded (see main.js).
+  fontsList: () => ipcRenderer.invoke('desk:fonts-list'),
+  fontsRead: (id) => ipcRenderer.invoke('desk:fonts-read', id),
+  fontsWrite: (meta, bytes) => ipcRenderer.invoke('desk:fonts-write', meta, bytes),
+  fontsRemove: (id) => ipcRenderer.invoke('desk:fonts-remove', id),
   saveSettings: (changes) => ipcRenderer.invoke('desk:save-settings', changes),
   // App Link, as Preferences shows it: whether it is on, and which apps are linked (never their keys). Removing a link is the person's.
   appLink: () => ipcRenderer.invoke('desk:app-link'),

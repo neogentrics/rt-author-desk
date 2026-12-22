@@ -28,8 +28,8 @@ const SCREENS = {
   },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   // The pop-up scrolls once when the window is short, so it is measured at the top (the themes) and scrolled down (the looks and the links).
-  popup: { 'pop-up labels': '.popover .label, .popover .pop-label', 'the themes': '.popover .seg-themes button' },
-  'popup lower': { 'pop-up labels': '.popover label, .popover .label', 'the themes': '.popover .seg-themes button', 'the three looks': '.popover .seg:not(.seg-themes) button', 'pop-up links': '.popover button.link' },
+  popup: { 'pop-up labels': '.popover .label, .popover .pop-label', 'the themes': '.popover [aria-label=Colours] [role=radio]' },
+  'popup lower': { 'pop-up labels': '.popover label, .popover .label', 'the themes': '.popover [aria-label=Colours] [role=radio]', 'the three looks': '.popover [aria-label=Look] [role=radio], .popover [aria-label=Typeface] [role=radio]', 'pop-up links': '.popover button.link' },
   // Preferences is a window with a section at a time, so each section is measured as it shows, with the list of sections and the window's own heading beside it.
   // Appearance is longer than the window now (the themes are one list), so it is measured at the top and scrolled down.
   preferences: { 'the window heading': 'dialog .prefs-head h2', 'the list of sections': 'dialog .prefs-nav [role=tab]', 'section headings': 'dialog h3, dialog h4, dialog .pop-label', 'dialog labels': 'dialog label, dialog .label', 'the themes': 'dialog .seg-themes button', 'dialog buttons': 'dialog button:not([role=tab]):not(.seg-btn)', 'the sample of colours': 'dialog .prefs-sample .chip, dialog .prefs-sample a' },
@@ -201,8 +201,8 @@ const OPEN = {
   },
   popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
   'popup lower': async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); await app.run("document.querySelector('#theme-pop').scrollTop = 100000"); },
-  preferences: async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); },
-  'preferences lower': async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-theme')", 'Preferences'); await app.run("document.querySelector('#preferences .prefs-panes').scrollTop = 100000"); },
+  preferences: async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-picker [role=radiogroup]')", 'Preferences'); },
+  'preferences lower': async (app) => { await app.run('void AD.openPreferences()'); await app.until("document.querySelector('dialog#preferences[open] #pref-picker [role=radiogroup]')", 'Preferences'); await app.run("document.querySelector('#preferences .prefs-panes').scrollTop = 100000"); },
   'preferences backups': async (app) => { await app.run("void AD.openPreferences('backups')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-backups:not([hidden])')", 'Preferences, Backups'); },
   'preferences updates': async (app) => { await app.run("void AD.openPreferences('updates')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-updates:not([hidden])')", 'Preferences, Updates'); },
   'preferences applink': async (app) => { await app.run("void AD.openPreferences('applink')"); await app.until("document.querySelector('dialog#preferences[open] #prefs-pane-applink:not([hidden])')", 'Preferences, App Link'); },
