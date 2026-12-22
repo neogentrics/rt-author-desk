@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-18
+
 ### Fixed
+- **The Windows installer no longer fails when the app is open.** Setup and the uninstaller now say that RT Author Desk is open and let you choose **Retry** (which asks the app to close) or **Cancel**; an app with a window open is never closed by force. If the old uninstaller fails, Setup offers to install over the old copy instead of showing an error code. **Restart to update** now closes the app first and starts the installer once it has closed. Your library is not touched.
 - **Dates are no longer a day ahead in the evening.** West of UTC, something imported or removed late in the day was shown with tomorrow's date: on the Money screen's list of imports, on the books you brought in, in the Trash, and in "You already imported this exact file on". They now show the date where you are. Nothing stored has changed, and no date you typed is touched.
 - **The stray word "null"** no longer appears in the window for bringing books in from a CSV file.
 - **Sales with no ISBN are no longer lumped together as one book.** When a report had no ISBN or store number for its rows, **Which book is this?** showed every such book as one question, under the first book's title. Each title is now asked about on its own (and each author, or ebook and audiobook, where the report says), and your answer is remembered for that title only. A filler such as N/A or a dash counts as no ISBN. A title that matches one of your books is still not credited until you say so.
