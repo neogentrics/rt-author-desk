@@ -16,10 +16,11 @@ test('core: the shared code here is exactly what core.lock says, taken in at a t
   const { verifyCore } = await script();
   assert.deepEqual(verifyCore(root), []);
   assert.equal(lock.source, 'neogentrics/recon-core');
-  assert.equal(lock.tag, 'v0.5.1');
+  assert.equal(lock.tag, 'v0.7.0');
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(lock.pieces), ['link-all'], 'only the piece this app takes');
+  assert.deepEqual(Object.keys(lock.pieces), ['link-all', 'updater'], 'only the pieces this app takes');
   assert.deepEqual(Object.keys(lock.pieces['link-all'].files), ['link-all.js']);
+  assert.deepEqual(Object.keys(lock.pieces.updater.files), ['safe-logger.js', 'updater.js', 'version.js'], 'the suite\'s updater');
 });
 
 test('core: an edited, missing or added file is caught', async () => {
@@ -54,8 +55,10 @@ test('core: the script copies a tag and writes the lock, and refuses a branch an
   const app = path.join(dir, 'app');
   const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { stdio: 'pipe' });
   fs.mkdirSync(path.join(repo, 'link-all'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'modules.json'), JSON.stringify({ 'link-all': { files: ['link-all.js'] } }));
+  fs.mkdirSync(path.join(repo, 'updater'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'modules.json'), JSON.stringify({ 'link-all': { files: ['link-all.js'] }, updater: { files: ['updater.js'], dependencies: { 'electron-updater': '^6.8.11' } } }));
   fs.writeFileSync(path.join(repo, 'link-all', 'link-all.js'), 'one\n');
+  fs.writeFileSync(path.join(repo, 'updater', 'updater.js'), 'updater\n');
   fs.writeFileSync(path.join(repo, 'link-all', 'not-listed.js'), 'stays behind\n');
   git('init', '-q', '-b', 'main');
   git('add', '-A');
@@ -63,7 +66,7 @@ test('core: the script copies a tag and writes the lock, and refuses a branch an
   git('tag', 'v1.0.0');
   fs.mkdirSync(path.join(app, 'src/main'), { recursive: true });
   fs.writeFileSync(path.join(app, 'src/main', 'keep.js'), 'x');
-  fs.writeFileSync(path.join(app, 'package.json'), '{}');
+  fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ dependencies: { 'electron-updater': '^6.8.11' } }));
 
   assert.deepEqual(syncCore({ root: app, tag: 'v1.0.0', source: repo }).problems, []);
   assert.deepEqual(fs.readdirSync(path.join(app, 'src/main/core/link-all')), ['link-all.js'], 'only the listed file');
@@ -137,7 +140,7 @@ test('core page: the script takes a tag into the page\'s folder with its own loc
   git('tag', 'v1.0.0');
   fs.mkdirSync(path.join(app, 'src/main/core'), { recursive: true });
   fs.writeFileSync(path.join(app, 'src/main/core', 'keep.js'), 'x');
-  fs.writeFileSync(path.join(app, 'package.json'), '{}');
+  fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ dependencies: { 'electron-updater': '^6.8.11' } }));
   assert.deepEqual(syncPage({ root: app, tag: 'v1.0.0', source: repo }).problems, []);
   assert.deepEqual(fs.readdirSync(path.join(app, 'src/renderer/core/update-notice')).sort(), ['update-notice.css', 'update-notice.js']);
   assert.equal(JSON.parse(fs.readFileSync(path.join(app, 'core-page.lock'), 'utf8')).tag, 'v1.0.0');

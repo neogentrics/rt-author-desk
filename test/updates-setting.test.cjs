@@ -35,7 +35,7 @@ test('the choice is kept, only a real yes or no changes it, and the window may c
 function loadUpdater(calls) {
   const key = require.resolve('electron');
   const before = require.cache[key];
-  const fake = { app: { isPackaged: true, getVersion: () => '1.0.0' }, net: { fetch: async (url) => { calls.push(url); return { status: 404 }; } } };
+  const fake = { app: { isPackaged: true, getVersion: () => '1.0.0' }, net: { fetch: async (url) => { calls.push(url); return { ok: true, status: 200, json: async () => ({ tag_name: 'v1.0.0' }) }; } } };
   require.cache[key] = { id: key, filename: key, loaded: true, exports: fake };
   const file = require.resolve('../src/main/updater.js');
   delete require.cache[file];
