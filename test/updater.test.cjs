@@ -55,3 +55,22 @@ test('the test hooks that are read from the environment are ignored by an instal
   assert.match(main, /!app\.isPackaged && process\.env\.RTAD_TEST_FILES/, 'the files the tests name');
   assert.match(main, /sharedFolder\(\{ home: app\.getPath\('home'\), packaged: app\.isPackaged \}\)/, 'the folder the tests name');
 });
+
+// The Windows portable build can't replace itself, so it is sent to the download page like the Mac app and the .deb.
+const canBody = source.slice(source.indexOf('function canSelfUpdate'), source.indexOf('// Semantic Versioning'));
+const canSelfUpdate = (platform, env) => new Function('process', `${canBody}; return canSelfUpdate();`)({ platform, env });
+
+test('only the installed Windows app and the Linux AppImage update themselves', () => {
+  assert.equal(canSelfUpdate('win32', {}), true);
+  assert.equal(canSelfUpdate('win32', { PORTABLE_EXECUTABLE_DIR: 'C:/Users/me/Downloads' }), false, 'the portable build goes to the download page');
+  assert.equal(canSelfUpdate('linux', { APPIMAGE: '/home/me/RT.AppImage' }), true);
+  assert.equal(canSelfUpdate('linux', {}), false, 'the .deb goes to the download page');
+  assert.equal(canSelfUpdate('darwin', {}), false);
+});
+
+test('the updater logs through a logger that survives a closed console', () => {
+  const logger = new Function('console', `${canBody}; return safeLogger();`)({
+    log() { throw new Error('closed'); }, warn() { throw new Error('closed'); }, error() { throw new Error('closed'); },
+  });
+  for (const level of ['info', 'warn', 'error', 'debug']) assert.doesNotThrow(() => logger[level]('a line'), level);
+});

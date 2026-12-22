@@ -2,7 +2,7 @@
 // Update checks against this project's GitHub Releases, copied from RT Story Tracker with one change: test builds count.
 // An installed test build (1.3.0-alpha.1) looks at pre-releases too, and a newer test build is a newer version.
 //  - Installed Windows app and Linux AppImage: the update downloads in the background, then "Restart to update".
-//  - Mac (the app isn't signed yet) and the Linux .deb can't replace themselves, so they're told a new version exists
+//  - Mac (the app isn't signed yet), the Windows portable build and the Linux .deb can't replace themselves, so they're told a new version exists
 //    and given the download page.
 const { app, net } = require('electron');
 
@@ -13,8 +13,19 @@ const FIRST_CHECK_MS = 8000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 function canSelfUpdate() {
-  if (process.platform === 'win32') return true;
+  // The Windows portable build is a single file run from anywhere, so it can't replace itself: like the Mac app and the .deb, it is
+  // told a new version exists and given the download page. Only the installed Windows app and the Linux AppImage update themselves.
+  if (process.platform === 'win32') return !process.env.PORTABLE_EXECUTABLE_DIR;
   return process.platform === 'linux' && Boolean(process.env.APPIMAGE);
+}
+
+// The updater logs through this instead of the console: when the app is started from somewhere that closed its output (a shortcut, a
+// pipe that went away) a console write throws, and a failing log line must never be what stops an update.
+function safeLogger() {
+  const write = (level) => (...args) => {
+    try { console[level](...args); } catch { /* the console is gone; nothing to tell */ }
+  };
+  return { info: write('log'), warn: write('warn'), error: write('error'), debug: write('log') };
 }
 
 // Semantic Versioning, including pre-releases: 1.0.0-alpha.2 is newer than 1.0.0-alpha.1, and 1.0.0 is newer than any
@@ -58,6 +69,7 @@ class Updater {
     this.running = true;
     if (canSelfUpdate()) {
       ({ autoUpdater: this.autoUpdater } = require('electron-updater'));
+      this.autoUpdater.logger = safeLogger();
       this.autoUpdater.autoDownload = true;
       this.autoUpdater.autoInstallOnAppQuit = true;
       // A test build (1.3.0-alpha.1) also looks at test builds; a release looks at releases only. No channel is named here: with
