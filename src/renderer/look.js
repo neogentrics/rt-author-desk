@@ -10,15 +10,24 @@
   let current = null;
   let list = { groups: [], themes: [] };
   let suite = null; // the suite's brand.js, which writes the CSS for your own colours
+  let picker = null; // the suite's picker.js, and the fonts a person added (fonts-user.js): loaded with the list
+  let userFonts = null;
 
   const own = new CSSStyleSheet();
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, own];
 
   // The list of themes and the suite's colour code, fetched once before anything is drawn.
   AD.loadThemes = async () => {
-    const [themes, shared] = await Promise.all([window.desk.themes(), import('./shared/theme/brand.js')]);
+    const [themes, shared, pickerModule, userModule] = await Promise.all([window.desk.themes(), import('./shared/theme/brand.js'), import('./shared/theme/picker.js'), import('./shared/theme/fonts-user.js')]);
     list = themes;
     suite = shared;
+    picker = pickerModule;
+    // The fonts a person added are kept by the main process (as plain files in this app's own data folder, never uploaded) and loaded before anything is drawn.
+    userFonts = userModule.createUserFonts({ storage: {
+      list: () => window.desk.fontsList(), read: (id) => window.desk.fontsRead(id),
+      write: (meta, bytes) => window.desk.fontsWrite(meta, bytes), remove: (id) => window.desk.fontsRemove(id),
+    } });
+    try { await userFonts.loadAll(); } catch { /* a font that will not load is only left out: the app opens all the same */ }
   };
 
   AD.theme = (id) => list.themes.find((theme) => theme.id === id) ?? null;
@@ -28,42 +37,26 @@
   };
   AD.suiteColors = () => suite;
 
-  // The themes to choose from, as one plain list that wraps (RT Markdown Reader's layout): Auto first, then the shared ten, then a heading for each
-  // other group in the list's order. Each is a button with a three-colour swatch and its name, so nothing scrolls inside it. `id` is the
-  // list's own id (the pop-up and Preferences each have one); `onPick` gets the theme chosen. `show(theme)` marks the one in use.
-  AD.themePicker = (id, onPick) => {
-    const buttons = [];
-    const choice = (value, label, swatch) => {
-      const dot = AD.h('span', { class: 'theme-sw', 'aria-hidden': 'true' });
-      if (swatch) for (const [name, colour] of Object.entries({ desk: swatch.desk, page: swatch.page, accent: swatch.accent })) dot.style.setProperty(`--sw-${name}`, colour);
-      const button = AD.h('button', { type: 'button', class: 'seg-btn', 'data-theme-choice': value, 'aria-pressed': 'false', title: label, onclick: () => onPick(value) },
-        swatch ? dot : null, AD.h('span', { class: 'theme-name' }, label));
-      buttons.push(button);
-      return button;
-    };
-    const wide = (themes) => themes.some((theme) => theme.label.length > 14);
-    const row = (children, name, extra = '') => AD.h('div', { class: `seg seg-themes${extra}`, role: 'group', 'aria-label': name }, children);
-    const parts = list.groups.map((group) => {
-      const themes = list.themes.filter((theme) => theme.group === group.id);
-      const buttonsOf = themes.map((theme) => choice(theme.id, theme.label, theme.swatch));
-      if (group.id === 'shared') {
-        // Auto and the ten the apps share sit straight under the picker's own heading, so the group has no heading of its own.
-        const auto = choice(AUTO, 'Auto (follow the system)');
-        auto.classList.add('theme-auto');
-        return [row([auto, ...buttonsOf], group.label)];
-      }
-      return [AD.h('div', { class: 'pop-label', 'aria-hidden': 'true' }, group.label), row(buttonsOf, group.label, wide(themes) ? ' one' : '')];
+  // The suite's one picker (v0.7.0): the colours, the look and the typeface, each chosen on its own, drawn from the lists the main process sent. This
+  // app's own fonts stay the first typefaces and keep the names they have always been saved under; the suite's come after them (its Inter is left
+  // out, since Inter is already one of this app's own). Auto stays the first colour. `id` is the picker's own (the pop-up and Preferences each have one); `sections` says which of the three to draw. Whatever is
+  // picked goes through setLook, which saves it and tells everything that shows it. Returns { node, destroy }.
+  AD.lookPicker = (id, sections = ['colours', 'looks', 'fonts']) => {
+    const host = AD.h('div', { id, class: 'look-picker' });
+    // The toolbar is first drawn before the lists have arrived, and drawn again once they have: until then there is nothing to choose from.
+    if (!picker || !current || !list.fonts) return { node: host, update: () => {}, destroy: () => {} };
+    const ownFonts = { ...list.fonts, defaults: Object.entries(UI_FONTS).map(([id, item]) => ({ id, label: item.label, stack: item.stack })), families: list.fonts.families.filter((family) => family.id !== 'inter') };
+    const choiceOf = (settings) => ({ theme: settings.theme, look: settings.surface, crystal: settings.crystalBlue, font: settings.uiFont });
+    const mounted = picker.mountPicker(host, {
+      themes: list, looks: list.looks, fonts: ownFonts, userFonts, sections, choice: choiceOf(current),
+      auto: { id: AUTO, label: 'Auto (follow the system)' },
+      text: { fontsHint: 'The typeface for the whole app. The first ones are this app\u2019s own; the others come from the suite.' },
+      onChange: (next) => AD.setLook({ theme: next.theme, surface: next.look, crystalBlue: next.crystal, uiFont: next.font }),
     });
-    const node = AD.h('div', { id, class: 'theme-picker' }, parts.flat());
-    const show = (theme) => {
-      node.dataset.value = theme;
-      for (const button of buttons) {
-        const chosen = button.dataset.themeChoice === theme;
-        button.setAttribute('aria-pressed', String(chosen));
-        button.classList.toggle('active', chosen);
-      }
-    };
-    return { node, show };
+    const follow = (event) => mounted.update(choiceOf(event.detail));
+    document.addEventListener('ad:look', follow);
+    // `update(settings)` shows settings the picker did not make itself (Preferences has just read them from the main process).
+    return { node: host, update: (settings) => mounted.update(choiceOf(settings)), destroy: () => { document.removeEventListener('ad:look', follow); mounted.destroy(); } };
   };
 
   // The look as it is now, for anything that shows it.
@@ -110,14 +103,20 @@
   AD.applyLook = (settings) => {
     current = settings;
     const theme = AD.theme(AD.themeName(settings));
-    if (!theme) return; // the list has not arrived: the stylesheet's own colours stay
+    if (!theme || !picker) return; // the list has not arrived: the stylesheet's own colours stay
     const root = document.documentElement;
-    root.dataset.theme = theme.id;
-    root.dataset.tone = theme.tone;
+    // The theme, its tone, the look, Crystal's blue version and the typeface go on the page the suite's way. An own font of this app (and 'theme')
+    // is not a data-font value, so it is handed over as "the theme's own" and the app's stack is set below.
+    const font = settings.uiFont;
+    const own = UI_FONTS[font];
+    picker.applyChoice(root, { theme: theme.id, look: surfaceFor(theme, settings), crystal: settings.crystalBlue, font: own || font === 'theme' ? 'theme' : font }, { themes: list, looks: list.looks }, userFonts);
     root.dataset.flat = String(theme.flat);
     root.dataset.colors = settings.colorSafe ? 'safe' : 'normal';
-    root.dataset.surface = surfaceFor(theme, settings);
-    root.style.setProperty('--ui-font', UI_FONTS[settings.uiFont].stack);
+    let stack = 'var(--font-sans)';
+    if (own) stack = own.stack;
+    else if (font.startsWith('user:')) stack = root.dataset.font === 'user' ? 'var(--font-reading)' : UI_FONTS.inter.stack;
+    else if (font !== 'theme') stack = `var(--font-${font})`;
+    root.style.setProperty('--ui-font', stack);
     root.style.setProperty('--text-size', `${settings.textSize}px`);
     paintOwn(theme, settings.brand);
   };

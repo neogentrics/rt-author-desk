@@ -22,6 +22,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const THEME = {
   repository: 'neogentrics/recon-theme',
   pieces: ['theme'],
+  // From v0.7.0 the theme's files are listed in several groups in modules.json: `theme`, `fonts` (the shared font files) and one `font-<id>`
+  // per typeface, with files in sub-folders. They all land in src/renderer/shared/theme/. `leave` names a group this app does not take
+  // (none now: fonts.css names every family, and a family left out would be a file the window asks for and does not find).
+  groups: ['theme', 'fonts', /^font-/],
+  leave: [],
   into: 'src/renderer/shared',    // inside src/renderer/, which the installers take in; the window loads the files as they are
   lock: 'theme.lock',
   script: 'scripts/theme-sync.mjs',
@@ -87,7 +92,7 @@ function git(args) {
 }
 
 /** The tag's files, read from a fresh clone: { commit, pieces: { name: { dependencies, files: { name: bytes } } } }. */
-function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES }) {
+function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES, groups: GROUPS = null, leave: LEAVE = [] }) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error(`“${tag}” isn’t a tag like v1.2.3. Shared code is only taken in at a tag.`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-sync-'));
   try {
@@ -100,16 +105,20 @@ function fetchTag(tag, source, { repository: REPOSITORY, pieces: PIECES }) {
     const modules = JSON.parse(fs.readFileSync(path.join(dir, 'modules.json'), 'utf8'));
     const pieces = {};
     for (const piece of PIECES) {
+      // A piece is one group of modules.json, or (with `groups`) several of them put together: the files of each are listed from the piece's folder.
+      const names = GROUPS ? Object.keys(modules).filter((group) => !LEAVE.includes(group) && GROUPS.some((g) => (g instanceof RegExp ? g.test(group) : g === group))) : [piece];
       const entry = modules[piece];
+      const listed = names.flatMap((group) => modules[group]?.files || []);
       if (!entry?.files?.length) throw new Error(`${tag} has no ${piece}`);
       const files = {};
-      for (const name of [...entry.files].sort()) {
-        if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new Error(`${piece}: “${name}” isn’t a plain file name`);
+      for (const name of [...new Set(listed)].sort()) {
+        if (!name.split('/').every((part) => /^[A-Za-z0-9][\w.-]*$/.test(part))) throw new Error(`${piece}: “${name}” isn’t a plain file name`);
         const file = path.join(dir, piece, name);
         if (!fs.lstatSync(file).isFile()) throw new Error(`${piece}/${name} isn’t an ordinary file`);
         files[name] = fs.readFileSync(file);
       }
       pieces[piece] = { dependencies: entry.dependencies || {}, files };
+      if (GROUPS && Object.keys(files).length !== new Set(listed).size) throw new Error(`${piece}: a file was listed twice or went missing`);
     }
     return { commit, pieces };
   } finally {
@@ -147,7 +156,10 @@ export function sync({ root, tag, source, check = false, module = THEME }) {
     const to = path.join(root, INTO, piece);
     fs.rmSync(to, { recursive: true, force: true });
     fs.mkdirSync(to, { recursive: true });
-    for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(to, name), bytes);
+    for (const [name, bytes] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(to, name)), { recursive: true });
+      fs.writeFileSync(path.join(to, name), bytes);
+    }
   }
   fs.writeFileSync(path.join(root, LOCK), `${JSON.stringify(lock, null, 2)}\n`);
   return { lock, problems: verify(root, module) };

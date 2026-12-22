@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Six more typefaces, and your own.** Preferences and the theme button now have one picker for the colours, the look and the typeface, the same as the other Recon Towers apps. Besides this app's own fonts there are Atkinson Hyperlegible Next, Lexend and OpenDyslexic (made to be easier to read), Literata and JetBrains Mono. **Add a font…** takes a font file of your own (woff2, woff, ttf or otf): it is kept in this app's own folder on your computer and never sent anywhere, and you are responsible for its licence. The font you had chosen stays as it was.
+- **The look now reaches behind every screen,** not only the bars and panels, and gently under the pages you read. Solid stays plain, and High Contrast stays flat.
+- **Crystal's blue version** (blue, with orange buttons) is a choice beside Crystal.
+
+### Changed
+- The suite's theme files are now v0.7.0.
+
 ## [1.2.6] - 2026-12-18
 
 ### Fixed

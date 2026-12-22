@@ -30,6 +30,16 @@ test('every package that ships has a license that allows it to be passed on in a
   assert.deepEqual(odd, []);
 });
 
+test('the suite\'s typefaces (theme v0.7.0) each have the SIL Open Font License beside them, and are named in the notices', () => {
+  const folder = path.join(__dirname, '..', 'src', 'renderer', 'shared', 'theme');
+  const list = require(path.join(folder, 'fonts.json'));
+  const notices = fs.readFileSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  for (const family of list.families) {
+    assert.match(fs.readFileSync(path.join(folder, 'fonts', family.id, 'LICENSE.txt'), 'utf8'), /SIL OPEN FONT LICENSE/i, `${family.label} has the SIL Open Font License beside it`);
+    assert.ok(notices.includes(family.label), `${family.label} is named in THIRD_PARTY_NOTICES.md`);
+  }
+});
+
 test('the fonts that travel with the app have their license files beside them', () => {
   const folder = path.join(__dirname, '..', 'src', 'renderer', 'fonts');
   const files = fs.readdirSync(folder);

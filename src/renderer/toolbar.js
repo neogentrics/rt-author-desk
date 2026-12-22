@@ -5,7 +5,6 @@
 // Escape or a click outside, and the focus goes back to the button.
 (() => {
   const { h } = AD;
-  const { SURFACES } = window.ADThemes;
   const { prettyShortcut } = window.ADPalette;
   const bar = document.getElementById('toolbar');
   const top = document.getElementById('top');
@@ -17,37 +16,29 @@
     'aria-label': text ? null : name,
   }, AD.icon(icon), text ? h('span', null, text) : null);
 
+  let pickerNow = null; // the picker in the pop-up, taken down when the toolbar is drawn again
+
   function themePopup() {
-    const themes = AD.themePicker('tb-theme', (theme) => AD.setLook({ theme }));
-    const looks = Object.entries(SURFACES).map(([key, item]) => h('button', { type: 'button', class: 'seg-btn', id: `tb-${key}`, 'data-surface-choice': key, onclick: () => AD.setLook({ surface: key }) }, item.label));
+    pickerNow?.destroy();
+    pickerNow = AD.lookPicker('tb-picker');
     const safe = h('input', { id: 'tb-safe', type: 'checkbox', onchange: (e) => AD.setLook({ colorSafe: e.target.checked }) });
     const note = h('p', { class: 'help', id: 'tb-look-note' });
-    const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme and look' },
-      h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-theme-label' }, h('span', { id: 'tb-theme-label', class: 'label' }, 'Theme'), themes.node),
-      h('div', { class: 'field', role: 'group', 'aria-labelledby': 'tb-look-label' },
-        h('span', { id: 'tb-look-label', class: 'label' }, 'Look'), h('span', { class: 'seg seg-looks' }, looks), note),
+    const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme, look and typeface' },
+      pickerNow.node, note,
       h('div', { class: 'field check' }, safe, h('label', { for: 'tb-safe' }, 'Colour-safe colours')),
       h('p', { class: 'row start' }, h('button', { type: 'button', class: 'link', id: 'tb-customize', onclick: () => { popup.hidePopover(); AD.openCustomize(); } }, 'Customize Theme…')),
       h('p', { class: 'row start' }, h('button', { type: 'button', class: 'link', id: 'tb-more', onclick: () => { popup.hidePopover(); AD.openPreferences(); } }, 'All appearance settings…')));
 
-    // Shows the look as it is now, whenever the pop-up opens and whenever something changes it.
+    // Shows what the picker does not: why the look on the page is not the one chosen, and the colour-safe box.
     const show = () => {
       const look = AD.currentLook();
       if (!look) return;
-      themes.show(look.theme);
-      const flat = Boolean(AD.theme(AD.themeName(look))?.flat);
-      for (const button of looks) {
-        const chosen = button.dataset.surfaceChoice === look.surface;
-        button.setAttribute('aria-pressed', String(chosen));
-        button.classList.toggle('active', chosen); // the name the suite's looks style the chosen one by
-        button.disabled = flat && button.dataset.surfaceChoice !== 'solid';
-      }
       note.textContent = AD.lookNote(look);
       safe.checked = Boolean(look.colorSafe);
     };
     popup.addEventListener('toggle', (event) => {
       show();
-      if (event.newState === 'open') popup.querySelector('#tb-theme [aria-pressed="true"]')?.focus(); // the focus goes to the theme in use
+      if (event.newState === 'open') popup.querySelector('[role=radio][aria-checked="true"]')?.focus(); // the focus goes to the theme in use
     });
     document.addEventListener('ad:look', show);
     return popup;
