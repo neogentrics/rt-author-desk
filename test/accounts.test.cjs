@@ -46,8 +46,8 @@ test('a cost is kept as whole units of its currency, and needs a currency and ho
   const { library, accounts } = start();
   const id = accounts.save({ name: 'Made-up Mail', amount: '12.5', currency: 'usd', period: 'month' }).id;
   assert.deepEqual([find(accounts, 'Made-up Mail').cost, find(accounts, 'Made-up Mail').currency, find(accounts, 'Made-up Mail').amount], ['1250', 'USD', '12.50']);
-  accounts.save({ id, amount: '1,200' });
-  assert.equal(find(accounts, 'Made-up Mail').cost, '120000', 'a comma between thousands is read');
+  accounts.save({ id, amount: '1,200.00' });
+  assert.equal(find(accounts, 'Made-up Mail').cost, '120000', 'a comma between thousands is read when the cents say which it is');
   refused(() => accounts.save({ id, amount: '1,234' }), /could mean/);
   refused(() => accounts.save({ id, amount: '-3' }), /below zero/);
   refused(() => accounts.save({ id, amount: 'free' }), /isn't an amount/);
