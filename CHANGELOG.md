@@ -6,9 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
 ### Added
 
-- Connect Claude (Windows): an opt-in setting that lets Claude Desktop or Claude Code read your books, editions, listings, prices and clashes while the app is open. It cannot change anything, and sales and royalties need a second switch (#62).
+- Connect Claude (Windows): an opt-in setting that lets Claude Desktop or Claude Code read your books, editions, listings, prices and clashes while the app is open. It cannot change anything, and sales and royalties need a second switch. Not yet tried with a real Claude app (#62).
 - Upload files: point each edition at its interior, cover, ebook or audio file, give the book a description and keywords, and "Export for upload" makes one folder for a store with those files and a text file of the details to paste in, listing what is missing (#48).
 - Where services send your books: tick the places a listing is also sent to (ACX fills its own), and the book page shows them as "via ... (expected)", with places you can't list on yourself, such as Walmart and libraries, in locked columns. Stores and names lists them, and Clashes warns when two services can put the same edition in one place (#56).
 - Readers for Google Play Books' Sales Transaction report and Draft2Digital's detail report, built from each store's list of columns and marked as not yet checked on a real file (#67). Kobo, Apple Books and ACX publish no such list, so their reports still go through Match your columns.
