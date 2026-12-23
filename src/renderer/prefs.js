@@ -133,6 +133,27 @@
     };
 
     // The sections, in the order they are listed. Each is a heading and what is under it; the settings and their words are the ones this window has always had.
+    // Connect Claude: off until ticked, read only, and money only if the second box is ticked too.
+    const claudeOn = h('input', { id: 'pref-claude', type: 'checkbox', onchange: (e) => claudeDid(window.desk.setClaude({ on: e.target.checked })) });
+    const claudeMoney = h('input', { id: 'pref-claude-money', type: 'checkbox', onchange: (e) => claudeDid(window.desk.setClaude({ money: e.target.checked })) });
+    const claudeNote = h('p', { class: 'note', role: 'status', id: 'pref-claude-note' });
+    const claudeApps = h('p', { class: 'row start' });
+    async function claudeDid(asked, said = '') {
+      const answer = await asked;
+      if (!answer.ok) { claudeNote.textContent = answer.message; return; }
+      const now = answer.value;
+      claudeOn.checked = now.on;
+      claudeMoney.checked = now.money;
+      claudeOn.disabled = claudeMoney.disabled = !now.supported;
+      claudeNote.textContent = now.error || now.why || said;
+      const add = (target, name, found, added) => h('button', { type: 'button', disabled: !found, onclick: () => claudeDid(window.desk.addToClaude(target), `Added to ${name}. Restart it to see it there.`) }, added ? `Add to ${name} again` : `Add to ${name}`);
+      claudeApps.replaceChildren(...(now.supported ? [
+        add('desktop', 'Claude Desktop', now.desktop.found, now.desktop.added), add('code', 'Claude Code', now.code.found, now.code.added),
+        now.desktop.added || now.code.added ? h('button', { type: 'button', onclick: () => claudeDid(window.desk.removeFromClaude(), 'Removed from Claude\u2019s apps.') }, 'Remove from Claude\u2019s apps') : null,
+      ] : []).filter(Boolean));
+    }
+    claudeDid(window.desk.claude());
+
     const SECTIONS = [
       { id: 'appearance', label: 'Appearance', body: () => [
         h('div', { class: 'prefs-sample', inert: true }, // a picture of the colours: nothing in it can be pressed, focused or read out
@@ -167,6 +188,14 @@
       { id: 'updates', label: 'Updates', body: () => [
         h('div', { class: 'field check' }, updates, h('label', { for: 'pref-updates' }, 'Look for new versions by itself'),
           h('p', { class: 'help' }, 'About every six hours, while the app is open, it asks GitHub whether a newer version has been released. Nothing from your library goes with the question. Turn this off and the app contacts no one. Help, then Check for Updates, still works whenever you choose.')),
+      ] },
+      { id: 'claude', label: 'Claude', body: () => [
+        h('div', { class: 'field check' }, claudeOn, h('label', { for: 'pref-claude' }, 'Let Claude read my library'),
+          h('p', { class: 'help' }, 'Books, editions, store listings, prices and clashes. It can change nothing, and it only works while this app is open. What Claude reads is sent to Anthropic as part of your conversation with it.')),
+        h('div', { class: 'field check' }, claudeMoney, h('label', { for: 'pref-claude-money' }, 'Also let it read sales and royalties'),
+          h('p', { class: 'help' }, 'What was earned and paid, by currency and month.')),
+        claudeApps,
+        claudeNote,
       ] },
       { id: 'applink', label: 'App Link', body: () => [
         h('div', { class: 'field check' }, link, h('label', { for: 'pref-applink' }, 'Let other Recon Towers apps link with this one'),

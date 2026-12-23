@@ -14,6 +14,9 @@ const { saveWindowState, windowPlace } = require('./window-state');
 const { ExportError, exportAll } = require('./export');
 const { UploadError, exportForUpload } = require('./upload-export');
 const { KINDS, filesOf } = require('../shared/upload-files');
+const { Claude } = require('./claude');
+const { desktopFiles, findClaudeCode } = require('./claude/setup');
+const { ToolError } = require('./claude/text');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const quickCalculator = require('./quick-calculator');
 const { Linking, questionFor } = require('./linking');
@@ -291,6 +294,25 @@ if (selfTestArg) {
     const checkLinkAll = () => linking.startedByLinkAll(confirmTurnOn).catch((error) => console.error('[link all]', error.message));
     checkLinkAll();
     app.on('second-instance', checkLinkAll);
+    // Connect Claude (claude/index.js): off until the author turns it on, read only, and never the made-up catalog.
+    const claude = new Claude({
+      dir: path.join(app.getPath('userData'), 'claude'), library: () => (sample ? null : real?.library ?? null), spawn: require('node:child_process').spawn,
+      desktopFiles: () => desktopFiles({ home: app.getPath('home') }), findCode: () => findClaudeCode({ home: app.getPath('home') }),
+    });
+    claude.apply().catch((error) => console.error('[claude]', error.message));
+    app.on('will-quit', () => claude.close());
+    const askClaude = async (work) => {
+      try {
+        return { ok: true, value: await work() };
+      } catch (error) {
+        if (!(error instanceof ToolError)) console.error('[claude]', error.message);
+        return { ok: false, message: error instanceof ToolError ? error.message : 'That could not be done, and Claude\u2019s settings were left as they were.' };
+      }
+    };
+    ipcMain.handle('desk:claude', (event) => (fromApp(event) ? askClaude(() => claude.status()) : NOT_FROM_APP));
+    ipcMain.handle('desk:claude-set', (event, changes) => (fromApp(event) ? askClaude(() => claude.set({ on: changes?.on, money: changes?.money })) : NOT_FROM_APP));
+    ipcMain.handle('desk:claude-add', (event, target) => (fromApp(event) ? askClaude(() => claude.add(target)) : NOT_FROM_APP));
+    ipcMain.handle('desk:claude-remove', (event) => (fromApp(event) ? askClaude(() => claude.remove()) : NOT_FROM_APP));
     ipcMain.handle('desk:app-link', (event) => (fromApp(event) ? linking.status() : null));
     ipcMain.handle('desk:app-link-remove', async (event, id) => (fromApp(event) ? linking.remove(id) : null));
     app.on('will-quit', () => { linking.stop(); });

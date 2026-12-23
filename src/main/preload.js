@@ -14,6 +14,10 @@ contextBridge.exposeInMainWorld('desk', {
   saveSettings: (changes) => ipcRenderer.invoke('desk:save-settings', changes),
   // App Link, as Preferences shows it: whether it is on, and which apps are linked (never their keys). Removing a link is the person's.
   appLink: () => ipcRenderer.invoke('desk:app-link'),
+  claude: () => ipcRenderer.invoke('desk:claude'),
+  setClaude: (changes) => ipcRenderer.invoke('desk:claude-set', changes),
+  addToClaude: (target) => ipcRenderer.invoke('desk:claude-add', target),
+  removeFromClaude: () => ipcRenderer.invoke('desk:claude-remove'),
   removeAppLink: (id) => ipcRenderer.invoke('desk:app-link-remove', id),
   // Closing never loses work: the app asks the window before it closes, and the window says whether something typed is not saved yet.
   onCloseSave: (save) => {
