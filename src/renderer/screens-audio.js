@@ -61,7 +61,7 @@
     out.push(h('div', { class: 'tablewrap' }, h('table', null,
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Audiobook'), tracker.stores.map((s) => h('th', { scope: 'col' }, s.name)))),
       h('tbody', null, tracker.rows.map((row) => h('tr', null,
-        h('th', { scope: 'row' }, h('a', { href: bookLink(row.book.id) }, row.book.title), h('div', { class: 'note' }, row.edition.label)),
+        h('th', { scope: 'row' }, h('a', { href: bookLink(row.book.id) }, row.book.title), h('div', { class: 'note' }, [row.series, row.edition.label].filter(Boolean).join(' · '))),
         tracker.stores.map((s) => h('td', null, cell(row.cells[s.id], problems)))))))));
     return out;
   };

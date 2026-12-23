@@ -191,10 +191,44 @@
     });
   }
 
-  async function listingForm(edition, store, listing, stores) {
+  // A new listing starts as live when the book is, so a back catalogue isn't a row of squares to change by hand.
+  async function addListing(page, edition, store, throughAcx = false) {
+    const out = edition.release_date && edition.release_date > new Date().toLocaleDateString('en-CA');
+    const preset = { status: page.book.business_status === 'live' && !out ? 'live' : 'planned', route: 'direct' };
+    if (throughAcx) Object.assign(preset, { route: 'distributor', via_store_id: 'store-acx' });
+    const saved = await listingForm(edition, store, null, page.stores, preset);
+    if (saved && store.id === 'store-acx') await offerAcxSpread(page, edition);
+    return saved;
+  }
+
+  // ACX sends a finished audiobook on to Amazon, Audible and Apple Books. Once it is live there, offer to fill those in.
+  async function offerAcxSpread(page, edition) {
+    const fresh = await AD.call('book', { id: page.book.id });
+    const now = fresh?.editions.find((e) => e.id === edition.id);
+    const acx = now?.listings.find((l) => l.store_id === 'store-acx' && l.status === 'live');
+    if (!acx) return;
+    const missing = page.stores.filter((s) => ['store-kdp', 'store-apple-books'].includes(s.id) && !now.listings.some((l) => l.store_id === s.id));
+    if (!missing.length) return;
+    const yes = await new Promise((resolve) => {
+      const dialog = AD.dialog('Add where ACX sends it?', h('div', null,
+        h('p', null, `ACX also sends an audiobook to Amazon, Audible and Apple Books. Mark this one live on ${missing.map((s) => s.name).join(' and ')}, through ACX?`),
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', onclick: () => dialog.close('no') }, 'Not now'),
+          h('button', { type: 'button', class: 'primary', onclick: () => dialog.close('yes') }, 'Add them'))));
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'));
+    });
+    if (!yes) return;
+    try {
+      for (const s of missing) await AD.call('saveListing', { edition_id: edition.id, store_id: s.id, status: 'live', route: 'distributor', via_store_id: 'store-acx' });
+    } catch (problem) {
+      AD.toast(problem.message);
+    }
+  }
+
+  async function listingForm(edition, store, listing, stores, preset = { status: 'planned', route: 'direct' }) {
     const saved = await AD.form({
       title: listing ? `Edit the listing on ${store.name}` : `List this ${edition.format} on ${store.name}`,
-      values: listing ?? { status: 'planned', route: 'direct' },
+      values: listing ?? preset,
       fields: [
         { name: 'status', label: 'Status', type: 'select', required: true, blank: '(choose)', options: choices(['planned', 'pre-order', 'live', 'pulled']) },
         { name: 'store_item_id', label: 'Its ID on the store', help: 'An ASIN or a store\'s own number.' },
@@ -246,7 +280,11 @@
           : h('p', { class: 'note' }, 'No price yet.'),
         h('div', { class: 'row start' },
           h('button', { onclick: async () => { if (await priceDialog(listing, null)) reopen(); } }, 'Set a price'),
-          h('button', { onclick: async () => { if (await listingForm(edition, store, listing, page.stores)) reopen(); } }, 'Edit the listing'),
+          h('button', { onclick: async () => {
+            if (!(await listingForm(edition, store, listing, page.stores))) return;
+            if (store.id === 'store-acx') await offerAcxSpread(page, edition);
+            reopen();
+          } }, 'Edit the listing'),
           h('button', { class: 'danger', onclick: async () => {
             if (!(await AD.confirm('Remove this listing and its prices? It waits in the Trash for 30 days, and you can bring it back.', 'Move to the Trash'))) return;
             try { await AD.call('removeListing', { id: listing.id }); reopen(); } catch (problem) { AD.toast(problem.message); }
@@ -255,7 +293,7 @@
     const routes = new Set(listings.map((l) => l.route));
     if (routes.size < 2) {
       body.append(h('p', null, h('button', { class: listings.length ? '' : 'primary', onclick: async () => {
-        if (await listingForm(edition, store, null, page.stores)) reopen();
+        if (await addListing(page, edition, store)) reopen();
       } }, listings.length ? (listings[0].route === 'direct' ? 'Also list it through a distributor' : 'Also list it directly') : `List it on ${store.name}`)));
     }
     body.append(h('div', { class: 'actions' }, h('button', { onclick: () => dialog.close() }, 'Done')));
@@ -313,6 +351,8 @@
           h('th', { scope: 'row' }, cap(row.edition.label), row.edition.release_date ? h('span', { class: 'note nowrap' }, ` · ${row.edition.release_date}`) : null),
           grid.stores.map((store) => {
             const here = row.cells[store.id];
+            const shut = row.closed[store.id];
+            if (shut) return h('td', { class: 'cell', title: shut }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, shut));
             const bad = here.some((c) => c.clashes.some((k) => clashKeys.has(k)));
             const label = here.length ? `${cap(edition.format)} on ${store.name}: ${here.map((c) => c.status).join(', ')}. Open.` : `${cap(edition.format)} is not on ${store.name}. List it.`;
             return h('td', { class: `cell ${here.length ? '' : 'gap'} ${bad ? 'has-problem' : ''}` },
@@ -320,7 +360,7 @@
                   // A gap goes straight to the form. A square with listings opens what's there, with its prices.
                   const listings = edition.listings.filter((l) => l.store_id === store.id);
                   if (listings.length) openCell(page, edition, store, listings);
-                  else listingForm(edition, store, null, page.stores).then((saved) => saved && AD.refresh());
+                  else addListing(page, edition, store, row.viaAcx.includes(store.id)).then((saved) => saved && AD.refresh());
                 } },
                 here.length
                   ? [here.map((c) => h('span', { class: 'row start' }, h('span', { class: `chip ${c.status}` }, c.status), c.route === 'distributor' ? h('span', { class: 'note' }, `via ${c.via ?? 'distributor'}`) : null,

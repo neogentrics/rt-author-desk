@@ -37,7 +37,7 @@ test('a Notion export opens with its columns guessed, the byte order mark and th
   assert.deepEqual(opened.headers, ['Title', 'Series', 'Status', 'Formats', 'Publish Date', 'Amazon Link', 'Notes']);
   assert.equal(opened.rowCount, 5);
   assert.equal(opened.encoding, 'UTF-8');
-  assert.deepEqual(opened.guess, { title: 0, subtitle: null, series: 1, seriesNumber: null, penName: null, status: 2, formats: 3, releaseDate: 4, link: 5, notes: 6 });
+  assert.deepEqual(opened.guess, { title: 0, subtitle: null, series: 1, seriesNumber: null, penName: null, status: 2, formats: 3, releaseDate: 4, pages: null, trim: null, isbn: null, link: 5, notes: 6 });
   assert.equal(opened.sample[0][6], 'First book, the one with "the lamp"');
   assert.equal(opened.sample.length, 5);
   library.close();
@@ -45,11 +45,11 @@ test('a Notion export opens with its columns guessed, the byte order mark and th
 
 test('other headings are guessed too, and a column is used for one thing only', () => {
   const guess = guessMapping(['Book Title', 'Subtitle', 'Saga', 'Book #', 'Pen Name', 'Stage', 'Format', 'Release Date', 'Amazon URL (Kindle)', 'Comments', 'Mystery']);
-  assert.deepEqual(guess, { title: 0, subtitle: 1, series: 2, seriesNumber: null, penName: 4, status: 5, formats: 6, releaseDate: 7, link: 8, notes: 9 });
+  assert.deepEqual(guess, { title: 0, subtitle: 1, series: 2, seriesNumber: null, penName: 4, status: 5, formats: 6, releaseDate: 7, pages: null, trim: null, isbn: null, link: 8, notes: 9 });
   const twice = guessMapping(['Title', 'Name', 'Date', 'Published']);
   assert.deepEqual([twice.title, twice.releaseDate], [0, 2]);
   assert.equal(new Set(Object.values(twice).filter((v) => v != null)).size, Object.values(twice).filter((v) => v != null).length);
-  assert.deepEqual(guessMapping(['x', 'y']), { title: null, subtitle: null, series: null, seriesNumber: null, penName: null, status: null, formats: null, releaseDate: null, link: null, notes: null });
+  assert.deepEqual(guessMapping(['x', 'y']), { title: null, subtitle: null, series: null, seriesNumber: null, penName: null, status: null, formats: null, releaseDate: null, pages: null, trim: null, isbn: null, link: null, notes: null });
 });
 
 test('a relation loses its page address, and several related pages leave the first', () => {
@@ -122,7 +122,7 @@ test('an Amazon address gives its code', () => {
 test('the plan accounts for every row, and says why a row is not used', () => {
   const { library, importer, args } = start();
   const plan = importer.plan(args);
-  assert.deepEqual(plan.counts, { new: 3, exists: 0, repeat: 1, problem: 1 });
+  assert.deepEqual(plan.counts, { new: 3, more: 0, exists: 0, repeat: 1, problem: 1 });
   assert.equal(plan.counts.new + plan.counts.exists + plan.counts.repeat + plan.counts.problem, plan.rowCount);
   assert.deepEqual(plan.rows.map((r) => [r.row, r.outcome]), [[2, 'new'], [3, 'new'], [4, 'new'], [5, 'problem'], [6, 'repeat']]);
   assert.deepEqual(plan.problems, [{ row: 5, reason: 'No title in this row' }]);
@@ -212,7 +212,7 @@ test('a book already in the library is skipped, and its series and pen name are 
   const csv = 'Title,Series,Pen Name\nTidewater,The Tidewater Books,A. Writer\nLow Water,The Tidewater Books,A. Writer\nFresh Start,New Saga,A. WRITER';
   const opened = importer.open(Buffer.from(csv), 'x.csv');
   const plan = importer.plan({ id: opened.id, mapping: opened.guess });
-  assert.deepEqual(plan.counts, { new: 2, exists: 1, repeat: 0, problem: 0 });
+  assert.deepEqual(plan.counts, { new: 2, more: 0, exists: 1, repeat: 0, problem: 0 });
   assert.equal(plan.rows[0].outcome, 'exists');
   importer.accept({ id: opened.id, mapping: opened.guess });
   assert.equal(library.list('series').length, 2, 'only New Saga is new');
@@ -228,7 +228,7 @@ test('importing the same file twice brings in nothing the second time, and says 
   importer.accept({ id: opened.id, mapping });
   const again = importer.open(Buffer.from(NOTION), 'again.csv');
   const plan = importer.plan({ id: again.id, mapping: again.guess });
-  assert.deepEqual(plan.counts, { new: 0, exists: 4, repeat: 0, problem: 1 }, 'the repeated row is already here too');
+  assert.deepEqual(plan.counts, { new: 0, more: 0, exists: 4, repeat: 0, problem: 1 }, 'the repeated row is already here too');
   refused(() => importer.accept({ id: again.id, mapping: again.guess }), /already in your library/);
   assert.equal(count(library, 'books'), 3);
   assert.equal(count(library, 'catalog_imports'), 1);
@@ -356,5 +356,33 @@ test('the window can plan, accept and undo, and a bad request comes back in word
   assert.equal(call('undoBooksImport', { id: done.value.importId }).value.removed, 3);
   const bad = call('acceptBooksImport', { id: 'gone', mapping: {} });
   assert.deepEqual([bad.ok, /no longer open/.test(bad.message)], [false, true]);
+  library.close();
+});
+
+test('a second row adds its format to the book, with its pages, trim size and ISBN, and undo takes it all back', () => {
+  const { library, importer, args } = start([
+    'Title,Formats,Pages,Trim size,ISBN,Number in the series',
+    'Tidewater,Ebook,312,5.5 x 8.5 in,,Prequel',
+    'Tidewater,Paperback,312,5.5 x 8.5 in,978-0-306-40615-7,',
+    'Tidewater,Paperback,,,,',
+    'Low Water,Paperback,many,,9780306406157,2',
+  ].join('\n'));
+  const plan = importer.plan(args);
+  assert.deepEqual(plan.counts, { new: 2, more: 1, exists: 0, repeat: 1, problem: 0 });
+  assert.match(plan.rows[0].warnings.join(' '), /isn't a number/);
+  assert.match(plan.rows[3].warnings.join(' '), /isn't a page count/);
+  assert.match(plan.rows[3].warnings.join(' '), /already in your register or higher up/);
+  const done = importer.accept(args);
+  assert.equal(done.counts.editions, 3);
+  const paperback = library.db.prepare("SELECT e.* FROM editions e JOIN books b ON b.id = e.book_id WHERE b.title = 'Tidewater' AND e.format = 'paperback'").get();
+  assert.equal(paperback.page_count, 312);
+  assert.equal(paperback.trim_size, '5.5 x 8.5 in');
+  const isbn = library.db.prepare('SELECT * FROM isbns').get();
+  assert.equal(isbn.edition_id, paperback.id);
+  assert.equal(isbn.typed, '978-0-306-40615-7');
+  assert.equal(library.db.prepare("SELECT page_count FROM editions WHERE format = 'ebook'").get().page_count, null);
+  assert.deepEqual(importer.undo({ id: done.importId }).kept, []);
+  assert.equal(count(library, 'books'), 0);
+  assert.equal(count(library, 'isbns'), 0);
   library.close();
 });

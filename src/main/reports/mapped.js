@@ -21,7 +21,7 @@ const FIELDS = [
   { key: 'date', label: 'Date of the sale', required: true, names: ['date', 'sale date', 'sales date', 'royalty date', 'transaction date', 'order date', 'report date', 'period', 'month', 'statement date', 'sales month'] },
   { key: 'title', label: 'Title', names: ['title', 'book title', 'product title', 'name', 'book', 'product', 'product name', 'item name'] },
   { key: 'item', label: 'ISBN, ASIN or the store\'s own number for the book', names: ['isbn', 'asin', 'isbn 13', 'isbn13', 'ean', 'upc', 'sku', 'product id', 'book id', 'item id', 'store id', 'identifier', 'asin isbn', 'isbn asin', 'bn id', 'isbn or asin'] },
-  { key: 'marketplace', label: 'Country or marketplace', names: ['marketplace', 'country', 'territory', 'region', 'store', 'sales channel', 'market', 'country of sale'] },
+  { key: 'marketplace', label: 'Country or marketplace', names: ['marketplace', 'country', 'territory', 'region', 'sales channel', 'market', 'country of sale'] },
   { key: 'units', label: 'Copies sold (after refunds)', names: ['units', 'net units', 'net units sold', 'quantity', 'qty', 'copies', 'units sold', 'sales', 'downloads', 'net quantity'] },
   { key: 'royalty', label: 'What you earned', required: true, names: ['royalty', 'royalties', 'earnings', 'net earnings', 'net revenue', 'author earnings', 'amount', 'your earnings', 'payable', 'net', 'revenue share', 'publisher earnings', 'royalty earned', 'total royalty'] },
   { key: 'kind', label: 'Kind of sale or format (ebook, audiobook…)', names: ['line of business', 'format', 'product type', 'sale type', 'type', 'product format'] },

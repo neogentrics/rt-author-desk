@@ -1,6 +1,7 @@
 'use strict';
 // What the screens show, worked out from the catalog and nothing else: the store grid, the release calendar and the
 // Desk. Plain functions of the library and a date, so each is tested without a window.
+const { FROM_ACX, takes } = require('../shared/store-formats');
 const { Catalog } = require('./catalog');
 const { findClashes } = require('./clashes');
 const { earnedIn } = require('./royalties');
@@ -28,8 +29,18 @@ function storeGrid(library, bookId, { today, locale } = {}) {
 
   const rows = editions.map((edition) => {
     const cells = {};
+    // Why an empty square can't be filled, and which empty squares are filled through ACX.
+    const closed = {};
+    const viaAcx = [];
+    const onAcx = listings.some((listing) => listing.edition_id === edition.id && listing.store_id === 'store-acx');
     for (const store of stores) {
       const here = listings.filter((listing) => listing.edition_id === edition.id && listing.store_id === store.id);
+      if (!here.length) {
+        if (edition.format === 'audiobook' && FROM_ACX.includes(store.id) && onAcx) viaAcx.push(store.id);
+        else if (!takes(store, edition.format)) {
+          closed[store.id] = edition.format === 'audiobook' && store.id === 'store-kdp' ? 'Reached through ACX' : `${store.name} doesn't take ${edition.format} editions`;
+        }
+      }
       cells[store.id] = here.map((listing) => ({
         id: listing.id,
         status: listing.status,
@@ -47,6 +58,8 @@ function storeGrid(library, bookId, { today, locale } = {}) {
     return {
       edition: { id: edition.id, format: edition.format, label: label(edition), release_date: edition.release_date },
       cells,
+      closed,
+      viaAcx,
       clashes: clashes.filter((clash) => clash.edition_id === edition.id).map((c) => c.key),
     };
   });
@@ -127,6 +140,7 @@ function audiobookTracker(library, { today }) {
     }
     return {
       book: { id: book?.id ?? edition.book_id, title: book?.title || 'Untitled' },
+      series: [book?.series_id ? library.get('series', book.series_id)?.name : null, book?.series_number ? `#${book.series_number}` : null].filter(Boolean).join(' '),
       edition: { id: edition.id, label: label(edition), release_date: edition.release_date },
       recordings: recordings.map((recording) => recordingFacts(recording, byId)),
       // On sale, with no recording named: the app can't say what is live there.

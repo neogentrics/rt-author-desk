@@ -15,7 +15,7 @@ const TABLES = {
     'book_id', 'format', 'label', 'page_count', 'trim_size', 'paper', 'length_minutes', 'cover_status', 'files_status',
     'release_date', 'publisher_name_id', 'notes',
   ],
-  isbns: ['isbn', 'issuer', 'store_id', 'edition_id', 'notes'],
+  isbns: ['isbn', 'issuer', 'store_id', 'edition_id', 'notes', 'typed'],
   recordings: [
     'edition_id', 'voice', 'read_by', 'permission_note', 'rights_holder', 'exclusive', 'exclusive_store_id', 'exclusive_until',
     'royalty_share', 'contract_note', 'replacing', 'replaced_by_id', 'replaced_on', 'length_minutes', 'finished_on',
@@ -402,6 +402,14 @@ const STEPS = [
       // A report with two currencies (B&N Press's) gives the list price in the one a copy was sold in and the royalty in the one you are paid
       // in. `currency` stays the royalty's. This is the list and offer prices' own, and is empty when it is the same.
       db.exec("ALTER TABLE sale_lines ADD COLUMN price_currency TEXT CHECK (price_currency IS NULL OR price_currency GLOB '[A-Z][A-Z][A-Z]');");
+    },
+  },
+  {
+    version: 13,
+    up(db) {
+      // An ISBN as it was typed, hyphens and all. Where the hyphens go can't be worked out without the registration tables,
+      // so the ones written on the certificate are kept and shown.
+      db.exec("ALTER TABLE isbns ADD COLUMN typed TEXT NOT NULL DEFAULT '';");
     },
   },
 ];

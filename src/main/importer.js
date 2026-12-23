@@ -197,7 +197,7 @@ class Importer {
     const head = headingsOf(sheet, headerRow);
     const body = sheet.rows.slice(head.index + 1).filter((row) => row.cells.some((c) => String(c ?? '').trim() !== ''));
     return {
-      name: sheet.name, headerRow: head.number, headers: head.names, rowCount: sheet.rows.length,
+      name: sheet.name, headerRow: head.number, headers: head.names, rowCount: Math.max(0, sheet.rows.length - head.index - 1),
       sample: body.slice(0, 5).map((row) => row.cells.map((c) => String(c ?? '').slice(0, 80))),
       guess: guessMapping(head.names), ...this.#layoutsFor(sheet, headerRow, stores),
     };

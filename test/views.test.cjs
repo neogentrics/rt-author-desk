@@ -25,7 +25,7 @@ function made() {
 }
 
 test('the store grid has editions down the side, every active store across the top, and gaps left empty', () => {
-  const { library, book, ebook, paperback, kdpEbook } = made();
+  const { library, catalog, book, ebook, paperback, kdpEbook } = made();
   const grid = storeGrid(library, book.id, { today: TODAY, locale: 'en-US' });
   assert.equal(grid.book.title, 'Book One');
   assert.equal(grid.stores.length, 9);
@@ -39,6 +39,21 @@ test('the store grid has editions down the side, every active store across the t
   assert.deepEqual(grid.rows[1].cells['store-kdp'], [], 'the paperback is not on KDP yet: a gap');
   assert.equal(grid.rows[0].cells['store-apple-books'].length, 0);
   assert.ok(ebook && paperback);
+
+  // A square a store can't fill is closed, with the reason.
+  assert.match(grid.rows[0].closed['store-acx'], /doesn't take ebook/);
+  assert.match(grid.rows[1].closed['store-kobo'] ?? '', /doesn't take paperback/);
+  assert.equal(grid.rows[0].closed['store-kdp'], undefined);
+
+  // An audiobook reaches Amazon only through ACX, and can be put there once it is on ACX.
+  const audio = catalog.saveEdition({ book_id: book.id, format: 'audiobook' });
+  const before = storeGrid(library, book.id, { today: TODAY }).rows[2];
+  assert.equal(before.closed['store-kdp'], 'Reached through ACX');
+  assert.deepEqual(before.viaAcx, []);
+  catalog.saveListing({ edition_id: audio.id, store_id: 'store-acx', status: 'live' });
+  const after = storeGrid(library, book.id, { today: TODAY }).rows[2];
+  assert.equal(after.closed['store-kdp'], undefined);
+  assert.deepEqual(after.viaAcx, ['store-kdp', 'store-apple-books']);
   library.close();
 });
 

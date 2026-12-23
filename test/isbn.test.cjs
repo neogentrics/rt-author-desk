@@ -46,6 +46,15 @@ test('a single mistyped digit or a swap of neighbours is caught', () => {
 
 test('displays a number with its prefix and check digit apart, and stores bare digits', () => {
   assert.equal(clean('978-0-306-40615-7'), '9780306406157');
-  assert.equal(displayIsbn('9780306406157'), '978-030640615-7');
+  assert.equal(displayIsbn('9780306406157'), '978-0-30640615-7');
   assert.equal(displayIsbn('not a number'), 'not a number');
+});
+
+test('an ISBN typed with its hyphens is shown that way, and a 979-8 number has its group set apart', () => {
+  const { displayIsbn, hyphenated } = require('../src/shared/isbn');
+  assert.equal(displayIsbn('9798274425001'), '979-8-27442500-1');
+  assert.equal(hyphenated('ISBN 979-8-274-42500-1'), '979-8-274-42500-1');
+  assert.equal(displayIsbn('9798274425001', '979-8-274-42500-1'), '979-8-274-42500-1');
+  assert.equal(displayIsbn('9798274425001', '978-0-306-40615-7'), '979-8-27442500-1', 'a note of another number is not used');
+  assert.equal(hyphenated('9798274425001'), '');
 });

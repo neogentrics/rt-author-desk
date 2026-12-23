@@ -52,8 +52,19 @@ const isValidIsbn = (input) => parseIsbn(input).ok;
 
 // The same number, grouped for reading: 978 1 23456 789 7 is not possible without range tables, so it's shown in one
 // run with the prefix and check digit separated.
-function displayIsbn(isbn13) {
-  return /^\d{13}$/.test(isbn13) ? `${isbn13.slice(0, 3)}-${isbn13.slice(3, 12)}-${isbn13[12]}` : isbn13;
+function displayIsbn(isbn13, typed = '') {
+  if (typed && clean(typed) === isbn13) return typed;
+  if (!/^\d{13}$/.test(isbn13)) return isbn13;
+  // The group after 978 or 979 is certain for English-language numbers, so it is set apart too.
+  const group = /^(9798|978[01])/.test(isbn13) ? 4 : 3;
+  const middle = group === 4 ? `${isbn13[3]}-${isbn13.slice(4, 12)}` : isbn13.slice(3, 12);
+  return `${isbn13.slice(0, 3)}-${middle}-${isbn13[12]}`;
 }
 
-module.exports = { check10, check13, clean, displayIsbn, isValidIsbn, parseIsbn };
+// What was typed, if it was a 13-digit number written with its hyphens.
+const hyphenated = (input) => {
+  const text = String(input ?? '').replace(/^\s*ISBN(?:-1[03])?\s*:?\s*/i, '').trim();
+  return /^97[89]-\d+-\d+-\d+-\d$/.test(text) ? text : '';
+};
+
+module.exports = { check10, check13, clean, displayIsbn, hyphenated, isValidIsbn, parseIsbn };

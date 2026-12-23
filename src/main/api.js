@@ -12,6 +12,7 @@ const { Trash } = require('./trash');
 const { BUILT_IN_STORES } = require('./storage/schema');
 const { audiobookTracker, desk, releaseCalendar, storeGrid } = require('./views');
 const { today: todayOf } = require('../shared/dates');
+const { saleFormat } = require('../shared/sale-format');
 const { displayIsbn } = require('../shared/isbn');
 const { MoneyError, format, toDecimalString } = require('../shared/money');
 
@@ -70,7 +71,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
       if (!book) throw new CatalogError("That book isn't in your library.");
       const editions = catalog.editionsOf(id).map((edition) => ({
         ...edition,
-        isbns: catalog.isbnsOf(edition.id).map((isbn) => ({ ...isbn, shown: displayIsbn(isbn.isbn), store_name: storeName(isbn.store_id) })),
+        isbns: catalog.isbnsOf(edition.id).map((isbn) => ({ ...isbn, shown: displayIsbn(isbn.isbn, isbn.typed), store_name: storeName(isbn.store_id) })),
         recordings: catalog.recordingsOf(edition.id).map((r) => ({ ...r, exclusive_store_name: storeName(r.exclusive_store_id) })),
         credits: catalog.creditsOf(edition.id).map((credit) => ({ ...credit, person_name: named('people')(credit.person_id) ?? 'Someone', role_label: roleLabel(credit.role) })),
         listings: catalog.listingsOf(edition.id).map((listing) => ({
@@ -94,11 +95,13 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     saveEdition: (fields) => catalog.saveEdition(fields),
     removeEdition: ({ id }) => (trash.removeEdition(id), true),
     addIsbn: (fields) => catalog.addIsbn(fields),
+    saveIsbn: (fields) => catalog.saveIsbn(fields),
+    removeIsbn: ({ id }) => catalog.removeIsbn(id),
     assignIsbn: ({ isbnId, editionId }) => catalog.assignIsbn(isbnId, editionId),
-    editionChoices: () => library.list('editions').map((edition) => ({ id: edition.id, label: catalog.describeEdition(edition.id) }))
+    editionChoices: () => library.list('editions').map((edition) => ({ id: edition.id, format: edition.format, label: catalog.describeEdition(edition.id) }))
       .sort((a, b) => a.label.localeCompare(b.label)),
     isbnRegister: () => library.list('isbns').map((isbn) => ({
-      ...isbn, shown: displayIsbn(isbn.isbn), store_name: storeName(isbn.store_id),
+      ...isbn, shown: displayIsbn(isbn.isbn, isbn.typed), store_name: storeName(isbn.store_id),
       edition: isbn.edition_id ? catalog.describeEdition(isbn.edition_id) : null,
     })),
     saveRecording: (fields) => catalog.saveRecording(fields),
@@ -130,7 +133,9 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     removeLayout: ({ id }) => importer.removeLayout({ id }),
     imports: () => importer.reports(),
     readers: () => importer.readers(),
-    needsMatching: () => importer.needsMatching(),
+    needsMatching: () => importer.needsMatching().map((item) => ({ ...item, format: saleFormat(item) })),
+    bookChoices: () => library.list('books').map((book) => ({ id: book.id, title: book.title || 'Untitled', formats: catalog.editionsOf(book.id).map((e) => e.format) }))
+      .sort((a, b) => a.title.localeCompare(b.title)),
     matchItem: ({ storeId, storeItem, title, author, kind, editionId }) => importer.matchItem({ storeId, storeItem, title, author, kind, editionId }),
     earnings: () => importer.earnedVsPaid(),
     royalties: ({ by, from, to } = {}) => royalties(library, { by, from, to, locale }),

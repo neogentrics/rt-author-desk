@@ -47,13 +47,14 @@
     let created = null;
     const saved = await AD.form({
       title: 'Add a book',
+      values: { business_status: 'planned' },
       fields: [
         { name: 'title', label: 'Title', required: true },
         { name: 'subtitle', label: 'Subtitle' },
         { name: 'series_id', label: 'Series', type: 'select', options: AD.options(names.series, (s) => s.name), blank: '(not in a series)', create: AD.creatable.series },
         { name: 'series_number', label: 'Number in the series', placeholder: '1' },
         { name: 'pen_name_id', label: 'Pen name', type: 'select', options: AD.options(names.penNames, (p) => p.name), blank: '(none)', create: AD.creatable.penName },
-        { name: 'business_status', label: 'Where it is', type: 'select', blank: 'Planned',
+        { name: 'business_status', label: 'Where it is', type: 'select', blank: '(choose)',
           options: ['planned', 'in progress', 'live', 'pulled', 'being reworked'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
       ],
       onSubmit: async (fields) => { created = await AD.call('saveBook', fields); },

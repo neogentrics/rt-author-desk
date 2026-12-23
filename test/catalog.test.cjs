@@ -172,3 +172,38 @@ test('a price typed with a decimal comma is saved as that price, and a doubtful 
   assert.equal(catalog.pricesOn(listing.id, '2027-01-01')[0].amount.toString(), '1250');
   library.close();
 });
+
+test('a number in the ISBN register can be put right or removed', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const os = require('node:os');
+  const { Library } = require('../src/main/storage/library');
+  const { Catalog } = require('../src/main/catalog');
+  const library = new Library(fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-test-'))).open();
+  const catalog = new Catalog(library);
+  const book = catalog.saveBook({ title: 'Book' });
+  const edition = catalog.saveEdition({ book_id: book.id, format: 'paperback' });
+  const isbn = catalog.addIsbn({ number: '9780306406157', editionId: edition.id });
+  const listing = catalog.saveListing({ edition_id: edition.id, store_id: 'store-kdp', isbn_id: isbn.id });
+  const other = catalog.addIsbn({ number: '9781861972712' });
+  assert.throws(() => catalog.saveIsbn({ id: isbn.id, number: '9781861972712', issuer: 'bought' }), /already in your register/);
+  assert.throws(() => catalog.saveIsbn({ id: isbn.id, number: '9780306406158', issuer: 'bought' }), /isn't a good ISBN/);
+  const changed = catalog.saveIsbn({ id: isbn.id, number: '978-0-306-40615-7', issuer: 'given', notes: 'from the press' });
+  assert.equal(changed.issuer, 'given');
+  assert.equal(changed.typed, '978-0-306-40615-7');
+  assert.equal(changed.edition_id, edition.id, 'it stays on its edition');
+  catalog.removeIsbn(isbn.id);
+  assert.ok(!library.get('isbns', isbn.id));
+  assert.equal(library.get('listings', listing.id).isbn_id, null);
+  assert.ok(library.get('isbns', other.id));
+  library.close();
+});
+
+test('a sale that matched nothing says its format where the report gives enough', () => {
+  const { saleFormat } = require('../src/shared/sale-format');
+  assert.equal(saleFormat({ storeId: 'store-kdp', storeItem: 'B0SAMPLE01' }), 'ebook');
+  assert.equal(saleFormat({ storeId: 'store-kdp', storeItem: '9780306406157' }), null);
+  assert.equal(saleFormat({ storeId: 'store-kobo', kind: 'eBook' }), 'ebook');
+  assert.equal(saleFormat({ storeId: 'store-lulu', kind: 'Paperback' }), 'paperback');
+  assert.equal(saleFormat({ storeId: 'store-acx', storeItem: 'B0SAMPLE01' }), 'audiobook');
+});

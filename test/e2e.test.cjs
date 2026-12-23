@@ -153,7 +153,7 @@ e2e('books come in from a Notion-style file: match the columns, fix what is not 
 
   // The guess is right for a Notion export, so there is nothing to fix. The first rows are shown beside each column.
   const guess = await app.run("Object.fromEntries([...document.querySelectorAll('dialog select[id^=col-]')].map((s) => [s.id.slice(4), s.selectedOptions[0].textContent]))");
-  assert.deepEqual(guess, { title: 'Title', subtitle: '(not in the file)', series: 'Series', seriesNumber: '(not in the file)', penName: '(not in the file)', status: 'Status', formats: 'Formats', releaseDate: 'Publish Date', link: 'Amazon Link', notes: 'Notes' });
+  assert.deepEqual(guess, { title: 'Title', subtitle: '(not in the file)', series: 'Series', seriesNumber: '(not in the file)', penName: '(not in the file)', status: 'Status', formats: 'Formats', releaseDate: 'Publish Date', pages: '(not in the file)', trim: '(not in the file)', isbn: '(not in the file)', link: 'Amazon Link', notes: 'Notes' });
   await app.clickText('Check what it found', 'dialog');
   await app.until("document.querySelector('dialog .import-list')", 'the preview');
   const summary = await app.run("document.querySelector('dialog .import-body p').textContent");

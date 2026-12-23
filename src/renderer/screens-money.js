@@ -95,12 +95,21 @@
   }
 
   async function match(item, editions) {
+    const books = item.format ? await AD.call('bookChoices') : [];
+    const same = item.format ? editions.filter((e) => e.format === item.format) : editions;
+    // A book with no edition of this format can be given one here.
+    const missing = books.filter((book) => !book.formats.includes(item.format))
+      .map((book) => ({ value: `new:${book.id}`, label: `Add ${/^[aeiou]/.test(item.format) ? 'an' : 'a'} ${item.format} edition to ${book.title}` }));
     const saved = await AD.form({
       title: `Which book is ${item.storeItem || item.title || 'this'}?`,
       hint: `${[item.title, item.author, item.kind].filter(Boolean).join(' · ')} · ${AD.plural(item.rows, 'row')}. You'll only be asked once.`,
-      fields: [{ name: 'editionId', label: 'Edition', type: 'select', options: editions.map((e) => ({ value: e.id, label: e.label })), blank: '(choose)', required: true }],
+      fields: [{ name: 'editionId', label: item.format ? `${item.format[0].toUpperCase()}${item.format.slice(1)} edition` : 'Edition', type: 'select', options: [...same.map((e) => ({ value: e.id, label: e.label })), ...missing], blank: '(choose)', required: true }],
       submit: 'Match',
-      onSubmit: ({ editionId }) => AD.call('matchItem', { storeId: item.storeId, storeItem: item.storeItem, title: item.title, author: item.author, kind: item.kind, editionId }),
+      onSubmit: async ({ editionId }) => {
+        let id = editionId;
+        if (id.startsWith('new:')) id = (await AD.call('saveEdition', { book_id: id.slice(4), format: item.format })).id;
+        await AD.call('matchItem', { storeId: item.storeId, storeItem: item.storeItem, title: item.title, author: item.author, kind: item.kind, editionId: id });
+      },
     });
     if (saved) AD.refresh();
   }

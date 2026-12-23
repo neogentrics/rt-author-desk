@@ -6,7 +6,7 @@
   const STATUSES = [['planned', 'Planned'], ['in progress', 'In progress'], ['live', 'Live'], ['pulled', 'Pulled'], ['being reworked', 'Being reworked']];
   const FORMATS = [['ebook', 'Ebook'], ['paperback', 'Paperback'], ['hardcover', 'Hardcover'], ['large print', 'Large print'], ['audiobook', 'Audiobook']];
   const cap = (text) => text[0].toUpperCase() + text.slice(1);
-  const OUTCOME = { new: 'Will be added', exists: 'Already in your library', repeat: 'Repeat in this file', problem: "Can't be used" };
+  const OUTCOME = { new: 'Will be added', more: 'Another format', exists: 'Already in your library', repeat: 'Repeat in this file', problem: "Can't be used" };
 
   AD.importBooks = async () => {
     let picked;
@@ -120,7 +120,7 @@
       out.push(h('h3', null, 'The books'),
         h('div', { class: 'tablewrap import-list' }, h('table', null,
           h('thead', null, h('tr', null, ['Row', 'Title', 'Series', 'Status', 'Formats', 'Date', 'What happens'].map((t) => h('th', { scope: 'col' }, t)))),
-          h('tbody', null, plan.rows.map((r) => h('tr', { class: r.outcome === 'new' ? '' : 'skipped' },
+          h('tbody', null, plan.rows.map((r) => h('tr', { class: r.outcome === 'new' || r.outcome === 'more' ? '' : 'skipped' },
             h('td', { class: 'num' }, r.row), h('td', null, r.title || h('span', { class: 'note' }, '(none)')), h('td', null, r.series),
             h('td', null, r.status ? cap(r.status) : ''), h('td', null, r.formats.map(cap).join(', ')), h('td', null, r.releaseDate ?? ''),
             h('td', null, OUTCOME[r.outcome], r.reason && r.outcome !== 'exists' ? h('div', { class: 'note' }, r.reason) : null,
