@@ -2047,3 +2047,31 @@ test('what was typed is kept when the app is ended without being asked, and put 
     fs.rmSync(userData, { recursive: true, force: true });
   }
 });
+
+e2e('What\u2019s new: Help shows this version\u2019s notes, and Close puts them away', async (app) => {
+  await app.run("AD.showWhatsNew(false)");
+  await app.until("[...document.querySelectorAll('dialog[open] h1, dialog[open] h2')].some((h) => h.textContent.includes('new in RT Author Desk'))", 'the notes to open');
+  assert.ok(await app.run("document.querySelectorAll('dialog[open] li').length > 0"), 'there is something to read');
+  await app.run("[...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.trim() === 'Close').click()");
+  await app.until("!document.querySelector('dialog[open]')", 'the notes to close');
+});
+
+manual('What\u2019s new opens by itself once after an update, and not again', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-new-'));
+  fs.writeFileSync(path.join(dir, 'settings.json'), '{ "welcomed": true, "seenVersion": "1.0.0" }\n');
+  const open = "Boolean(document.querySelector('dialog[open]')) && document.querySelector('dialog[open]').textContent.includes('new in RT Author Desk')";
+  let app = await launch({ userData: dir });
+  try {
+    await app.until(open, 'the notes to open by themselves');
+    assert.equal(settingsOf(dir).seenVersion, require('../package.json').version);
+  } finally {
+    await app.close();
+  }
+  app = await launch({ userData: dir });
+  try {
+    await app.until("document.querySelector('main h1')", 'the app to draw');
+    assert.equal(await app.run(open), false, 'not shown twice');
+  } finally {
+    await app.close();
+  }
+});

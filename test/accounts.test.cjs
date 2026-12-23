@@ -48,7 +48,7 @@ test('a cost is kept as whole units of its currency, and needs a currency and ho
   assert.deepEqual([find(accounts, 'Made-up Mail').cost, find(accounts, 'Made-up Mail').currency, find(accounts, 'Made-up Mail').amount], ['1250', 'USD', '12.50']);
   accounts.save({ id, amount: '1,200' });
   assert.equal(find(accounts, 'Made-up Mail').cost, '120000', 'a comma between thousands is read');
-  refused(() => accounts.save({ id, amount: '12,50' }), /with a point/);
+  refused(() => accounts.save({ id, amount: '1,234' }), /could mean/);
   refused(() => accounts.save({ id, amount: '-3' }), /below zero/);
   refused(() => accounts.save({ id, amount: 'free' }), /isn't an amount/);
   refused(() => accounts.save({ id, currency: 'ZZZ' }), /isn't a currency/);
@@ -171,5 +171,12 @@ test('accounts are in the export, with the cost as a decimal and a warning about
   assert.match(csv, /12\.50/);
   assert.match(csv, /'=HYPERLINK/, 'a spreadsheet cannot run a name as a formula');
   assert.match(fs.readFileSync(path.join(folder, 'README.txt'), 'utf8'), /login emails and account numbers/);
+  library.close();
+});
+
+test('a cost typed with a decimal comma is read the same way a price is', () => {
+  const { library, accounts } = start();
+  accounts.save({ name: 'Mailing list', amount: '12,50', currency: 'EUR', period: 'month' });
+  assert.equal(library.list('accounts')[0].cost, '1250');
   library.close();
 });

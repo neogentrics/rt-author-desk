@@ -60,11 +60,25 @@
     view.focus();
   });
 
+  // What changed, shown once after an update, and from Help at any time. The shared window is made when it is shown and taken away when it
+  // is closed, so that no window sits in the page while nobody is reading it.
+  AD.showWhatsNew = async (onStart) => {
+    try {
+      const said = await window.desk.whatsNew({ onStart });
+      if (!said || (!said.notes && onStart) || document.getElementById('whatsNew')) return;
+      const whatsNew = window.RTWhatsNew.create({ openOnline: () => window.desk.openReleases() });
+      const box = document.getElementById('whatsNew');
+      box.addEventListener('close', () => box.remove(), { once: true });
+      whatsNew.show({ heading: `What\u2019s new in RT Author Desk ${said.version}`, entries: said.notes?.entries ?? [] });
+    } catch { /* no notes is no harm */ }
+  };
+
   // The menu bar names what to do, and this does it.
   window.desk.onMenu((name, where) => {
     if (name === 'preferences') AD.openPreferences();
     else if (name === 'help') AD.openHelp(where);
     else if (name === 'tour') AD.startTour();
+    else if (name === 'whats-new') AD.showWhatsNew(false);
     else if (name === 'update-status') AD.updateCard.update(where);
     else if (name === 'new-book') AD.addBook();
     else if (name === 'import-books') AD.importBooks();
@@ -113,6 +127,7 @@
     if (!AD.state.sample) {
       AD.maybeWelcome(settings);
       AD.drafts.offer().catch(() => {}); // a library that cannot say has nothing to offer
+      AD.showWhatsNew(true);
     }
   })();
 })();

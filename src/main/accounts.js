@@ -4,7 +4,7 @@
 const { CatalogError } = require('./catalog');
 const { KINDS, PERIODS, PRIORITIES, STATUSES } = require('../shared/accounts');
 const { daysBetween, isRealDate } = require('../shared/dates');
-const { MoneyError, add, format, money, parseMoney, toDecimalString, zero } = require('../shared/money');
+const { MoneyError, add, format, money, parseTypedMoney, toDecimalString, zero } = require('../shared/money');
 
 const REMIND_DAYS = 30;
 const TEXT = ['purpose', 'login_email', 'account_number', 'plan', 'notes'];
@@ -83,14 +83,13 @@ class Accounts {
     const currency = String(('currency' in fields ? fields.currency : existing?.currency) ?? '').trim().toUpperCase();
     if (!currency) throw new CatalogError('Which currency is the cost in? Use its three-letter code, such as USD, GBP or EUR.');
     if (!(record.period ?? existing?.period)) throw new CatalogError('Is that cost paid every month, every year or once? Choose how often.');
-    // A comma before the last one or two digits is a decimal comma, and reading past it would make 12,50 into 1250.
-    if (/,\d{1,2}$/.test(amount)) throw new CatalogError(`Write "${amount}" with a point for the cents, such as 12.50.`);
     let cost;
     try {
-      cost = parseMoney(amount, currency);
+      cost = parseTypedMoney(amount, currency);
     } catch (error) {
       if (!(error instanceof MoneyError)) throw error;
       if (/currency/i.test(error.message)) throw new CatalogError(`${currency} isn't a currency this app knows. Use its three-letter code, such as USD, GBP or EUR.`);
+      if (error.why) throw new CatalogError(error.message);
       throw new CatalogError(`"${amount}" isn't an amount. Write it such as 12.99.`);
     }
     if (cost.minor < 0n) throw new CatalogError("A cost can't be below zero.");
