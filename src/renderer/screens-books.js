@@ -43,6 +43,8 @@
       fields: [
         { name: 'title', label: 'Title', required: true },
         { name: 'subtitle', label: 'Subtitle' },
+        { name: 'description', label: 'Description', type: 'textarea', help: 'The text a store shows. It goes in the upload folder.' },
+        { name: 'keywords', label: 'Keywords', help: 'With commas between.' },
         { name: 'series_id', label: 'Series', type: 'select', options: AD.options(names.series, (s) => s.name), blank: '(not in a series)', create: AD.creatable.series },
         { name: 'series_number', label: 'Number in the series' },
         { name: 'pen_name_id', label: 'Pen name', type: 'select', options: AD.options(names.penNames, (p) => p.name), blank: '(none)', create: AD.creatable.penName },
@@ -392,6 +394,41 @@
       }))));
   }
 
+  // The files this edition is uploaded with: where they are on this computer. The app keeps the place, not a copy.
+  function uploadFiles(edition) {
+    const KINDS = { interior: 'Interior', cover: 'Cover', ebook: 'Ebook file', audio: 'Audio' };
+    const kinds = edition.format === 'ebook' ? ['ebook', 'cover'] : edition.format === 'audiobook' ? ['audio', 'cover'] : ['interior', 'cover'];
+    let files = {};
+    try { files = JSON.parse(edition.upload_files || '{}'); } catch { /* shown as nothing attached */ }
+    const change = async (kind, remove) => {
+      const answer = await window.desk.attachFile(edition.id, kind, remove);
+      if (!answer.ok) AD.toast(answer.message);
+      else if (answer.value) AD.refresh();
+    };
+    return [h('h3', null, 'Upload files'),
+      h('ul', { class: 'list' }, kinds.map((kind) => h('li', { class: 'row' },
+        h('span', null, h('strong', null, KINDS[kind]), ' ', files[kind] ? h('span', { class: 'note mono', title: files[kind] }, files[kind].split(/[\\/]/).pop()) : h('span', { class: 'note' }, 'none attached')),
+        h('span', { class: 'row start' },
+          h('button', { class: 'small', 'aria-label': `Choose the ${KINDS[kind].toLowerCase()}`, onclick: () => change(kind, false) }, files[kind] ? 'Change' : 'Choose'),
+          files[kind] ? h('button', { class: 'small', 'aria-label': `Forget the ${KINDS[kind].toLowerCase()}`, onclick: () => change(kind, true) }, 'Forget') : null))))];
+  }
+
+  async function exportUpload(page) {
+    let store = null;
+    const picked = await AD.form({
+      title: 'Export for upload', submit: 'Choose a folder', values: {},
+      hint: 'Makes one folder with this store\'s files and a text file of the details to paste in.',
+      fields: [{ name: 'store_id', label: 'Which store', type: 'select', required: true, blank: '(choose)', options: AD.options(page.stores.filter((s) => s.active), (s) => s.name) }],
+      onSubmit: (fields) => { store = fields.store_id; return { ok: true }; },
+    });
+    if (!picked || !store) return;
+    const answer = await window.desk.exportUpload(page.book.id, store);
+    if (!answer.ok) return AD.toast(answer.message);
+    if (!answer.value) return;
+    const { missing } = answer.value;
+    AD.toast(missing.length ? `Folder made. ${AD.plural(missing.length, 'thing')} still missing, listed at the top of "what to paste.txt".` : 'Folder made. Nothing the app checks for is missing.');
+  }
+
   function editionCard(page, edition) {
     const facts = [
       ['Release', edition.release_date && AD.longDate(edition.release_date)],
@@ -420,6 +457,7 @@
           h('span', { class: 'note' }, i.issuer === 'store' ? `free from ${i.store_name ?? 'a store'}` : i.issuer === 'given' ? 'given to you' : 'bought'))))
         : h('p', { class: 'note' }, edition.format === 'ebook' || edition.format === 'audiobook' ? 'None. Many stores do not need one.' : 'None yet.'),
       h('p', null, h('button', { class: 'small', onclick: () => isbnForm(edition) }, 'Add an ISBN')),
+      uploadFiles(edition),
       edition.format === 'audiobook' ? [
         h('h3', null, 'Recordings'),
         edition.recordings.length
@@ -450,7 +488,7 @@
         h('ul', { class: 'list' }, clashes.map((c) => AD.clashItem(c, { hideOpen: true })))) : null,
       h('section', { 'aria-labelledby': 'grid' }, h('h2', { id: 'grid' }, 'Where it is sold'), gridTable(page)),
       h('section', { 'aria-labelledby': 'eds' },
-        h('div', { class: 'row' }, h('h2', { id: 'eds' }, 'Editions'), h('button', { class: 'primary', onclick: () => editionForm(page, null) }, 'Add an edition')),
+        h('div', { class: 'row' }, h('h2', { id: 'eds' }, 'Editions'), h('span', { class: 'row start' }, page.editions.length ? h('button', { onclick: () => exportUpload(page) }, 'Export for upload…') : null, h('button', { class: 'primary', onclick: () => editionForm(page, null) }, 'Add an edition'))),
         page.editions.length ? h('div', { class: 'editions' }, page.editions.map((e) => editionCard(page, e))) : h('p', { class: 'note' }, 'No editions yet. An edition is one format of the book: ebook, paperback, hardcover, large print or audiobook.')),
       book.notes ? h('section', { class: 'card' }, h('h3', null, 'Notes'), h('p', null, book.notes)) : null,
     ];

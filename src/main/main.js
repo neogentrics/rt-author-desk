@@ -12,6 +12,8 @@ const { BookImportError } = require('./books-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
 const { saveWindowState, windowPlace } = require('./window-state');
 const { ExportError, exportAll } = require('./export');
+const { UploadError, exportForUpload } = require('./upload-export');
+const { KINDS, filesOf } = require('../shared/upload-files');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const quickCalculator = require('./quick-calculator');
 const { Linking, questionFor } = require('./linking');
@@ -353,6 +355,39 @@ if (selfTestArg) {
         if (error instanceof ExportError) return { ok: false, message: error.message };
         console.error('[export]', error);
         return { ok: false, message: 'The export could not be made, and nothing was changed.' };
+      }
+    });
+
+    // The files each edition is uploaded with (#48). The path only ever comes from the file dialog here, never from the window.
+    const mine = () => (sample ? { ok: false, message: 'This is a made-up catalog. Leave it first.' } : real ? null : { ok: false, message: 'Your library is not open.' });
+    ipcMain.handle('desk:attach-file', async (event, editionId, kind, remove) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (mine()) return mine();
+      const edition = real.library.get('editions', String(editionId));
+      if (!edition || !Object.hasOwn(KINDS, kind)) return { ok: false, message: 'That edition is not in your library.' };
+      const files = filesOf(edition);
+      if (remove) delete files[kind];
+      else {
+        const choice = await chooseFile(`upload-${kind}`, { title: `Choose the ${KINDS[kind].toLowerCase()}`, properties: kind === 'audio' && process.platform === 'darwin' ? ['openFile', 'openDirectory'] : ['openFile'] });
+        if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+        files[kind] = choice.filePaths[0];
+      }
+      real.library.put('editions', { id: edition.id, upload_files: JSON.stringify(files) });
+      return { ok: true, value: true };
+    });
+    ipcMain.handle('desk:export-upload', async (event, bookId, storeId) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (mine()) return mine();
+      const choice = await chooseFile('exportFolder', { title: 'Choose where to put the folder', properties: ['openDirectory', 'createDirectory'] });
+      if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+      try {
+        const done = exportForUpload(real.library, { bookId: String(bookId), storeId: String(storeId) }, choice.filePaths[0]);
+        if (!process.env.RTAD_TEST_FILES) shell.showItemInFolder(done.folder);
+        return { ok: true, value: done };
+      } catch (error) {
+        if (error instanceof UploadError) return { ok: false, message: error.message };
+        console.error('[export for upload]', error);
+        return { ok: false, message: 'The folder could not be made. Your library and your files are unchanged.' };
       }
     });
 

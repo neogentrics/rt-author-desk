@@ -96,7 +96,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     },
 
     // ---- Editions, ISBNs, recordings, listings and prices ----
-    saveEdition: (fields) => catalog.saveEdition(fields),
+    saveEdition: ({ upload_files: _ignored, ...fields } = {}) => catalog.saveEdition(fields),
     removeEdition: ({ id }) => (trash.removeEdition(id), true),
     addIsbn: (fields) => catalog.addIsbn(fields),
     saveIsbn: (fields) => catalog.saveIsbn(fields),

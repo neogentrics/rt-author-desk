@@ -45,6 +45,8 @@ contextBridge.exposeInMainWorld('desk', {
   pickBackup: () => ipcRenderer.invoke('desk:pick-backup'),
   restoreBackup: () => ipcRenderer.invoke('desk:restore-backup'),
   exportAll: () => ipcRenderer.invoke('desk:export-all'),
+  attachFile: (editionId, kind, remove) => ipcRenderer.invoke('desk:attach-file', editionId, kind, remove),
+  exportUpload: (bookId, storeId) => ipcRenderer.invoke('desk:export-upload', bookId, storeId),
   pickBooksFile: () => ipcRenderer.invoke('desk:pick-books-file'),
   pickReport: () => ipcRenderer.invoke('desk:pick-report'),
   pickColumnsFile: () => ipcRenderer.invoke('desk:pick-columns-file'),
