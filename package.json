@@ -25,7 +25,7 @@
     "test": "node --test \"test/*.test.cjs\"",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
-    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:linux": "node scripts/trim-appimage.cjs && electron-builder --linux AppImage deb rpm --x64 --publish never",
     "check:install": "node scripts/check-install.cjs",
     "icons": "electron scripts/make-icons.cjs",
     "test:e2e": "node --test test/e2e.test.cjs",
@@ -117,7 +117,8 @@
       "category": "Office",
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "rpm"
       ],
       "artifactName": "RTAuthorDesk-${version}-linux-${arch}.${ext}",
       "maintainer": "Recon Towers Dev Department <author@neogentrics.com>",
@@ -145,7 +146,29 @@
         "releaseType": "release",
         "channel": "latest"
       }
-    ]
+    ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "(libXtst or libXtst6)",
+        "xdg-utils",
+        "at-spi2-core",
+        "(libuuid or libuuid1)",
+        "alsa-lib",
+        "mesa-libgbm",
+        "libsecret"
+      ],
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
+    }
   },
   "homepage": "https://github.com/neogentrics/rt-author-desk",
   "bugs": "https://github.com/neogentrics/rt-author-desk/issues",

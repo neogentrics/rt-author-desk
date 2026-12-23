@@ -23,6 +23,7 @@ const { detailsText, osName } = require('../shared/about');
 const { SUITE_IDS } = require('../shared/suite-apps');
 const { today: todayOf } = require('../shared/dates');
 const { selfTest } = require('./self-test');
+const { refusePortable } = require('./core/system-check/system-check');
 const { WEB_PREFERENCES, denyPermissions, fromApp: requestIsFromApp, lockDown } = require('./window-security');
 
 const REPO_URL = 'https://github.com/neogentrics/rt-author-desk';
@@ -36,6 +37,8 @@ if (selfTestArg) {
     fs.writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
     app.exit(report.ok ? 0 : 1);
   });
+} else if (refusePortable({ app, dialog, name: 'RT Author Desk' })) {
+  // The portable file on a Windows the app doesn't support: it has said so, and is closing.
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -110,6 +113,7 @@ if (selfTestArg) {
       ready: `Version ${result.version} is ready. Choose Restart to Update (${result.version}) in the Help menu, or on the card at the bottom of the window.`,
       available: `Version ${result.version} is available.`,
       off: 'Updates are off in this copy of the app, which is how it behaves when it is run from its source.',
+      unsupported: result.message, // a Windows newer versions don't support keeps the copy it has
       error: `Couldn't check for updates: ${result.message}`,
     };
     // A build that can't replace itself is given the way to the download page here too, since the card may have been put off with Later.

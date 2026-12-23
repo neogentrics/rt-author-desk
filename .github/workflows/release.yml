@@ -18,6 +18,9 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    # The Windows runner is Windows Server, which the app does not support; its tests and window check have to get past that.
+    env:
+      RECON_SYSTEM_CHECK: skip
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -25,7 +28,7 @@ jobs:
         include:
           - { name: windows, os: windows-latest, script: 'dist:win', app: 'release/win-unpacked/RT Author Desk.exe', window: 'node --test test/packaged.test.cjs', files: "release/RTAuthorDesk-*-Setup.exe\nrelease/RTAuthorDesk-*-Setup.exe.blockmap\nrelease/RTAuthorDesk-*-Portable.exe\nrelease/latest.yml" }
           - { name: macos, os: macos-latest, script: 'dist:mac', app: 'release/mac-arm64/RT Author Desk.app/Contents/MacOS/RT Author Desk', window: 'node --test test/packaged.test.cjs', files: 'release/*.dmg' }
-          - { name: linux, os: ubuntu-latest, script: 'dist:linux', app: 'release/linux-unpacked/rt-author-desk', window: 'xvfb-run -a node --test test/packaged.test.cjs', files: "release/*.AppImage\nrelease/*.deb\nrelease/latest-linux.yml" }
+          - { name: linux, os: ubuntu-latest, script: 'dist:linux', app: 'release/linux-unpacked/rt-author-desk', window: 'xvfb-run -a node --test test/packaged.test.cjs', files: "release/*.AppImage\nrelease/*.deb\nrelease/*.rpm\nrelease/latest-linux.yml" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +39,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # The .rpm is built with rpmbuild.
+      - name: Make sure rpmbuild is here
+        if: runner.os == 'Linux'
+        run: command -v rpmbuild || (sudo apt-get update && sudo apt-get install -y rpm)
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

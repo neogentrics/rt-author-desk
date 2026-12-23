@@ -20,6 +20,9 @@ jobs:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    # The Windows runner is Windows Server, which the app does not support; its own tests have to get past that.
+    env:
+      RECON_SYSTEM_CHECK: skip
     strategy:
       fail-fast: false
       matrix:
@@ -99,16 +102,43 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The .rpm is built with rpmbuild.
+      - name: Make sure rpmbuild is here
+        if: runner.os == 'Linux'
+        run: command -v rpmbuild || (sudo apt-get update && sudo apt-get install -y rpm)
       - run: npm run ${{ matrix.dist }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       # The self-test below has no window, so this opens the built app's window and checks that it draws: the toolbar, the sidebar, the
       # icons, the fonts and the first screen, with nothing wrong in the console. A build that left out a file the window needs fails here.
+      # GitHub's Windows runners are Windows Server, which is not supported: the real block first, then a made-up old Windows.
+      - name: The installer and portable file turn an unsupported Windows away
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $setup = (Get-Item release/RTAuthorDesk-*-Setup.exe).FullName
+          $portable = (Get-Item release/RTAuthorDesk-*-Portable.exe).FullName
+          $env:RECON_SYSTEM_CHECK_QUIET = '1'
+          foreach ($case in @(@('', '', 'this runner, a server'), @('19044', 'Client', 'Windows 10 21H2'))) {
+            $env:RECON_TEST_WINDOWS_BUILD = $case[0]; $env:RECON_TEST_WINDOWS_TYPE = $case[1]
+            $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+            if ($install.ExitCode -ne 1633) { throw "on $($case[2]) the installer said $($install.ExitCode), not 1633" }
+            if (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'RT Author Desk.exe' -ErrorAction SilentlyContinue) { throw "on $($case[2]) the app was installed anyway" }
+            $run = Start-Process $portable -Wait -PassThru
+            if ($run.ExitCode -ne 1633) { throw "on $($case[2]) the portable file said $($run.ExitCode), not 1633" }
+            Write-Host "turned away: $($case[2])"
+          }
       - name: Open the built app's window
         run: ${{ matrix.window }}
         env:
           RTAD_PACKAGED_APP: ${{ github.workspace }}/${{ matrix.app }}
+          RECON_TEST_WINDOWS_BUILD: '19045'
+          RECON_TEST_WINDOWS_TYPE: Client
       - run: npm run check:install
+        env:
+          RECON_TEST_WINDOWS_BUILD: '19045'
+          RECON_TEST_WINDOWS_TYPE: Client
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,5 +154,6 @@ jobs:
             release/RTAuthorDesk-*.exe
             release/RTAuthorDesk-*.dmg
             release/RTAuthorDesk-*.deb
+            release/RTAuthorDesk-*.rpm
             release/RTAuthorDesk-*.AppImage
           retention-days: 14

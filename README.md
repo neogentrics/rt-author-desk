@@ -62,7 +62,9 @@ own books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| `.exe` installer, or a portable `.exe` | `.dmg` for Apple silicon or Intel | `AppImage` or `.deb` |
+| `.exe` installer, or a portable `.exe` | `.dmg` for Apple silicon or Intel | `AppImage`, `.deb` or `.rpm` |
+
+On Windows you need version 10 22H2 (build 19045) or later, 64-bit, not a server edition. On Linux nothing else has to be installed by hand: the `.deb` and `.rpm` bring in what they need, and the AppImage needs no libfuse2.
 
 **If you have 1.2.2 or earlier on Windows or as the Linux AppImage, download and install this version by hand once:** those versions never found an update.
 
