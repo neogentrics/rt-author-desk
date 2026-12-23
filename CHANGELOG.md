@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-23
+
+### Fixed
+
+- The calculator had no royalty card for Amazon KDP hardcovers, so it could work out a hardcover's printing cost and then not say what it earns. It has one now, read on KDP's own page.
+- A black ink KDP paperback of 109 or 110 pages was charged a few cents too much to print. KDP's flat figure runs to 110 pages on Amazon.com.
+- A KDP paperback price above $250, which KDP does not accept, is no longer offered.
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

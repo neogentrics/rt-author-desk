@@ -159,6 +159,18 @@ test('your own card wins over the shipped one, shows what it replaced, and is ke
   library.close();
 });
 
+test('a KDP hardcover earns by its own card, with the printing cost worked out, up to the $250 ceiling', () => {
+  const { library, calc } = start();
+  // KDP's own example: a 300 page hardcover in black ink costs 9.25 to print. 0.60 x 20.00 = 12.00, less 9.25 = 2.75
+  const earned = calc.earn({ ...KDP, format: 'hardcover', channel: 'Amazon.com', price: '20.00', pages: '300', trim: '6 x 9' });
+  assert.deepEqual(earned.options.filter((o) => o.eligible).map((o) => [o.rate, o.royalty.amount]), [['0.60', '2.75']]);
+  for (const format of ['hardcover', 'paperback']) {
+    const dear = calc.earn({ ...KDP, format, channel: 'Amazon.com', price: '250.01', printingCost: '9.25' });
+    assert.deepEqual(dear.options.filter((o) => o.eligible), [], `${format} above the ceiling`);
+  }
+  library.close();
+});
+
 test('a card of your own that makes no sense is refused in words', () => {
   const { library, calc } = start();
   const good = { name: 'x', store_id: 'store-kdp', format: 'paperback', channel: 'Direct', currency: 'USD', options: [{ name: 'Rate', rate: '0.5', deduct: [] }] };
