@@ -15,7 +15,7 @@ test('printing: the figures KDP publishes, by pages, ink and trim', () => {
   assert.equal(cost({ pages: 100, ink: 'standard color' }), '35500/4');
   assert.equal(cost({ pages: 300, format: 'hardcover' }), '9250/3', 'the example on KDP\'s own page: 9.25');
   assert.match(cost({ pages: 900 }), /24 to 828 pages/);
-  assert.match(cost({ pages: '' }), /number of pages/);
+  assert.equal(printingCost({ ...base, pages: '' }), null, 'with no page count the figure is asked for, the same way for every store');
   assert.equal(printingCost({ ...base, storeId: 'store-bn', pages: 300 }), null, 'a store with no table is left to the typed figure');
 });
 

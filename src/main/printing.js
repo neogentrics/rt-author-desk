@@ -17,12 +17,12 @@ function trimInches(text) {
 
 const hasTable = (storeId, format, currency) => tables.some((t) => t.store_id === storeId && t.format === format && t.currency === currency);
 
-// { cost: { digits, scale }, how, source }, or { why } in words, or null when the app has no table for this store.
+// { cost: { digits, scale }, how, source }, or { why } in words, or null when the app has no table for this store or no page count.
 function printingCost({ storeId, format, currency, pages, trim, ink = 'black', paper = '' }) {
   const table = tables.find((t) => t.store_id === storeId && t.format === format && t.currency === currency);
   if (!table) return null;
   const typed = String(pages ?? '').trim();
-  if (!typed) return { why: 'Enter the printing cost per copy, or the number of pages so it can be worked out.' };
+  if (!typed) return null; // nothing to work it out from: the calculator asks for the figure, the same way for every store
   if (!/^\d{1,5}$/.test(typed) || Number(typed) < 1) return { why: 'The number of pages has to be a whole number.' };
   const count = Number(typed) + (Number(typed) % 2); // a printed book has an even number of pages: an odd count is printed one up
   const kind = ink === 'black' && /groundwood/i.test(paper) && table.inks.groundwood ? 'groundwood' : ink;
