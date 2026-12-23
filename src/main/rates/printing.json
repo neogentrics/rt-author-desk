@@ -1,0 +1,169 @@
+{
+  "about": "What a store charges to print one copy: fixed + pages x per page. Read from the store's own page on the day given; a store with no table here has its figure typed in.",
+  "tables": [
+    {
+      "store_id": "store-kdp",
+      "format": "paperback",
+      "currency": "USD",
+      "large_over": {
+        "width": "6.12",
+        "height": "9"
+      },
+      "source": {
+        "title": "KDP: paperback printing cost",
+        "url": "https://kdp.amazon.com/en_US/help/topic/G201834340",
+        "checked": "2026-12-23"
+      },
+      "inks": {
+        "black": [
+          {
+            "from": 24,
+            "to": 108,
+            "regular": [
+              "2.30",
+              "0"
+            ],
+            "large": [
+              "2.84",
+              "0"
+            ]
+          },
+          {
+            "from": 110,
+            "to": 828,
+            "regular": [
+              "1.00",
+              "0.012"
+            ],
+            "large": [
+              "1.00",
+              "0.017"
+            ]
+          }
+        ],
+        "groundwood": [
+          {
+            "from": 24,
+            "to": 112,
+            "regular": [
+              "2.23",
+              "0"
+            ],
+            "large": [
+              "2.75",
+              "0"
+            ]
+          },
+          {
+            "from": 114,
+            "to": 828,
+            "regular": [
+              "1.00",
+              "0.0114"
+            ],
+            "large": [
+              "1.00",
+              "0.0162"
+            ]
+          }
+        ],
+        "premium color": [
+          {
+            "from": 24,
+            "to": 40,
+            "regular": [
+              "3.60",
+              "0"
+            ],
+            "large": [
+              "4.20",
+              "0"
+            ]
+          },
+          {
+            "from": 42,
+            "to": 828,
+            "regular": [
+              "1.00",
+              "0.065"
+            ],
+            "large": [
+              "1.00",
+              "0.08"
+            ]
+          }
+        ],
+        "standard color": [
+          {
+            "from": 72,
+            "to": 600,
+            "regular": [
+              "1.00",
+              "0.0255"
+            ],
+            "large": [
+              "1.00",
+              "0.0402"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "store_id": "store-kdp",
+      "format": "hardcover",
+      "currency": "USD",
+      "large_over": {
+        "width": "6.12",
+        "height": "9"
+      },
+      "source": {
+        "title": "KDP: hardcover printing cost",
+        "url": "https://kdp.amazon.com/en_US/help/topic/GHT976ZKSKUXBB6H",
+        "checked": "2026-12-23"
+      },
+      "inks": {
+        "black": [
+          {
+            "from": 75,
+            "to": 108,
+            "regular": [
+              "6.80",
+              "0"
+            ],
+            "large": [
+              "7.49",
+              "0"
+            ]
+          },
+          {
+            "from": 110,
+            "to": 550,
+            "regular": [
+              "5.65",
+              "0.012"
+            ],
+            "large": [
+              "5.65",
+              "0.017"
+            ]
+          }
+        ],
+        "premium color": [
+          {
+            "from": 75,
+            "to": 550,
+            "regular": [
+              "5.65",
+              "0.065"
+            ],
+            "large": [
+              "5.65",
+              "0.080"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- The calculator can start from a book: choose an edition and its pages, trim and price are filled in, and for Amazon KDP paperbacks and hardcovers in US dollars the printing cost is worked out from KDP's published table, showing the sum and where it came from (#64).
+
 ### Changed
 
 - If the app is ended without being asked (a Linux sign-out does this), what you had typed and not saved is offered back at the next start. It is kept inside your library, not in a separate file.

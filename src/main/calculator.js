@@ -6,6 +6,7 @@
 //
 // Everything is worked out exactly and rounded once, at the end, the way a store's own calculator does it.
 const shipped = require('./rates/cards.json');
+const printingTables = require('./printing');
 const { exponentOf, format, money, parseDecimal, readTyped, roundTo, toDecimalString } = require('../shared/money');
 const { isRealDate } = require('../shared/dates');
 
@@ -143,26 +144,27 @@ class Calculator {
 
   // The royalty on one copy at a price, under each option the card offers. Options the price doesn't qualify for are
   // listed too, with the reason, because a price just under a line is exactly what you want to see.
-  earn({ storeId, format: kind, channel, currency, price, date = this.#today(), printingCost, fileMb } = {}) {
+  earn({ storeId, format: kind, channel, currency, price, date = this.#today(), printingCost, fileMb, pages, trim, ink, paper } = {}) {
     const card = this.#cardFor({ storeId, format: kind, channel, currency, date });
     const listed = this.#price(price, currency);
-    const inputs = this.#inputs(card, { printingCost, fileMb, currency });
+    const inputs = this.#inputs(card, { printingCost, fileMb, currency, pages, trim, ink, paper });
     const options = card.options.map((option) => this.#appraise(card, option, listed, inputs));
     const eligible = options.filter((o) => o.eligible);
     const best = eligible.reduce((top, o) => (!top || BigInt(o.royalty.minor) > BigInt(top.royalty.minor) ? o : top), null);
     return {
       card: this.#summary(card), date, price: this.#one(listed), options,
       best: best ? best.name : null,
+      printing: inputs.worked,
       lines: this.#lines(card, options, listed, inputs),
       says: 'An estimate for planning. The store\'s own report is what counts.',
     };
   }
 
   // The price to charge to earn a given amount on each copy, under each option, rounded up to the next cent.
-  target({ storeId, format: kind, channel, currency, want, date = this.#today(), printingCost, fileMb } = {}) {
+  target({ storeId, format: kind, channel, currency, want, date = this.#today(), printingCost, fileMb, pages, trim, ink, paper } = {}) {
     const card = this.#cardFor({ storeId, format: kind, channel, currency, date });
     const wanted = this.#price(want, currency, 'The amount you want to earn');
-    const inputs = this.#inputs(card, { printingCost, fileMb, currency });
+    const inputs = this.#inputs(card, { printingCost, fileMb, currency, pages, trim, ink, paper });
     const places = exponentOf(currency);
     const options = card.options.map((option) => {
       const rate = dec(option.rate, 'A rate');
@@ -192,7 +194,7 @@ class Calculator {
     });
     const possible = options.filter((o) => o.possible);
     const cheapest = possible.reduce((low, o) => (!low || BigInt(o.price.minor) < BigInt(low.price.minor) ? o : low), null);
-    return { card: this.#summary(card), date, wanted: this.#one(wanted), options, cheapest: cheapest ? cheapest.name : null };
+    return { card: this.#summary(card), date, wanted: this.#one(wanted), options, cheapest: cheapest ? cheapest.name : null, printing: inputs.worked };
   }
 
   // ---- Inside ---------------------------------------------------------------------------------------------------------
@@ -258,12 +260,20 @@ class Calculator {
     return amount;
   }
 
-  // What a card needs from the person: the printing cost for print, the file size for an ebook.
-  #inputs(card, { printingCost, fileMb, currency }) {
+  // What a card needs from the person: the printing cost for print, the file size for an ebook. A printing cost left empty is worked out
+  // from the pages and trim where the app has that store's table; a figure that is typed always wins.
+  #inputs(card, { printingCost, fileMb, currency, pages, trim, ink, paper }) {
     const uses = (kind) => card.options.some((o) => (o.deduct ?? []).includes(kind));
     const out = {};
-    if (uses('printing')) {
-      if (printingCost == null || String(printingCost).trim() === '') throw new CalculatorError("Enter the printing cost per copy. KDP's own printing cost calculator gives it for your page count and ink.");
+    const blank = printingCost == null || String(printingCost).trim() === '';
+    const worked = uses('printing') && blank ? printingTables.printingCost({ storeId: card.store_id, format: card.format, currency, pages, trim, ink, paper }) : null;
+    if (worked) {
+      if (worked.why) throw new CalculatorError(worked.why);
+      out.printing = worked.cost;
+      const places = exponentOf(currency);
+      out.worked = { amount: this.#one(money(roundTo(worked.cost, places), currency)), how: worked.how, source: worked.source };
+    } else if (uses('printing')) {
+      if (blank) throw new CalculatorError("Enter the printing cost per copy. The store's own printing cost calculator gives it for your page count and ink.");
       const cost = typed(printingCost, 'The printing cost');
       if (cost.digits < 0n) throw new CalculatorError("The printing cost can't be negative.");
       out.printing = cost;

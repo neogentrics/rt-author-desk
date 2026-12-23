@@ -186,10 +186,20 @@
     const price = text('calc-price', memory.price);
     const want = text('calc-want', memory.want);
     const priceLabel = h('label', { for: 'calc-price' }, 'List price');
+    const editions = await AD.call('calculatorEditions');
+    const book = h('select', { id: 'calc-book' }, h('option', { value: '' }, 'None: I will type the figures'), editions.map((e) => h('option', { value: e.id }, e.label)));
+    book.value = editions.some((e) => e.id === memory.book) ? memory.book : '';
+    const pages = text('calc-pages', memory.pages);
+    const trim = h('input', { id: 'calc-trim', type: 'text', autocomplete: 'off', placeholder: '6 x 9', value: memory.trim ?? '' });
+    const ink = h('select', { id: 'calc-ink' }, [['black', 'Black'], ['premium color', 'Premium color'], ['standard color', 'Standard color']].map(([v, t]) => h('option', { value: v }, t)));
+    ink.value = memory.ink ?? 'black';
     const wantLabel = h('label', { for: 'calc-want' }, 'What you want to earn on each copy');
 
     const field = (label, control, help, hidden = false) => h('div', { class: 'field', hidden }, typeof label === 'string' ? h('label', { for: control.id }, label) : label, control, help ? h('p', { class: 'help' }, help) : null);
-    const printingField = field('Printing cost per copy', printing, 'Needed for a printed book. The store\'s own printing cost calculator gives it for your page count and ink.', true);
+    const printingField = field('Printing cost per copy', printing, 'Leave empty to work it out from the pages and trim, where the app has the store\'s table (Amazon KDP, US dollars). A figure typed here is used instead, for every store shown.', true);
+    const pagesField = field('Pages', pages, null, true);
+    const trimField = field('Trim size', trim, 'Width x height, in inches.', true);
+    const inkField = field('Ink', ink, null, true);
     const sizeField = field('Ebook file size in MB', size, 'Needed for an ebook. It sets the delivery cost, and the lowest price some rates allow.', true);
 
     const problem = h('p', { class: 'error', role: 'alert', hidden: true });
@@ -201,7 +211,7 @@
     const wantOut = h('div');
     const rates = h('div');
 
-    const save = () => remember({ format: format.value, price: price.value, want: want.value, printing: printing.value, size: size.value });
+    const save = () => remember({ format: format.value, price: price.value, want: want.value, printing: printing.value, size: size.value, book: book.value, pages: pages.value, trim: trim.value, ink: ink.value });
     const cardsNow = () => state.cards.filter((c) => c.format === format.value && c.currency === currency.value);
     const clearEarn = () => { earnProblem.hidden = true; earnProblem.textContent = ''; earnStatus.textContent = ''; earnOut.replaceChildren(); };
     const clearWant = () => { wantProblem.hidden = true; wantProblem.textContent = ''; wantStatus.textContent = ''; wantOut.replaceChildren(); };
@@ -211,6 +221,7 @@
     function showNeeds() {
       const now = cardsNow();
       printingField.hidden = !now.some(needsPrinting);
+      for (const f of [pagesField, trimField, inkField]) f.hidden = printingField.hidden;
       sizeField.hidden = !now.some(needsSize);
       priceLabel.textContent = `List price${currency.value ? ` (${currency.value})` : ''}`;
       wantLabel.textContent = `What you want to earn on each copy${currency.value ? ` (${currency.value})` : ''}`;
@@ -269,7 +280,22 @@
       clear();
     }
 
-    const args = (card, extra) => ({ storeId: card.store_id, format: card.format, channel: card.channel, currency: card.currency, date: state.date, printingCost: printing.value, fileMb: size.value, ...extra });
+    const args = (card, extra) => ({ storeId: card.store_id, format: card.format, channel: card.channel, currency: card.currency, date: state.date, printingCost: printing.value, fileMb: size.value, pages: pages.value, trim: trim.value, ink: ink.value, paper: chosen()?.paper ?? '', ...extra });
+
+    const chosen = () => editions.find((e) => e.id === book.value);
+    // Choosing a book fills in what the app already holds about it; a box the app knows nothing for is emptied, never left with another book's figure.
+    function fillFromBook() {
+      const edition = chosen();
+      if (!edition) return;
+      if ([...format.options].some((o) => o.value === edition.format)) { format.value = edition.format; fillCurrencies(); }
+      pages.value = edition.pages ?? '';
+      trim.value = edition.trim;
+      printing.value = '';
+      const prices = edition.prices.filter((p) => p.currency === currency.value);
+      price.value = (prices.find((p) => p.storeId === 'store-kdp') ?? prices[0])?.amount ?? '';
+    }
+
+    const workedNote = (answer) => answer.printing ? h('p', { class: 'note' }, `Printing cost ${answer.printing.amount.shown}: ${answer.printing.how}. From `, outside(answer.printing.source.url, answer.printing.source.title), `, read ${dayText(answer.printing.source.checked)}.`) : null;
 
     // One call for each card that applies. A card that can't be worked out says why in its own place, unless every card says the same thing,
     // which is then said once (a price that is not a number).
@@ -303,6 +329,7 @@
             h('td', { class: 'num mono' }, o.eligible ? o.royalty.shown : none('not at this price')),
             h('td', null, o.eligible ? (BigInt(o.royalty.minor) <= 0n ? 'At this price a copy earns nothing or loses money.' : '') : o.why)))))),
         answer.lines.map((line) => h('p', { class: 'note' }, h('strong', null, 'Worth knowing: '), line.says)),
+        workedNote(answer),
         sourceNote(card));
     }
 
@@ -318,6 +345,7 @@
             h('td', { class: 'num mono' }, o.possible ? o.price.shown : none('not possible')),
             h('td', { class: 'num mono' }, o.possible ? o.royalty.shown : none('not possible')),
             h('td', null, o.note ?? '')))))),
+        workedNote(answer),
         sourceNote(card));
     }
 
@@ -358,7 +386,8 @@
     currency.addEventListener('change', () => { showNeeds(); clear(); });
     date.addEventListener('change', () => { state.date = date.value || todayText(); load(); });
     for (const el of [price, want]) el.addEventListener('change', save);
-    for (const el of [printing, size]) el.addEventListener('change', () => { save(); clear(); }); // the cost and the size are part of both answers
+    for (const el of [printing, size, pages, trim, ink]) el.addEventListener('change', () => { save(); clear(); }); // each is part of both answers
+    book.addEventListener('change', () => { fillFromBook(); clear(); save(); });
 
     const section = (id, title, ...children) => h('section', { class: 'card', 'aria-labelledby': id }, h('h2', { id }, title), ...children);
     const asForm = (onSubmit, ...children) => {
@@ -373,11 +402,12 @@
       h('p', { class: 'lead' }, 'What a price earns on each copy, and what to charge to earn what you want. It is an estimate for planning: the store\'s own report is what counts.'),
       problem,
       section('calc-book-h', 'The book and the date',
+        editions.length ? field('Book and edition', book, 'Fills in its pages, trim and price.') : null,
         h('div', { class: 'row start' },
           field('Format', format),
           field('Currency', currency),
           field('Rates in force on', date, 'A store\'s rates change over time, and the card in force on this date is used.')),
-        h('div', { class: 'row start' }, printingField, sizeField)),
+        h('div', { class: 'row start' }, pagesField, trimField, inkField, printingField, sizeField)),
       section('calc-earn-h', 'What a price earns',
         asForm(workOut, h('div', { class: 'row start' }, field(priceLabel, price), h('button', { type: 'submit', class: 'primary', id: 'calc-earn' }, 'Work it out')), earnProblem),
         earnStatus, earnOut),

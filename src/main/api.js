@@ -151,6 +151,15 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     rateCards: ({ date } = {}) => calculator.cards({ date }),
     earn: (args) => calculator.earn(args),
     priceFor: (args) => calculator.target(args),
+    // Each edition with what the calculator can fill in from it: pages, trim and the prices in force today.
+    calculatorEditions: () => {
+      const listings = library.list('listings');
+      return library.list('editions').map((edition) => ({
+        id: edition.id, format: edition.format, label: catalog.describeEdition(edition.id),
+        pages: edition.page_count ?? null, trim: edition.trim_size, paper: edition.paper,
+        prices: listings.filter((l) => l.edition_id === edition.id).flatMap((l) => priceRows(l.id).map((p) => ({ storeId: l.store_id, currency: p.currency, amount: p.amount }))),
+      })).sort((x, y) => x.label.localeCompare(y.label));
+    },
     saveRateCard: (fields) => calculator.saveOwnCard(fields),
     removeRateCard: ({ id }) => (calculator.removeOwnCard(id), true),
 
