@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Readers for Google Play Books' Sales Transaction report and Draft2Digital's detail report, built from each store's list of columns and marked as not yet checked on a real file (#67). Kobo, Apple Books and ACX publish no such list, so their reports still go through Match your columns.
 - The calculator can start from a book: choose an edition and its pages, trim and price are filled in, and for Amazon KDP paperbacks and hardcovers in US dollars the printing cost is worked out from KDP's published table, showing the sum and where it came from (#64).
 
 ### Changed
