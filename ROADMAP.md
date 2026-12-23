@@ -31,7 +31,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.2](#v12--every-store) | Every store | **Part released as 1.2.0 on 22 November 2026.** Match your columns, the notice when a kept layout no longer fits, and Reports due are built. **1.2.1, on 27 November 2026,** added readers for Lulu and Barnes & Noble Press, built from each store's description, to be confirmed on real files. The other readers are still to do |
 | v1.4 | Fixes from testing 1.3.0 | **Released as 1.4.0 on 23 December 2026.** Closing never loses work, a Fedora `.rpm`, and the problems found testing 1.3.0 |
 | v1.5 | Calculator, readers, distribution and Claude | **Released as 1.5.0 on 23 December 2026.** The calculator from a book, two more report readers, where services send your books, upload folders and Connect Claude |
-| [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | Planned |
+| [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | **Started.** Accounts and what they cost are built. The checklist, the vault and the app lock are still to do |
 | [v1.7](#v17--what-a-book-really-made) | What a book really made | Planned |
 | [v1.8](#v18--launch-a-book) | Launch a book | Planned |
 | [v1.9](#v19--the-recon-towers-suite) | The Recon Towers suite | Planned |
@@ -189,6 +189,8 @@ and nothing is half imported.
 ## v1.6 — Accounts and the vault
 
 🙋 Every service the business uses, and the logins for them, kept safe.
+
+**Where it stands.** The list of accounts, what they cost a year, and renewals on the Desk are built. They hold no passwords. The business checklist, the vault, the ways back in and the app lock are not built yet.
 
 | Feature | Size | Details |
 |---|:-:|---|

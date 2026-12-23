@@ -2,7 +2,7 @@
 // The Trash: what was removed waits here for 30 days, and comes back exactly as it was.
 (() => {
   const { h } = AD;
-  const KIND = { book: 'Book', edition: 'Edition', listing: 'Listing' };
+  const KIND = { book: 'Book', edition: 'Edition', listing: 'Listing', account: 'Account' };
 
   AD.routes.trash = async () => {
     const items = await AD.call('trash');
@@ -11,7 +11,7 @@
         items.length ? h('button', { class: 'danger', onclick: async () => {
           if (await AD.confirm(`This removes ${AD.plural(items.length, 'thing')} for good. It can't be undone.`, 'Empty the Trash')) AD.act(async () => AD.toast(`Removed ${AD.plural(await AD.call('emptyTrash'), 'thing')} for good.`));
         } }, 'Empty the Trash') : null),
-      h('p', { class: 'lead' }, 'Books, editions and listings you remove wait here for 30 days. Bring one back and it returns exactly as it was, with its prices, recordings and numbers.'),
+      h('p', { class: 'lead' }, 'Books, editions, listings and accounts you remove wait here for 30 days. Bring one back and it returns exactly as it was, with its prices, recordings and numbers.'),
     ];
     if (!items.length) {
       out.push(AD.emptyCard('The Trash is empty', 'Nothing you remove is lost straight away: it waits here for 30 days first.'));

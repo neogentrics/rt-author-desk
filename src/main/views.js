@@ -3,6 +3,7 @@
 // Desk. Plain functions of the library and a date, so each is tested without a window.
 const { PLACES, feedsOf } = require('../shared/distribution');
 const { FROM_ACX, takes } = require('../shared/store-formats');
+const { Accounts } = require('./accounts');
 const { Catalog } = require('./catalog');
 const { findClashes } = require('./clashes');
 const { earnedIn } = require('./royalties');
@@ -219,6 +220,8 @@ function desk(library, { today, locale }) {
     // Reports to download: the stores whose next report is ready. Last month's earnings are the sales reports' estimates.
     reportsDue: reportSchedule(library, today).filter((r) => r.due),
     reportsComing: reportSchedule(library, today).filter((r) => !r.due),
+    // Accounts that renew in the next 30 days, or whose date has passed.
+    renewals: new Accounts(library).renewals({ today, locale }),
     lastMonth: lastMonth(library, today, locale),
   };
 }
