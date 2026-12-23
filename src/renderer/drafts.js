@@ -29,7 +29,8 @@
   function watch(dialog, title) {
     const was = snapshot(dialog);
     if (!Object.keys(was).length) return;
-    const place = location.hash;
+    // A fresh start has no hash, and "#/" is that same first screen.
+    const place = location.hash.replace(/^#\/?$/, '');
     // The same window, on the same screen, holding the same things before anything was typed: the same record.
     const key = JSON.stringify([title, place, was]);
     let timer = null;
