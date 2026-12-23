@@ -16,6 +16,10 @@
   });
   const report = () => window.desk.reportUnsaved(AD.forms.holding());
   AD.forms = guardForms({ ask, onChange: () => report() });
-  window.desk.onCloseSave(() => AD.forms.confirmAll());
+  window.desk.onCloseSave(async () => {
+    const ok = await AD.forms.confirmAll();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // a closed window drops its kept copy (drafts.js) on the next turn
+    return ok;
+  });
   report();
 })();

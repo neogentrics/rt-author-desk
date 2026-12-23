@@ -56,6 +56,8 @@
       AD.forms.add(dialog, { dismiss: '[data-dismiss]', ...(sticky ? { changed: () => typed } : {}) });
     }
     dialog.showModal();
+    // Not for a window that redraws itself: what it holds came from a file, and can't be put back.
+    if (guard && !sticky) AD.drafts?.watch(dialog, title);
     return dialog;
   };
 

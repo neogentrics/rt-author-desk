@@ -46,6 +46,24 @@ class Library {
     this.db = null;
   }
 
+  // What was typed and not saved when the app last stopped without asking (renderer/drafts.js). Kept in the library itself, so it is as
+  // private as the library is, and locked with it.
+  drafts() {
+    return this.db.prepare("SELECT value FROM meta WHERE key LIKE 'draft:%' ORDER BY key").all().map((row) => JSON.parse(row.value));
+  }
+
+  keepDraft(draft) {
+    const value = JSON.stringify(draft);
+    if (typeof draft?.key !== 'string' || value.length > 100_000) return false;
+    this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`draft:${draft.key}`, value);
+    return true;
+  }
+
+  dropDraft(key) {
+    this.db.prepare('DELETE FROM meta WHERE key = ?').run(`draft:${key}`);
+    return true;
+  }
+
   info() {
     const meta = Object.fromEntries(this.db.prepare('SELECT key, value FROM meta').all().map((row) => [row.key, row.value]));
     return { id: meta.library_id, createdAt: meta.created_at, step: this.db.pragma('user_version', { simple: true }), ...databaseInfo(this.db) };

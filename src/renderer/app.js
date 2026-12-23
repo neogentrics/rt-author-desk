@@ -110,6 +110,9 @@
       return;
     }
     await AD.refresh();
-    if (!AD.state.sample) AD.maybeWelcome(settings);
+    if (!AD.state.sample) {
+      AD.maybeWelcome(settings);
+      AD.drafts.offer().catch(() => {}); // a library that cannot say has nothing to offer
+    }
   })();
 })();

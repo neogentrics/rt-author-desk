@@ -1948,3 +1948,36 @@ e2e('Closing never loses work: something typed is asked about on Esc, Cancel and
   await app.click('#guard-discard');
   await app.until("!document.querySelector('dialog[open]')", 'the form to go once thrown away');
 });
+
+test('what was typed is kept when the app is ended without being asked, and put back where it was typed', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 90_000 }, async () => {
+  const fs = require('node:fs');
+  const userData = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'rt-author-desk-draft-'));
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const title = "document.querySelector('dialog[open] form input')";
+  let app = await launch({ userData });
+  const endAndStartAgain = async () => { await wait(1200); app.kill(); await app.close(); app = await launch({ userData }); };
+  try {
+    await app.run('void AD.addBook()');
+    await app.until(title, 'the form');
+    await app.run(`(() => { const el = ${title}; el.focus(); el.value = 'Half a title'; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await endAndStartAgain();
+    await app.until("document.querySelector('[data-draft=go]')", 'the offer to get it back');
+    assert.match(await app.run("document.querySelector('dialog[open]').textContent"), /Half a title/);
+    await app.click('[data-draft=go]');
+    await app.until("!document.querySelector('dialog[open]')", 'the offer to close');
+    await app.run('void AD.addBook()');
+    await app.until(`${title}?.value === 'Half a title'`, 'the words to be put back');
+    await app.until("document.querySelector('#draft-back')", 'the line saying so');
+    await app.key('Escape');
+    await app.until("document.querySelector('#guard-ask')", 'the question, since it is still not saved');
+    await app.click('#guard-discard');
+    await app.until("!document.querySelector('dialog[open]')", 'the form to go');
+    await endAndStartAgain();
+    await wait(1000);
+    assert.equal(await app.run("Boolean(document.querySelector('[data-draft=go]'))"), false, 'what was thrown away is not offered again');
+    assert.deepEqual(app.problems, []);
+  } finally {
+    await app.close();
+    fs.rmSync(userData, { recursive: true, force: true });
+  }
+});
