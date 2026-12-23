@@ -134,7 +134,7 @@ function runChecks(dir, version) {
   const root = path.join(__dirname, '..', '..');
   if (/app\.asar$/.test(root)) {
     const found = fs.readdirSync(root).sort();
-    check('the app carries only what it needs', JSON.stringify(found) === JSON.stringify(['LICENSE', 'THIRD_PARTY_NOTICES.md', 'node_modules', 'package.json', 'src']), found.join(' '));
+    check('the app carries only what it needs', JSON.stringify(found) === JSON.stringify(['CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'node_modules', 'package.json', 'src']), found.join(' '));
   }
 
   return { checks, versions: { sqlite: info.sqlite, cipher: info.cipher, step: info.step } };
