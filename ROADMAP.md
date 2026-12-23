@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0 and 1.4.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and 1.4 comes next. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0 and 1.5.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so 1.6 comes next. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]
@@ -30,7 +30,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.1](#v11--the-money) | The money | **Part released as 1.1.0 on 22 November 2026.** KDP import and royalties, the calculator with your own rate cards, and one price check. Barnes & Noble Press's reader followed in 1.2.1, to be confirmed on a real file. The other stores' readers, two price checks and the test against real reports are still to do |
 | [v1.2](#v12--every-store) | Every store | **Part released as 1.2.0 on 22 November 2026.** Match your columns, the notice when a kept layout no longer fits, and Reports due are built. **1.2.1, on 27 November 2026,** added readers for Lulu and Barnes & Noble Press, built from each store's description, to be confirmed on real files. The other readers are still to do |
 | v1.4 | Fixes from testing 1.3.0 | **Released as 1.4.0 on 23 December 2026.** Closing never loses work, a Fedora `.rpm`, and the problems found testing 1.3.0 |
-| v1.5 | Calculator, readers, distribution and Claude | Built, not yet released |
+| v1.5 | Calculator, readers, distribution and Claude | **Released as 1.5.0 on 23 December 2026.** The calculator from a book, two more report readers, where services send your books, upload folders and Connect Claude |
 | [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | Planned |
 | [v1.7](#v17--what-a-book-really-made) | What a book really made | Planned |
 | [v1.8](#v18--launch-a-book) | Launch a book | Planned |

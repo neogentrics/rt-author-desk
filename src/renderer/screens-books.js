@@ -43,6 +43,8 @@
       fields: [
         { name: 'title', label: 'Title', required: true },
         { name: 'subtitle', label: 'Subtitle' },
+        { name: 'description', label: 'Description', type: 'textarea', help: 'The text a store shows. It goes in the upload folder.' },
+        { name: 'keywords', label: 'Keywords', help: 'With commas between.' },
         { name: 'series_id', label: 'Series', type: 'select', options: AD.options(names.series, (s) => s.name), blank: '(not in a series)', create: AD.creatable.series },
         { name: 'series_number', label: 'Number in the series' },
         { name: 'pen_name_id', label: 'Pen name', type: 'select', options: AD.options(names.penNames, (p) => p.name), blank: '(none)', create: AD.creatable.penName },
@@ -192,10 +194,10 @@
   }
 
   // A new listing starts as live when the book is, so a back catalogue isn't a row of squares to change by hand.
-  async function addListing(page, edition, store, throughAcx = false) {
+  async function addListing(page, edition, store, through = null) {
     const out = edition.release_date && edition.release_date > new Date().toLocaleDateString('en-CA');
     const preset = { status: page.book.business_status === 'live' && !out ? 'live' : 'planned', route: 'direct' };
-    if (throughAcx) Object.assign(preset, { route: 'distributor', via_store_id: 'store-acx' });
+    if (through) Object.assign(preset, { route: 'distributor', via_store_id: through });
     const saved = await listingForm(edition, store, null, page.stores, preset);
     if (saved && store.id === 'store-acx') await offerAcxSpread(page, edition);
     return saved;
@@ -226,15 +228,27 @@
   }
 
   async function listingForm(edition, store, listing, stores, preset = { status: 'planned', route: 'direct' }) {
+    // The places this service can send the book to, each off until the author says it is switched on there (#56).
+    const channels = edition.channels?.[store.id] ?? [];
+    const on = String(listing?.reaches ?? '').split(',').filter(Boolean);
+    const ticks = Object.fromEntries(channels.map((c) => [`reach:${c.id}`, on.includes(c.id)]));
+    const withTicks = (fields) => {
+      const out = { ...fields };
+      const changed = channels.some((c) => `reach:${c.id}` in out);
+      const reaches = channels.filter((c) => out[`reach:${c.id}`] ?? ticks[`reach:${c.id}`]).map((c) => c.id).join(',');
+      for (const c of channels) delete out[`reach:${c.id}`];
+      return changed ? { ...out, reaches } : out;
+    };
     const saved = await AD.form({
       title: listing ? `Edit the listing on ${store.name}` : `List this ${edition.format} on ${store.name}`,
-      values: listing ?? preset,
+      values: { ...(listing ?? preset), ...ticks },
       fields: [
         { name: 'status', label: 'Status', type: 'select', required: true, blank: '(choose)', options: choices(['planned', 'pre-order', 'live', 'pulled']) },
         { name: 'store_item_id', label: 'Its ID on the store', help: 'An ASIN or a store\'s own number.' },
         { name: 'url', label: 'Link', placeholder: 'https://', type: 'url' },
         { name: 'route', label: 'How it gets there', type: 'select', options: [{ value: 'direct', label: 'Directly, from your own account' }, { value: 'distributor', label: 'Through a distributor' }], blank: '(choose)' },
         { name: 'via_store_id', label: 'Which distributor', type: 'select', options: AD.options(stores.filter((s) => s.id !== store.id), (s) => s.name), blank: '(none)' },
+        ...channels.map((c) => ({ name: `reach:${c.id}`, label: `${store.name} also sends it to ${c.name}`, type: 'checkbox' })),
         { name: 'publisher_shown', label: 'Publisher name the store shows' },
         { name: 'program', label: 'Program', help: 'Such as an exclusive term.' },
         { name: 'program_exclusive', label: 'The program is exclusive', type: 'checkbox' },
@@ -247,7 +261,7 @@
         { name: 'release_date', label: 'Release date on this store', type: 'date' },
         { name: 'notes', label: 'Notes', type: 'textarea' },
       ],
-      onSubmit: (fields) => AD.call('saveListing', listing ? fields : { ...fields, edition_id: edition.id, store_id: store.id }),
+      onSubmit: (fields) => AD.call('saveListing', listing ? withTicks(fields) : { ...withTicks(fields), edition_id: edition.id, store_id: store.id }),
     });
     return saved;
   }
@@ -343,8 +357,8 @@
     if (!grid.rows.length) return h('p', { class: 'note' }, 'Add an edition first. Then each store will appear here.');
     const clashKeys = new Set(grid.clashes.filter((c) => c.severity === 'problem').map((c) => c.key));
     return h('div', { class: 'tablewrap', tabindex: '0', role: 'region', 'aria-label': 'Where each edition is sold' }, h('table', null,
-      h('caption', { class: 'note' }, 'Editions down the side, stores across the top. An empty square is a gap.'),
-      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Edition'), grid.stores.map((s) => h('th', { scope: 'col' }, s.name)))),
+      h('caption', { class: 'note' }, 'Editions down the side, stores across the top. An empty square is a gap. "Expected" means a service should put it there; add the listing once you have seen it.'),
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Edition'), grid.stores.map((s) => h('th', { scope: 'col' }, s.name)), grid.places.map((p) => h('th', { scope: 'col' }, p.name)))),
       h('tbody', null, grid.rows.map((row) => {
         const edition = page.editions.find((e) => e.id === row.edition.id);
         return h('tr', null,
@@ -352,23 +366,67 @@
           grid.stores.map((store) => {
             const here = row.cells[store.id];
             const shut = row.closed[store.id];
+            const expected = !here.length && row.via[store.id];
+            const through = expected ? expected.map((f) => f.name).join(' and ') : '';
             if (shut) return h('td', { class: 'cell', title: shut }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, shut));
             const bad = here.some((c) => c.clashes.some((k) => clashKeys.has(k)));
-            const label = here.length ? `${cap(edition.format)} on ${store.name}: ${here.map((c) => c.status).join(', ')}. Open.` : `${cap(edition.format)} is not on ${store.name}. List it.`;
+            const label = here.length ? `${cap(edition.format)} on ${store.name}: ${here.map((c) => c.status).join(', ')}. Open.` : expected ? `${cap(edition.format)} on ${store.name}: listed via ${through}, expected. Add the listing once you have seen it there.` : `${cap(edition.format)} is not on ${store.name}. List it.`;
             return h('td', { class: `cell ${here.length ? '' : 'gap'} ${bad ? 'has-problem' : ''}` },
               h('button', { class: 'cellbtn', 'aria-label': label, onclick: () => {
                   // A gap goes straight to the form. A square with listings opens what's there, with its prices.
                   const listings = edition.listings.filter((l) => l.store_id === store.id);
                   if (listings.length) openCell(page, edition, store, listings);
-                  else addListing(page, edition, store, row.viaAcx.includes(store.id)).then((saved) => saved && AD.refresh());
+                  else addListing(page, edition, store, expected ? expected[0].store_id : row.viaAcx.includes(store.id) ? 'store-acx' : null).then((saved) => saved && AD.refresh());
                 } },
                 here.length
                   ? [here.map((c) => h('span', { class: 'row start' }, h('span', { class: `chip ${c.status}` }, c.status), c.route === 'distributor' ? h('span', { class: 'note' }, `via ${c.via ?? 'distributor'}`) : null,
                     c.clashes.some((k) => clashKeys.has(k)) ? h('span', { class: 'chip problem' }, 'clash') : null)),
                   here.flatMap((c) => c.prices.map((p) => h('span', { class: 'price mono' }, `${p.marketplace} ${p.shown}`)))]
-                  : h('span', { 'aria-hidden': 'true' }, '+')));
+                  : expected ? h('span', { class: 'note' }, `via ${through} (expected)`) : h('span', { 'aria-hidden': 'true' }, '+')));
+          }),
+          grid.places.map((place) => {
+            const feeds = row.via[place.id];
+            const through = feeds ? feeds.map((f) => f.name).join(' and ') : '';
+            return feeds
+              ? h('td', { class: 'cell', title: `You can't list on ${place.name} yourself. It follows your ${through} listing.` }, h('span', { class: 'note' }, `via ${through} (expected)`))
+              : h('td', { class: 'cell' }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, 'Not expected there'));
           }));
       }))));
+  }
+
+  // The files this edition is uploaded with: where they are on this computer. The app keeps the place, not a copy.
+  function uploadFiles(edition) {
+    const KINDS = { interior: 'Interior', cover: 'Cover', ebook: 'Ebook file', audio: 'Audio' };
+    const kinds = edition.format === 'ebook' ? ['ebook', 'cover'] : edition.format === 'audiobook' ? ['audio', 'cover'] : ['interior', 'cover'];
+    let files = {};
+    try { files = JSON.parse(edition.upload_files || '{}'); } catch { /* shown as nothing attached */ }
+    const change = async (kind, remove) => {
+      const answer = await window.desk.attachFile(edition.id, kind, remove);
+      if (!answer.ok) AD.toast(answer.message);
+      else if (answer.value) AD.refresh();
+    };
+    return [h('h3', null, 'Upload files'),
+      h('ul', { class: 'list' }, kinds.map((kind) => h('li', { class: 'row' },
+        h('span', null, h('strong', null, KINDS[kind]), ' ', files[kind] ? h('span', { class: 'note mono', title: files[kind] }, files[kind].split(/[\\/]/).pop()) : h('span', { class: 'note' }, 'none attached')),
+        h('span', { class: 'row start' },
+          h('button', { class: 'small', 'aria-label': `Choose the ${KINDS[kind].toLowerCase()}`, onclick: () => change(kind, false) }, files[kind] ? 'Change' : 'Choose'),
+          files[kind] ? h('button', { class: 'small', 'aria-label': `Forget the ${KINDS[kind].toLowerCase()}`, onclick: () => change(kind, true) }, 'Forget') : null))))];
+  }
+
+  async function exportUpload(page) {
+    let store = null;
+    const picked = await AD.form({
+      title: 'Export for upload', submit: 'Choose a folder', values: {},
+      hint: 'Makes one folder with this store\'s files and a text file of the details to paste in.',
+      fields: [{ name: 'store_id', label: 'Which store', type: 'select', required: true, blank: '(choose)', options: AD.options(page.stores.filter((s) => s.active), (s) => s.name) }],
+      onSubmit: (fields) => { store = fields.store_id; return { ok: true }; },
+    });
+    if (!picked || !store) return;
+    const answer = await window.desk.exportUpload(page.book.id, store);
+    if (!answer.ok) return AD.toast(answer.message);
+    if (!answer.value) return;
+    const { missing } = answer.value;
+    AD.toast(missing.length ? `Folder made. ${AD.plural(missing.length, 'thing')} still missing, listed at the top of "what to paste.txt".` : 'Folder made. Nothing the app checks for is missing.');
   }
 
   function editionCard(page, edition) {
@@ -399,6 +457,7 @@
           h('span', { class: 'note' }, i.issuer === 'store' ? `free from ${i.store_name ?? 'a store'}` : i.issuer === 'given' ? 'given to you' : 'bought'))))
         : h('p', { class: 'note' }, edition.format === 'ebook' || edition.format === 'audiobook' ? 'None. Many stores do not need one.' : 'None yet.'),
       h('p', null, h('button', { class: 'small', onclick: () => isbnForm(edition) }, 'Add an ISBN')),
+      uploadFiles(edition),
       edition.format === 'audiobook' ? [
         h('h3', null, 'Recordings'),
         edition.recordings.length
@@ -429,7 +488,7 @@
         h('ul', { class: 'list' }, clashes.map((c) => AD.clashItem(c, { hideOpen: true })))) : null,
       h('section', { 'aria-labelledby': 'grid' }, h('h2', { id: 'grid' }, 'Where it is sold'), gridTable(page)),
       h('section', { 'aria-labelledby': 'eds' },
-        h('div', { class: 'row' }, h('h2', { id: 'eds' }, 'Editions'), h('button', { class: 'primary', onclick: () => editionForm(page, null) }, 'Add an edition')),
+        h('div', { class: 'row' }, h('h2', { id: 'eds' }, 'Editions'), h('span', { class: 'row start' }, page.editions.length ? h('button', { onclick: () => exportUpload(page) }, 'Export for upload…') : null, h('button', { class: 'primary', onclick: () => editionForm(page, null) }, 'Add an edition'))),
         page.editions.length ? h('div', { class: 'editions' }, page.editions.map((e) => editionCard(page, e))) : h('p', { class: 'note' }, 'No editions yet. An edition is one format of the book: ebook, paperback, hardcover, large print or audiobook.')),
       book.notes ? h('section', { class: 'card' }, h('h3', null, 'Notes'), h('p', null, book.notes)) : null,
     ];

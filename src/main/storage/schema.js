@@ -9,10 +9,10 @@ const TABLES = {
   publisher_names: ['name', 'from_date', 'to_date', 'notes'],
   pen_names: ['name', 'notes'],
   series: ['name', 'pen_name_id', 'notes'],
-  books: ['title', 'subtitle', 'series_id', 'series_number', 'pen_name_id', 'business_status', 'story_link', 'notes'],
+  books: ['title', 'subtitle', 'series_id', 'series_number', 'pen_name_id', 'business_status', 'story_link', 'notes', 'description', 'keywords'],
   stores: ['name', 'kind', 'active', 'notes'],
   editions: [
-    'book_id', 'format', 'label', 'page_count', 'trim_size', 'paper', 'length_minutes', 'cover_status', 'files_status',
+    'book_id', 'format', 'label', 'page_count', 'trim_size', 'paper', 'length_minutes', 'cover_status', 'files_status', 'upload_files',
     'release_date', 'publisher_name_id', 'notes',
   ],
   isbns: ['isbn', 'issuer', 'store_id', 'edition_id', 'notes', 'typed'],
@@ -23,7 +23,7 @@ const TABLES = {
   ],
   listings: [
     'edition_id', 'store_id', 'store_item_id', 'url', 'status', 'publisher_shown', 'route', 'via_store_id', 'program',
-    'program_exclusive', 'program_from', 'program_until', 'isbn_id', 'recording_id', 'release_date', 'credits_recorded', 'notes',
+    'program_exclusive', 'program_from', 'program_until', 'isbn_id', 'recording_id', 'release_date', 'credits_recorded', 'notes', 'reaches',
   ],
   prices: ['listing_id', 'marketplace', 'currency', 'amount', 'from_date', 'notes'],
   dismissed_clashes: ['clash_key', 'reason'],
@@ -410,6 +410,24 @@ const STEPS = [
       // An ISBN as it was typed, hyphens and all. Where the hyphens go can't be worked out without the registration tables,
       // so the ones written on the certificate are kept and shown.
       db.exec("ALTER TABLE isbns ADD COLUMN typed TEXT NOT NULL DEFAULT '';");
+    },
+  },
+  {
+    version: 14,
+    up(db) {
+      // The places the author has switched on at a service for this listing (#56), as ids with commas between.
+      db.exec("ALTER TABLE listings ADD COLUMN reaches TEXT NOT NULL DEFAULT '';");
+    },
+  },
+  {
+    version: 15,
+    up(db) {
+      // What a store is told about a book, and where each edition's upload files are (#48), as { kind: path }. The files stay where they are.
+      db.exec(`
+        ALTER TABLE books ADD COLUMN description TEXT NOT NULL DEFAULT '';
+        ALTER TABLE books ADD COLUMN keywords TEXT NOT NULL DEFAULT '';
+        ALTER TABLE editions ADD COLUMN upload_files TEXT NOT NULL DEFAULT '{}';
+      `);
     },
   },
 ];

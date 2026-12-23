@@ -1111,7 +1111,7 @@ e2e('Preferences lists its sections down one side and shows one at a time, with 
   await app.key('Enter');
   await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
   let state = await app.run(prefsState);
-  assert.deepEqual(state.tabs, ['Appearance', 'Backups', 'Updates', 'App Link']);
+  assert.deepEqual(state.tabs, ['Appearance', 'Backups', 'Updates', 'Claude', 'App Link']);
   assert.deepEqual([state.selected, state.shown, state.heading], ['prefs-tab-appearance', ['prefs-pane-appearance'], 'Appearance']);
   assert.equal(state.focus, 'prefs-tab-appearance', 'the focus is in the window, on the chosen section');
   assert.equal(await app.run("document.querySelector('dialog#preferences').getAttribute('aria-labelledby')"), 'prefs-title');
@@ -1143,7 +1143,7 @@ e2e('Preferences keeps one size whichever section is showing, so the tabs stay p
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
   const heights = {};
-  for (const id of ['appearance', 'backups', 'updates', 'applink']) {
+  for (const id of ['appearance', 'backups', 'updates', 'claude', 'applink']) {
     await app.click(`#prefs-tab-${id}`);
     heights[id] = (await app.run(prefsState)).height;
   }
@@ -1642,7 +1642,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
   await check('a book\'s page');
 
   await app.click('#theme-button'); await settle(); await check('the theme pop-up'); await closeAll();
-  for (const section of ['appearance', 'backups', 'updates', 'applink']) {
+  for (const section of ['appearance', 'backups', 'updates', 'claude', 'applink']) {
     await app.run(`void AD.openPreferences(${JSON.stringify(section)})`); await settle(400); await check(`Preferences, ${section}`); await closeAll();
   }
   await app.run('void AD.openHelp()'); await settle(400); await check('the Help Center'); await app.run("document.querySelector('.help-nav button:nth-child(3)').click()"); await settle(200); await check('a Help guide'); await closeAll();

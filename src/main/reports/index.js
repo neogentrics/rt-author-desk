@@ -2,6 +2,7 @@
 // Which stores' reports the app can read. A store with no real sample file yet is an empty slot: it is listed, says it is
 // waiting, and reads nothing, because a layout guessed from a help page would put wrong money in the library.
 const { readBnPress } = require('./bn-press');
+const { readDraft2Digital, readGoogle } = require('./documented');
 const { readKdp } = require('./kdp');
 const { readLulu } = require('./lulu');
 
@@ -11,9 +12,9 @@ const READERS = [
   { id: 'kdp', storeId: 'store-kdp', name: 'Amazon KDP', ready: true, reads: 'Orders and payments reports (.xlsx)', formats: ['xlsx'], read: readKdp },
   { id: 'bn-press', storeId: 'store-bn-press', name: 'Barnes & Noble Press', ready: true, reads: 'Sales report (Excel). Built from the columns its help page lists, and still to be confirmed on a real file', formats: ['xlsx', 'csv'], read: readBnPress },
   { id: 'acx', storeId: 'store-acx', name: 'ACX', ready: false, waiting: WAITING },
-  { id: 'google-play-books', storeId: 'store-google-play-books', name: 'Google Play Books', ready: false, waiting: 'Its Sales Summary report is recognized by Match your columns, which asks for the month and the currency, because that report holds neither. Waiting for a report with dates to build a full reader from.' },
+  { id: 'google-play-books', storeId: 'store-google-play-books', name: 'Google Play Books', ready: true, reads: 'Sales Transaction report (.csv). Built from Google\'s list of its columns, and still to be confirmed on a real file. The Sales Summary report goes through Match your columns', formats: ['csv', 'xlsx'], read: readGoogle },
   { id: 'ingramspark', storeId: 'store-ingramspark', name: 'IngramSpark', ready: false, waiting: 'Waiting for its report of sales. The invoices report is a list of bills, not sales, and is not read. Until then, Match your columns reads the sales report.' },
-  { id: 'draft2digital', storeId: 'store-draft2digital', name: 'Draft2Digital', ready: false, waiting: WAITING },
+  { id: 'draft2digital', storeId: 'store-draft2digital', name: 'Draft2Digital', ready: true, reads: 'Detail sales report (.csv). Built from the fields its help page names, and still to be confirmed on a real file', formats: ['csv', 'xlsx'], read: readDraft2Digital },
   { id: 'kobo', storeId: 'store-kobo', name: 'Kobo', ready: false, waiting: WAITING },
   { id: 'apple-books', storeId: 'store-apple-books', name: 'Apple Books', ready: false, waiting: WAITING },
   { id: 'lulu', storeId: 'store-lulu', name: 'Lulu', ready: true, reads: 'Sales report (.csv). Built from Lulu\'s own description of it, and still to be confirmed on a real file', formats: ['csv', 'xlsx'], read: readLulu },

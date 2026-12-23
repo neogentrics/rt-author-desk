@@ -27,9 +27,13 @@ const KIND_LABELS = {
   mapped: 'Report read with the columns you matched',
   'lulu-sales': 'Sales report',
   'bn-press-sales': 'Sales report',
+  'google-sales': 'Sales transaction report',
+  'd2d-sales': 'Detail sales report',
 };
 const SALE_TABLES = ['sale_lines', 'pages_read', 'order_counts'];
 const TOTAL_NOTES = {
+  'google-sales': 'This is the Publisher Revenue of every sale in the file, in the currency of each sale. Lines already in your library are included in it.',
+  'd2d-sales': 'This is your Publisher Share of every line in the file, in US dollars, verified or not. Lines already in your library are included in it.',
   'lulu-sales': 'This is your share of every sale in the file, in the currency of each sale. Lines already in your library are included in it.',
   'bn-press-sales': 'This is the Total Royalty of every row in the file, in the currency B&N pays you in. Rows already in your library are included in it. This report does not say what has been paid.',
 };
@@ -37,6 +41,20 @@ const TOTAL_NOTES = {
 const REVISABLE = ['royalty', 'royalty_type', 'estimate', 'paid', 'converted', 'converted_currency', 'units_sold', 'units_refunded', 'net_units', 'delivery_cost'];
 // The words for what happens to such a row, which differ by what the report is.
 const REVISED = {
+  'google-sales': {
+    updated: (n) => `${n === 1 ? 'One estimate already here is' : `${n} estimates already here are`} now verified, and will be updated, not added again.`,
+    changed: (n) => `What you earned changed on ${n === 1 ? 'one of them' : `${n} of them`}`,
+    differs: 'Set aside, because the same sale is here with another amount, and the one in your library is kept',
+    reason: 'already here, now verified',
+    kept: 'already here with a different amount',
+  },
+  'd2d-sales': {
+    updated: (n) => `${n === 1 ? 'One estimate already here is' : `${n} estimates already here are`} now verified, and will be updated, not added again.`,
+    changed: (n) => `What you earned changed on ${n === 1 ? 'one of them' : `${n} of them`}`,
+    differs: 'Set aside, because the same sale is here with another amount, and the one in your library is kept',
+    reason: 'already here, now verified',
+    kept: 'already here with a different amount',
+  },
   'lulu-sales': {
     updated: (n) => `${n === 1 ? 'One sale already here is' : `${n} sales already here are`} now marked paid, and will be updated, not added again.`,
     changed: (n) => `What you earned changed on ${n === 1 ? 'one of them' : `${n} of them`}`,

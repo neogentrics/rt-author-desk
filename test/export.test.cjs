@@ -86,7 +86,7 @@ test('each spreadsheet has the names filled in beside the ids, and amounts as de
   assert.deepEqual(books.find((b) => b.title === 'Tidewater'), {
     id: library.list('books').find((b) => b.title === 'Tidewater').id, created_at: books[0].created_at, updated_at: books[0].updated_at,
     title: 'Tidewater', subtitle: '', series_id: books[0].series_id, series_number: '1', pen_name_id: books[0].pen_name_id, business_status: 'planned',
-    story_link: '', notes: 'First, "the one"', series_name: 'The Tidewater Books', pen_name: 'A. Writer',
+    story_link: '', notes: 'First, "the one"', description: '', keywords: '', series_name: 'The Tidewater Books', pen_name: 'A. Writer',
   });
   const listing = csv(folder, 'listings')[0];
   assert.deepEqual([listing.edition, listing.store_name, listing.store_item_id], ['Tidewater: ebook', 'Amazon KDP', 'B0TESTEBK1']);

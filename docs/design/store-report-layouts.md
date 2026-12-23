@@ -119,6 +119,8 @@ Two things the owner asked about, as far as the research shows:
 
 The owner has sold on KDP and a few others only, so real reports for the rest do not exist yet. Readers for those are built from the store's description and say so; the first person to import a real file confirms or corrects them.
 
+**Built for #67 (23 December 2026), to be confirmed on real files:** readers for Google Play's Sales Transaction report and Draft2Digital's detail report, in src/main/reports/documented.js. Lulu and B&N Press were already built.
+
 ## What the research changes in the plan
 
 1. Lulu and B&N Press readers can be built now from documented headers, then confirmed against a real file.
