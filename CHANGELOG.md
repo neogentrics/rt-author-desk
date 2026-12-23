@@ -14,14 +14,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Readers for Google Play Books' Sales Transaction report and Draft2Digital's detail report, built from each store's list of columns and marked as not yet checked on a real file (#67). Kobo, Apple Books and ACX publish no such list, so their reports still go through Match your columns.
 - The calculator can start from a book: choose an edition and its pages, trim and price are filled in, and for Amazon KDP paperbacks and hardcovers in US dollars the printing cost is worked out from KDP's published table, showing the sum and where it came from (#64).
 
+## [1.4.0] - 2026-12-23
+
 ### Changed
 
 - If the app is ended without being asked (a Linux sign-out does this), what you had typed and not saved is offered back at the next start. It is kept inside your library, not in a separate file.
 - Closing never loses work: if you typed or changed something in a window, Esc, Cancel, closing the app and restarting for an update now ask whether to keep editing or throw it away. A window you didn't touch just closes.
 - There is now a Fedora `.rpm` beside the `.deb` and the AppImage, and the AppImage no longer needs libfuse2 installed by hand.
 - On Windows, the installer and the portable file now need Windows 10 version 22H2 (build 19045) or later, 64-bit, and not a server edition. They say so and change nothing on anything older. A copy already installed keeps working, and is not offered updates it can't run.
-
-## [Unreleased]
 
 ### Fixed
 - The calendar lists releases that are already out, under what is coming, instead of saying nothing is dated (#63).

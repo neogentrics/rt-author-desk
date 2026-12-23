@@ -91,7 +91,7 @@ The owner asked for the app to cover more than his own stores. Worth adding as r
 - **Audiobooks:** ACX, Spotify for Authors and its Findaway Voices stores, and Kobo's audiobooks.
 - **Aggregators:** PublishDrive and StreetLib, which pay for many stores in one report.
 - **Libraries:** OverDrive and similar, reached through Kobo, Draft2Digital and Ingram, not usually reported on their own.
-- **Direct sales** (Payhip, Gumroad, Shopify, a signing table) are in the Direct sales feature in v1.5, not in a store reader.
+- **Direct sales** (Payhip, Gumroad, Shopify, a signing table) are in the Direct sales feature in v1.7, not in a store reader.
 - **Match your columns** already covers any store that exports a table, with no new code.
 
 ## Where an author signs up
