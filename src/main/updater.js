@@ -24,6 +24,7 @@ class Updater extends SuiteUpdater {
       owner: OWNER,
       repo: REPO,
       userAgent: 'RTAuthorDesk',
+      appName: 'RT Author Desk',
       disableEnv: 'RTAD_DISABLE_UPDATES',
       // No channel is named here: with one, electron-updater accepts only a release whose test-build name matches it, so no release was ever
       // found (1.0.0 to 1.2.2). The file that describes a release is still latest.yml, as the publish settings in package.json say. The place

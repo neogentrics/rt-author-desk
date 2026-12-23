@@ -1,3 +1,9 @@
+; A computer the app doesn't support is turned away before anything is written (the suite's rule, in recon-core's system-check).
+!include "${PROJECT_DIR}\src\main\core\system-check\system-check.nsh"
+!macro preInit
+  !insertmacro reconSystemCheck
+!macroend
+
 ; Says the app is installed, so other Recon Towers apps can find it before it has ever been run, and takes that back when
 ; it's uninstalled. The file holds no secrets: the app's id, name, version and where it starts. The app writes the same file
 ; itself when it runs. See docs/design/the-suite.md.
