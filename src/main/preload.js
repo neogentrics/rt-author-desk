@@ -15,6 +15,15 @@ contextBridge.exposeInMainWorld('desk', {
   // App Link, as Preferences shows it: whether it is on, and which apps are linked (never their keys). Removing a link is the person's.
   appLink: () => ipcRenderer.invoke('desk:app-link'),
   removeAppLink: (id) => ipcRenderer.invoke('desk:app-link-remove', id),
+  // Closing never loses work: the app asks the window before it closes, and the window says whether something typed is not saved yet.
+  onCloseSave: (save) => {
+    if (typeof save !== 'function') return;
+    ipcRenderer.on('close-guard:save', async (_event, id) => {
+      let ok = false;
+      try { ok = await save(); } finally { ipcRenderer.send('close-guard:saved', { id, ok }); }
+    });
+  },
+  reportUnsaved: (pending) => ipcRenderer.send('close-guard:state', { pending: Boolean(pending) }),
   // The menu bar tells the window what to do by name. The listener never sees the event itself.
   // It hands back nothing, so the page never holds the channel it listens on.
   onMenu: (listener) => {

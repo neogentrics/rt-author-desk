@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, screen, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, screen, session, shell, powerMonitor } = require('electron');
 const { createApi } = require('./api');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { Settings } = require('./settings');
@@ -24,6 +24,7 @@ const { SUITE_IDS } = require('../shared/suite-apps');
 const { today: todayOf } = require('../shared/dates');
 const { selfTest } = require('./self-test');
 const { refusePortable } = require('./core/system-check/system-check');
+const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { WEB_PREFERENCES, denyPermissions, fromApp: requestIsFromApp, lockDown } = require('./window-security');
 
 const REPO_URL = 'https://github.com/neogentrics/rt-author-desk';
@@ -450,9 +451,11 @@ if (selfTestArg) {
       backgroundColor: '#eef1f6',
       webPreferences: { preload: path.join(__dirname, 'preload.js'), ...WEB_PREFERENCES },
     });
+    // Closing never loses work: the window is asked first, and a window with something typed asks the person (renderer/guard.js).
+    createCloseGuard({ app, ipcMain, powerMonitor, onCancel: () => updater.cancelRestart() }).watch(window);
     window.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
     if (place.maximized) window.maximize();
-    window.on('close', () => saveWindowState(app.getPath('userData'), window, screen));
+    window.on('close', (event) => { if (!event.defaultPrevented) saveWindowState(app.getPath('userData'), window, screen); });
     window.on('closed', () => {
       window = null;
     });

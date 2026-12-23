@@ -180,6 +180,9 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     removePerson: ({ id }) => (catalog.removePerson(id), true),
     saveStore: (fields) => catalog.saveStore(fields),
     removeStore: ({ id }) => catalog.removeStore(id) ?? true,
+    drafts: () => library.drafts(),
+    keepDraft: (draft) => library.keepDraft(draft),
+    dropDraft: ({ key }) => library.dropDraft(key),
   };
 
   const allowed = new Set(Object.keys(calls));

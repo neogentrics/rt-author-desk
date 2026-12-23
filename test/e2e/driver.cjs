@@ -129,6 +129,10 @@ async function launch({ seed, env: extraEnv = {}, userData: given = null, welcom
     async fill(selector, value) {
       await page.run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) throw new Error('No field ' + ${JSON.stringify(selector)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     },
+    // Asks the app to quit, the way a sign-out or a shutdown does (Linux and macOS; on Windows it would simply be killed).
+    terminate() { app.kill('SIGTERM'); },
+    // Ends the app at once, with no chance to ask anything, as a Linux sign-out does.
+    kill() { app.kill('SIGKILL'); },
     async click(selector) {
       await page.run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) throw new Error('No ' + ${JSON.stringify(selector)}); el.click(); })()`);
     },

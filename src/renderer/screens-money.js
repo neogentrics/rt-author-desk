@@ -66,7 +66,7 @@
         preview.problems.map((p) => h('p', null, p)),
         h('div', { class: 'field check' }, know, h('label', { for: 'know' }, "I know. Import it anyway, and keep a note on it that the totals didn't match."))) : null,
       error,
-      h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), go)));
+      h('div', { class: 'actions' }, h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'), go)));
     go.addEventListener('click', async () => {
       go.disabled = true;
       try {

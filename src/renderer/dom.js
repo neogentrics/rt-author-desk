@@ -41,14 +41,23 @@
   // A dialog that closes itself and is removed once it's done. Each has its own title id, because one can open over another (a price
   // over a store's square), and a shared id would give the top one the name of the one beneath it.
   let dialogs = 0;
-  AD.dialog = (title, body, { wide = false } = {}) => {
+  // `guard`: something typed here is asked about before it is thrown away (guard.js); false for a window that applies as you go.
+  // `sticky`: for a window that redraws itself, so a choice made before the redraw still counts.
+  AD.dialog = (title, body, { wide = false, guard = true, sticky = false } = {}) => {
     dialogs += 1;
     const titleId = `dialog-title-${dialogs}`;
     const dialog = h('dialog', { class: wide ? 'shortcuts wide' : 'shortcuts', 'aria-labelledby': titleId },
       h('h2', { id: titleId }, title), body);
     dialog.addEventListener('close', () => dialog.remove());
     document.body.append(dialog);
+    if (guard && AD.forms) {
+      let typed = false;
+      if (sticky) for (const type of ['input', 'change']) dialog.addEventListener(type, () => { typed = true; }, true);
+      AD.forms.add(dialog, { dismiss: '[data-dismiss]', ...(sticky ? { changed: () => typed } : {}) });
+    }
     dialog.showModal();
+    // Not for a window that redraws itself: what it holds came from a file, and can't be put back.
+    if (guard && !sticky) AD.drafts?.watch(dialog, title);
     return dialog;
   };
 
@@ -92,7 +101,7 @@
         field.type === 'checkbox' ? [control, label] : [label, control], newBoxes[field.name] ?? null, field.help ? h('p', { class: 'help' }, field.help) : null);
     });
     const save = h('button', { type: 'submit', class: 'primary' }, submit);
-    const cancel = h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel');
+    const cancel = h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel');
     const form = h('form', { method: 'dialog', novalidate: true }, hint ? h('p', { class: 'hint' }, hint) : null, controls, error, h('div', { class: 'actions' }, cancel, save));
     const dialog = AD.dialog(title, form);
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'saved'));

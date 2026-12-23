@@ -25,7 +25,7 @@
   function openDialog(file) {
     const state = { step: 1, mapping: { ...file.guess }, options: { dateOrder: 'month-first', link: 'listing' }, maps: { status: {}, formats: {} }, plan: null, busy: false, error: '' };
     const body = h('div', { class: 'import-body' });
-    const dialog = AD.dialog('Bring in your books', body, { wide: true });
+    const dialog = AD.dialog('Bring in your books', body, { wide: true, sticky: true });
     dialog.classList.add('import-dialog');
 
     const args = () => ({ id: file.id, mapping: state.mapping, options: state.options, maps: state.maps });
@@ -65,7 +65,7 @@
               h('option', { value: 'listing', selected: state.options.link === 'listing' }, 'Make a KDP listing for the ebook, with its code'),
               h('option', { value: 'notes', selected: state.options.link === 'notes' }, 'Keep it in the notes')))),
         h('div', { class: 'actions' },
-          h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'),
+          h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'),
           h('button', { type: 'button', class: 'primary', disabled: state.mapping.title == null || state.busy, onclick: check }, 'Check what it found')),
       ];
     }
@@ -129,7 +129,7 @@
 
       out.push(h('div', { class: 'actions' },
         h('button', { type: 'button', onclick: () => { state.step = 1; draw(); } }, 'Back'),
-        h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'),
+        h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'),
         h('button', { type: 'button', class: 'primary', disabled: !n.new || state.busy, onclick: accept }, n.new ? `Bring in ${AD.plural(n.new, 'book')}` : 'Nothing to bring in')));
       return out;
     }

@@ -32,7 +32,7 @@
       note: '', preview: null, remember: true, layoutName: '', busy: false, error: '',
     };
     const body = h('div', { class: 'import-body' });
-    const dialog = AD.dialog('Match your columns', body, { wide: true });
+    const dialog = AD.dialog('Match your columns', body, { wide: true, sticky: true });
     dialog.classList.add('import-dialog');
 
     // A layout kept for this file's headings fills the form in. One that has changed is said, with which columns.
@@ -113,7 +113,7 @@
             h('p', { class: 'help' }, 'Only if there is no currency column, such as USD.')),
           select('mc-order', 'A date such as 03/04/2026 is', state.dateOrder, [['month-first', 'March 4 (month first)'], ['day-first', '3 April (day first)']], (v) => { state.dateOrder = v; }),
           select('mc-decimal', 'A number is written', state.decimal, [['.', '1,234.56'], [',', '1.234,56']], (v) => { state.decimal = v; })),
-        h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), go),
+        h('div', { class: 'actions' }, h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'), go),
       ];
     }
 
