@@ -41,7 +41,7 @@ const textOf = (file) => {
 };
 
 function settingsIn(text) {
-  const bare = text.replace(/^﻿/, '');
+  const bare = text.replace(/^\uFEFF/, '');
   if (!bare.trim()) return {};
   let found;
   try {
