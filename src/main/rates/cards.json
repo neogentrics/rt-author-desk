@@ -47,7 +47,7 @@
     },
     {
       "id": "kdp-paperback-usd-amazon",
-      "version": 1,
+      "version": 2,
       "store_id": "store-kdp",
       "format": "paperback",
       "channel": "Amazon.com",
@@ -56,19 +56,19 @@
       "applies_until": null,
       "options": [
         { "name": "50% (list price $9.98 or less)", "rate": "0.50", "price_min": "0.01", "price_max": "9.98", "deduct": ["printing"] },
-        { "name": "60% (list price $9.99 or more)", "rate": "0.60", "price_min": "9.99", "deduct": ["printing"] }
+        { "name": "60% (list price $9.99 or more)", "rate": "0.60", "price_min": "9.99", "price_max": "250.00", "deduct": ["printing"] }
       ],
       "source": {
         "title": "KDP: Paperback royalty",
         "url": "https://kdp.amazon.com/en_US/help/topic/G201834330",
-        "checked_on": "2026-11-18",
+        "checked_on": "2026-12-23",
         "verified": true,
-        "note": "Read on KDP's own page: the royalty is (rate x list price) - printing costs, with 50% at $9.98 or less and 60% at $9.99 or more on Amazon.com. The page shows no date, so when this took effect is not known. Printing cost depends on page count, ink and marketplace: enter the figure from KDP's own printing cost calculator. KDP won't accept a list price below printing cost divided by the rate."
+        "note": "Read on KDP's own page: the royalty is (rate x list price) - printing costs, with 50% at $9.98 or less and 60% at $9.99 or more on Amazon.com. The page shows no date, so when this took effect is not known. Printing cost depends on page count, ink and marketplace: enter the figure from KDP's own printing cost calculator. KDP won't accept a list price below printing cost divided by the rate, or above $250 on Amazon.com."
       }
     },
     {
       "id": "kdp-paperback-usd-expanded",
-      "version": 1,
+      "version": 2,
       "store_id": "store-kdp",
       "format": "paperback",
       "channel": "Expanded distribution",
@@ -76,14 +76,35 @@
       "applies_from": null,
       "applies_until": null,
       "options": [
-        { "name": "40% of list price", "rate": "0.40", "price_min": "0.01", "deduct": ["printing"] }
+        { "name": "40% of list price", "rate": "0.40", "price_min": "0.01", "price_max": "250.00", "deduct": ["printing"] }
       ],
       "source": {
         "title": "KDP: Paperback royalty",
         "url": "https://kdp.amazon.com/en_US/help/topic/G201834330",
-        "checked_on": "2026-11-18",
+        "checked_on": "2026-12-23",
         "verified": true,
-        "note": "Read on KDP's own page: Expanded Distribution pays 40% of the book's list price, less printing costs. KDP's hardcover royalty is on a separate page that has not been read, so there is no hardcover card yet."
+        "note": "Read on KDP's own page: Expanded Distribution pays 40% of the book's list price, less printing costs."
+      }
+    },
+    {
+      "id": "kdp-hardcover-usd-amazon",
+      "version": 1,
+      "store_id": "store-kdp",
+      "format": "hardcover",
+      "channel": "Amazon.com",
+      "currency": "USD",
+      "applies_from": null,
+      "applies_until": null,
+      "options": [
+        { "name": "50% (list price $9.98 or less)", "rate": "0.50", "price_min": "0.01", "price_max": "9.98", "deduct": ["printing"] },
+        { "name": "60% (list price $9.99 or more)", "rate": "0.60", "price_min": "9.99", "price_max": "250.00", "deduct": ["printing"] }
+      ],
+      "source": {
+        "title": "KDP: Hardcover royalty",
+        "url": "https://kdp.amazon.com/en_US/help/topic/G77F3WPD3KQLJTFS",
+        "checked_on": "2026-12-23",
+        "verified": true,
+        "note": "Read on KDP's own page: the royalty is (rate x list price) - printing costs, with 50% at $9.98 or less and 60% at $9.99 or more on Amazon.com, up to a list price of $250. The page shows no date, so when this took effect is not known."
       }
     },
     {

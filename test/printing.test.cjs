@@ -10,6 +10,9 @@ const cost = (more) => { const got = printingCost({ ...base, ...more }); return 
 test('printing: the figures KDP publishes, by pages, ink and trim', () => {
   assert.equal(cost({ pages: 300 }), '4600/3', '1.00 + 300 x 0.012');
   assert.equal(cost({ pages: 100 }), '230/2', 'a short book has a flat figure');
+  assert.equal(cost({ pages: 110 }), '230/2', 'the flat figure runs to 110 pages on Amazon.com');
+  assert.equal(cost({ pages: 109, trim: '8.5 x 11' }), '284/2');
+  assert.equal(cost({ pages: 112 }), '2344/3', '1.00 + 112 x 0.012');
   assert.equal(cost({ pages: 299 }), '4600/3', 'an odd count is printed one page up');
   assert.equal(cost({ pages: 300, trim: '8.5 x 11' }), '6100/3', 'a large trim');
   assert.equal(cost({ pages: 100, ink: 'standard color' }), '35500/4');
