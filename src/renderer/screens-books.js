@@ -313,6 +313,9 @@
           h('th', { scope: 'row' }, cap(row.edition.label), row.edition.release_date ? h('span', { class: 'note nowrap' }, ` · ${row.edition.release_date}`) : null),
           grid.stores.map((store) => {
             const here = row.cells[store.id];
+            if (!here.length && store.kind === 'audio' && edition.format !== 'audiobook') {
+              return h('td', { class: 'cell' }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, `${store.name} takes audiobooks only`));
+            }
             const bad = here.some((c) => c.clashes.some((k) => clashKeys.has(k)));
             const label = here.length ? `${cap(edition.format)} on ${store.name}: ${here.map((c) => c.status).join(', ')}. Open.` : `${cap(edition.format)} is not on ${store.name}. List it.`;
             return h('td', { class: `cell ${here.length ? '' : 'gap'} ${bad ? 'has-problem' : ''}` },

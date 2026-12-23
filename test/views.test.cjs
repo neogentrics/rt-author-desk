@@ -25,11 +25,11 @@ function made() {
 }
 
 test('the store grid has editions down the side, every active store across the top, and gaps left empty', () => {
-  const { library, book, ebook, paperback, kdpEbook } = made();
+  const { library, catalog, book, ebook, paperback, kdpEbook } = made();
   const grid = storeGrid(library, book.id, { today: TODAY, locale: 'en-US' });
   assert.equal(grid.book.title, 'Book One');
-  assert.equal(grid.stores.length, 9);
-  assert.deepEqual(grid.stores.slice(0, 3).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press', 'ACX'], 'the natural order, not alphabetical by ID');
+  assert.equal(grid.stores.length, 8, 'ACX takes only audiobooks, and this book has none');
+  assert.deepEqual(grid.stores.slice(0, 2).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press'], 'the natural order, not alphabetical by ID');
   assert.deepEqual(grid.rows.map((r) => r.edition.format), ['ebook', 'paperback']);
 
   const cell = grid.rows[0].cells['store-kdp'];
@@ -39,6 +39,10 @@ test('the store grid has editions down the side, every active store across the t
   assert.deepEqual(grid.rows[1].cells['store-kdp'], [], 'the paperback is not on KDP yet: a gap');
   assert.equal(grid.rows[0].cells['store-apple-books'].length, 0);
   assert.ok(ebook && paperback);
+
+  catalog.saveEdition({ book_id: book.id, format: 'audiobook' });
+  const heard = storeGrid(library, book.id, { today: TODAY, locale: 'en-US' });
+  assert.deepEqual(heard.stores.slice(0, 3).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press', 'ACX'], 'an audiobook edition brings its column');
   library.close();
 });
 

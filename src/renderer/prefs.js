@@ -9,15 +9,18 @@
   const { BACKUP_EVERY, DEFAULT_SETTINGS, LIMITS } = window.ADThemes;
 
   // Everything out: the library as JSON, a spreadsheet for each kind of thing, and each original report, in a new folder.
-  AD.exportAll = async () => {
+  AD.exportAll = async ({ quiet = false } = {}) => {
     try {
       const result = await window.desk.exportAll();
       if (!result.ok) throw new Error(result.message);
       if (!result.value) return;
-      const { counts, reports } = result.value;
-      AD.toast(`Exported ${AD.plural(counts.books, 'book')}, ${AD.plural(counts.editions, 'edition')} and ${AD.plural(counts.listings, 'listing')}${reports ? `, and ${AD.plural(reports, 'report')}` : ''}. The folder is open.`);
+      const { counts, reports, folder } = result.value;
+      const said = `Exported ${AD.plural(counts.books, 'book')}, ${AD.plural(counts.editions, 'edition')} and ${AD.plural(counts.listings, 'listing')}${reports ? `, and ${AD.plural(reports, 'report')}` : ''} to ${folder}. The folder is open.`;
+      if (!quiet) AD.toast(said);
+      return said;
     } catch (problem) {
-      AD.toast(problem.message);
+      if (!quiet) AD.toast(problem.message);
+      return problem.message;
     }
   };
 
@@ -95,6 +98,7 @@
       settings = result.value;
       showBackups();
     };
+    const exported = h('p', { class: 'note', role: 'status', id: 'export-note' });
     const backupNow = async () => {
       note.textContent = 'Backing up…';
       const result = await window.desk.backupNow();
@@ -153,7 +157,12 @@
         note,
         h('h4', null, 'Get it all out'),
         h('p', { class: 'help' }, 'Everything you have entered, as one JSON file and a spreadsheet for each kind of thing, and each report you imported as it was. It goes into a new folder inside the one you choose. Nothing secret is in it.'),
-        h('div', { class: 'row start' }, h('button', { type: 'button', id: 'export-all', onclick: AD.exportAll }, 'Export everything…')),
+        h('div', { class: 'row start' }, h('button', { type: 'button', id: 'export-all', onclick: async () => {
+          // A message at the foot of the page would sit behind this window, so it is said here.
+          exported.textContent = '';
+          exported.textContent = (await AD.exportAll({ quiet: true })) ?? '';
+        } }, 'Export everything…')),
+        exported,
       ] },
       { id: 'updates', label: 'Updates', body: () => [
         h('div', { class: 'field check' }, updates, h('label', { for: 'pref-updates' }, 'Look for new versions by itself'),

@@ -3,13 +3,14 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, screen, session, shell } = require('electron');
 const { createApi } = require('./api');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { Settings } = require('./settings');
 const { FONT_LIST, LOOK_LIST, THEME_LIST } = require('../shared/themes');
 const { BookImportError } = require('./books-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
+const { saveWindowState, windowPlace } = require('./window-state');
 const { ExportError, exportAll } = require('./export');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const quickCalculator = require('./quick-calculator');
@@ -374,6 +375,7 @@ if (selfTestArg) {
         backups.stop();
         restoreBackup({ userData: app.getPath('userData'), file: chosenBackup });
         chosenBackup = null;
+        saveWindowState(app.getPath('userData'), window, screen);
         app.relaunch();
         app.exit(0);
         return { ok: true };
@@ -435,9 +437,9 @@ if (selfTestArg) {
     ipcMain.handle('desk:commands', (event) => (fromApp(event) ? commandList(commands) : []));
     ipcMain.handle('desk:run-command', (event, key) => (fromApp(event) ? runCommand(commands, key) : false));
 
+    const place = windowPlace(app.getPath('userData'), screen.getAllDisplays());
     window = new BrowserWindow({
-      width: 1200,
-      height: 800,
+      ...place.bounds,
       minWidth: 720,
       minHeight: 480,
       title: 'RT Author Desk',
@@ -445,6 +447,8 @@ if (selfTestArg) {
       webPreferences: { preload: path.join(__dirname, 'preload.js'), ...WEB_PREFERENCES },
     });
     window.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+    if (place.maximized) window.maximize();
+    window.on('close', () => saveWindowState(app.getPath('userData'), window, screen));
     window.on('closed', () => {
       window = null;
     });

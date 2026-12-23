@@ -344,3 +344,10 @@ dialog.about { width: min(32rem, 94vw); }
   .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px Canvas, 0 0 0 4px ButtonText; }
   td.cell.has-problem { outline: 2px solid CanvasText; outline-offset: -3px; }
 }
+
+/* High Contrast is flat, so a toolbar button needs an edge of its own, not only its icon. */
+:root[data-flat="true"] .toolbar .tb-btn { border-color: var(--chrome-border); }
+
+/* Looks and typefaces sit side by side, as the colours do, so Appearance is not one very long column. */
+.rt-sec[data-sec="looks"] .rt-radios, .rt-sec[data-sec="fonts"] .rt-radios { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.rt-userfonts { grid-column: 1 / -1; }

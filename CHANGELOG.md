@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- A store that takes only audiobooks, such as ACX, is no longer offered for an ebook or a printed edition ([#47](https://github.com/neogentrics/rt-author-desk/issues/47)).
+- **Where it is** on a new book listed Planned twice (#47).
+- **Export everything** in Preferences now says what was exported and where the new folder is (#49).
+- In High Contrast the toolbar buttons have an edge again, and looks and typefaces sit side by side instead of one per row (#49).
+- The window comes back on the screen it was on, maximized if it was, including after restoring from a backup ([#50](https://github.com/neogentrics/rt-author-desk/issues/50)).
+
 ## [1.3.0] - 2026-12-22
 
 Typefaces and your own fonts, a look behind every screen, and a new version that says so with the suite's card.
