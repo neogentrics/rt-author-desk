@@ -96,12 +96,15 @@
 
   async function match(item, editions) {
     const books = item.format ? await AD.call('bookChoices') : [];
-    const same = item.format ? editions.filter((e) => e.format === item.format) : editions;
+    // The editions of the book with exactly this title come first.
+    const near = item.near ?? [];
+    const same = (item.format ? editions.filter((e) => e.format === item.format) : editions).slice().sort((a, b) => near.includes(b.id) - near.includes(a.id));
     // A book with no edition of this format can be given one here.
     const missing = books.filter((book) => !book.formats.includes(item.format))
       .map((book) => ({ value: `new:${book.id}`, label: `Add ${/^[aeiou]/.test(item.format) ? 'an' : 'a'} ${item.format} edition to ${book.title}` }));
     const saved = await AD.form({
       title: `Which book is ${item.storeItem || item.title || 'this'}?`,
+      values: { editionId: item.likely },
       hint: `${[item.title, item.author, item.kind].filter(Boolean).join(' · ')} · ${AD.plural(item.rows, 'row')}. You'll only be asked once.`,
       fields: [{ name: 'editionId', label: item.format ? `${item.format[0].toUpperCase()}${item.format.slice(1)} edition` : 'Edition', type: 'select', options: [...same.map((e) => ({ value: e.id, label: e.label })), ...missing], blank: '(choose)', required: true }],
       submit: 'Match',

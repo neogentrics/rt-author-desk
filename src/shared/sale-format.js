@@ -16,4 +16,15 @@ function saleFormat({ storeId, storeItem = '', kind = '' }) {
   return null;
 }
 
-module.exports = { saleFormat };
+const plain = (text) => String(text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// The editions to put forward for a row whose title is exactly one book's: that book's, of the row's format where it is known.
+// `likely` is set only when there is just the one, so the question opens with it already chosen. Nothing is matched without a yes.
+function suggestEditions({ title }, format, books, editions) {
+  const named = plain(title) ? books.filter((book) => plain(book.title) === plain(title)) : [];
+  if (named.length !== 1) return { near: [], likely: null };
+  const near = editions.filter((e) => e.book_id === named[0].id && (!format || e.format === format)).map((e) => e.id);
+  return { near, likely: near.length === 1 ? near[0] : null };
+}
+
+module.exports = { saleFormat, suggestEditions };

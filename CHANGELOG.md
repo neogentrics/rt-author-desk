@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- The calendar lists releases that are already out, under what is coming, instead of saying nothing is dated (#63).
+- The Help Center grows and shrinks with the window, has a close button, a solid background and slim scrollbars (#66).
+- Preferences keeps one size, so its tabs stay put, and the page behind an open window no longer scrolls (#59, #60).
+- "Add an edition" no longer overlaps the cards below it (#57).
+- "Which book is this?" opens with the book already chosen when its title matches exactly and there is only one edition it can be (#65).
+- Cards take the Crystal and Metallic looks, instead of staying flat (#41).
+- The Quick calculator looks for RT Calculator by its new name, also in its usual install folder, and links to its current download page.
 - A square in "Where it is sold" is a dash when that store doesn't take that format, for example ACX for anything but audiobooks. Amazon's audiobook square is reached through ACX, and once a book is live on ACX you are offered to mark it live on Amazon and Apple Books too (#51).
 - A new listing starts as Live when the book is already Live and out (#54).
 - ISBNs can be changed and removed. One typed with its hyphens is shown that way, and 979-8 numbers are grouped properly (#53).
