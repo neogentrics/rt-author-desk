@@ -73,6 +73,8 @@
     const dialog = AD.dialog('Help Center', h('div', { class: 'help-body' }, search, nav, page), { wide: true });
     dialog.id = 'help';
     dialog.classList.add('help-dialog');
+    dialog.prepend(h('div', { class: 'help-head' }, dialog.querySelector('h2'),
+      h('button', { type: 'button', id: 'help-close', class: 'tb-btn', 'aria-label': 'Close', title: 'Close', onclick: () => dialog.close() }, AD.icon('close'))));
     show(current);
     search.focus();
   };

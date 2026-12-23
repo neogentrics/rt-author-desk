@@ -12,7 +12,7 @@ const { Trash } = require('./trash');
 const { BUILT_IN_STORES } = require('./storage/schema');
 const { audiobookTracker, desk, releaseCalendar, storeGrid } = require('./views');
 const { today: todayOf } = require('../shared/dates');
-const { saleFormat } = require('../shared/sale-format');
+const { saleFormat, suggestEditions } = require('../shared/sale-format');
 const { displayIsbn } = require('../shared/isbn');
 const { MoneyError, format, toDecimalString } = require('../shared/money');
 
@@ -133,7 +133,14 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     removeLayout: ({ id }) => importer.removeLayout({ id }),
     imports: () => importer.reports(),
     readers: () => importer.readers(),
-    needsMatching: () => importer.needsMatching().map((item) => ({ ...item, format: saleFormat(item) })),
+    needsMatching: () => {
+      const books = library.list('books');
+      const editions = library.list('editions');
+      return importer.needsMatching().map((item) => {
+        const format = saleFormat(item);
+        return { ...item, format, ...suggestEditions(item, format, books, editions) };
+      });
+    },
     bookChoices: () => library.list('books').map((book) => ({ id: book.id, title: book.title || 'Untitled', formats: catalog.editionsOf(book.id).map((e) => e.format) }))
       .sort((a, b) => a.title.localeCompare(b.title)),
     matchItem: ({ storeId, storeItem, title, author, kind, editionId }) => importer.matchItem({ storeId, storeItem, title, author, kind, editionId }),

@@ -20,10 +20,10 @@ function setup({ recon = null, starts = true, env = { PATH: '' }, platform = 'da
   return { dir, ran, opened, deps };
 }
 
-test('Recon Calculator opens when it is installed, with no question', async () => {
-  const { ran, deps } = setup({ recon: '/Applications/Recon Calculator.app' });
+test('RT Calculator opens when it is installed, with no question', async () => {
+  const { ran, deps } = setup({ recon: '/Applications/RT Calculator.app' });
   assert.deepEqual(await qc.run(undefined, deps), { opened: 'recon' });
-  assert.deepEqual(ran, [['/usr/bin/open', ['/Applications/Recon Calculator.app']]]);
+  assert.deepEqual(ran, [['/usr/bin/open', ['/Applications/RT Calculator.app']]]);
 });
 
 test('without it, the person is asked, and nothing is opened or remembered before they answer', async () => {
@@ -67,8 +67,8 @@ test('it is found in the suite’s installed list, and only a program that looks
   const good = path.join(dir, 'recon-calculator');
   const bad = path.join(dir, 'something-else');
   for (const file of [good, bad]) fs.writeFileSync(file, '');
-  writeInstalled(dir, { id: qc.ID, name: 'Recon Calculator', version: '1.0.0', launch: bad });
+  writeInstalled(dir, { id: qc.ID, name: 'RT Calculator', version: '1.0.0', launch: bad });
   assert.equal(qc.findRecon(dir), null);
-  writeInstalled(dir, { id: qc.ID, name: 'Recon Calculator', version: '1.0.0', launch: good });
+  writeInstalled(dir, { id: qc.ID, name: 'RT Calculator', version: '1.0.0', launch: good });
   assert.equal(qc.findRecon(dir), good);
 });

@@ -488,7 +488,7 @@ e2e('Calculator: a price shows what each store\'s rates earn, a price under a li
   assert.equal(await app.run("document.querySelectorAll('#calc-earn-0').length"), 0);
 });
 
-test('Quick calculator: without Recon Calculator it asks, remembers the answer, and can ask again', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 90_000 }, async () => {
+test('Quick calculator: without RT Calculator it asks, remembers the answer, and can ask again', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 90_000 }, async () => {
   const link = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-link-'));
   const app = await launch({ env: { NMR_LINK_DIR: link, RTAD_TEST_FILES: link } });
   const saved = () => JSON.parse(fs.readFileSync(path.join(app.userData, 'settings.json'), 'utf8')).calculatorChoice;
@@ -1139,7 +1139,7 @@ e2e('Preferences lists its sections down one side and shows one at a time, with 
   await app.key('Escape');
 });
 
-e2e('Preferences is as tall as what is showing: a short section makes a short window, and a long one fits the app window and scrolls on the right', async (app) => {
+e2e('Preferences keeps one size whichever section is showing, so the tabs stay put, and a long section scrolls on the right', async (app) => {
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('dialog#preferences[open]')", 'Preferences');
   const heights = {};
@@ -1147,8 +1147,7 @@ e2e('Preferences is as tall as what is showing: a short section makes a short wi
     await app.click(`#prefs-tab-${id}`);
     heights[id] = (await app.run(prefsState)).height;
   }
-  assert.ok(heights.updates < heights.backups - 80, `Updates (${heights.updates}px) is shorter than Backups (${heights.backups}px)`);
-  assert.ok(heights.applink < heights.backups, 'and so is App Link');
+  assert.deepEqual(new Set(Object.values(heights)).size, 1, `every section gives the same height: ${JSON.stringify(heights)}`);
   // A small app window: the window keeps inside it, and the section scrolls on its own.
   await app.viewport(900, 520);
   await app.click('#prefs-tab-backups');

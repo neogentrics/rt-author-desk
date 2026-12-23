@@ -207,3 +207,13 @@ test('a sale that matched nothing says its format where the report gives enough'
   assert.equal(saleFormat({ storeId: 'store-lulu', kind: 'Paperback' }), 'paperback');
   assert.equal(saleFormat({ storeId: 'store-acx', storeItem: 'B0SAMPLE01' }), 'audiobook');
 });
+
+test('a row titled exactly like one book puts that edition forward, and only picks it when there is one', () => {
+  const { suggestEditions } = require('../src/shared/sale-format');
+  const books = [{ id: 'a', title: 'The Harbor' }, { id: 'b', title: 'Twin' }, { id: 'c', title: 'twin' }];
+  const editions = [{ id: 'e1', book_id: 'a', format: 'ebook' }, { id: 'e2', book_id: 'a', format: 'paperback' }, { id: 'e3', book_id: 'b', format: 'ebook' }];
+  assert.deepEqual(suggestEditions({ title: ' the  harbor' }, 'ebook', books, editions), { near: ['e1'], likely: 'e1' });
+  assert.deepEqual(suggestEditions({ title: 'The Harbor' }, null, books, editions), { near: ['e1', 'e2'], likely: null });
+  assert.deepEqual(suggestEditions({ title: 'Twin' }, 'ebook', books, editions), { near: [], likely: null });
+  assert.deepEqual(suggestEditions({ title: '' }, null, books, editions), { near: [], likely: null });
+});

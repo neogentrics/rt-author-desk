@@ -26,8 +26,8 @@
   };
 
   AD.routes.calendar = async () => {
-    const [events, books, editions] = await Promise.all([AD.call('calendar'), AD.call('books'), AD.call('editionChoices')]);
-    const out = [h('h1', null, 'Release calendar'), h('p', { class: 'lead' }, 'Every dated release, soonest first. Set dates on an edition, or on a store listing.')];
+    const [events, books, editions] = await Promise.all([AD.call('calendar', { includePast: true }), AD.call('books'), AD.call('editionChoices')]);
+    const out = [h('h1', null, 'Release calendar'), h('p', { class: 'lead' }, 'Every dated release: what is coming, soonest first, then what is already out. Set dates on an edition, or on a store listing.')];
     if (!events.length) {
       if (!books.length) {
         out.push(AD.emptyCard('Nothing is dated yet', 'The calendar shows every release date. There are no books yet, so start by adding one, then date one of its editions.',
@@ -41,18 +41,21 @@
       }
       return out;
     }
-    const months = new Map();
-    for (const event of events) {
-      const key = event.date.slice(0, 7);
-      months.set(key, [...(months.get(key) ?? []), event]);
-    }
-    for (const [key, list] of months) {
-      const name = new Date(`${key}-15T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
-      out.push(h('section', { class: 'card', 'aria-label': name }, h('h2', null, name),
-        h('ul', { class: 'list' }, list.map((e) => h('li', { class: 'row' },
-          h('span', null, h('strong', null, AD.longDate(e.date)), ' · ', h('a', { href: bookLink(e.book_id) }, e.title), ` · ${e.format}${e.store ? ` on ${e.store}` : ''}`),
-          h('span', { class: 'note' }, AD.days(e.days_away)))))));
-    }
+    const byMonth = (list) => {
+      const months = new Map();
+      for (const event of list) months.set(event.date.slice(0, 7), [...(months.get(event.date.slice(0, 7)) ?? []), event]);
+      return [...months].map(([key, inMonth]) => {
+        const name = new Date(`${key}-15T12:00:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
+        return h('section', { class: 'card', 'aria-label': name }, h('h3', null, name),
+          h('ul', { class: 'list' }, inMonth.map((e) => h('li', { class: 'row' },
+            h('span', null, h('strong', null, AD.longDate(e.date)), ' \u00b7 ', h('a', { href: bookLink(e.book_id) }, e.title), ` \u00b7 ${e.format}${e.store ? ` on ${e.store}` : ''}`),
+            h('span', { class: 'note' }, AD.days(e.days_away))))));
+      });
+    };
+    const coming = events.filter((e) => e.days_away >= 0);
+    const past = events.filter((e) => e.days_away < 0).reverse();
+    if (coming.length) out.push(h('h2', null, 'Coming up'), ...byMonth(coming));
+    if (past.length) out.push(h('h2', null, 'Already out'), ...byMonth(past));
     return out;
   };
 
