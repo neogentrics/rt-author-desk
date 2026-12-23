@@ -28,8 +28,8 @@ test('the store grid has editions down the side, every active store across the t
   const { library, catalog, book, ebook, paperback, kdpEbook } = made();
   const grid = storeGrid(library, book.id, { today: TODAY, locale: 'en-US' });
   assert.equal(grid.book.title, 'Book One');
-  assert.equal(grid.stores.length, 8, 'ACX takes only audiobooks, and this book has none');
-  assert.deepEqual(grid.stores.slice(0, 2).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press'], 'the natural order, not alphabetical by ID');
+  assert.equal(grid.stores.length, 9);
+  assert.deepEqual(grid.stores.slice(0, 3).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press', 'ACX'], 'the natural order, not alphabetical by ID');
   assert.deepEqual(grid.rows.map((r) => r.edition.format), ['ebook', 'paperback']);
 
   const cell = grid.rows[0].cells['store-kdp'];
@@ -40,9 +40,20 @@ test('the store grid has editions down the side, every active store across the t
   assert.equal(grid.rows[0].cells['store-apple-books'].length, 0);
   assert.ok(ebook && paperback);
 
-  catalog.saveEdition({ book_id: book.id, format: 'audiobook' });
-  const heard = storeGrid(library, book.id, { today: TODAY, locale: 'en-US' });
-  assert.deepEqual(heard.stores.slice(0, 3).map((s) => s.name), ['Amazon KDP', 'Barnes & Noble Press', 'ACX'], 'an audiobook edition brings its column');
+  // A square a store can't fill is closed, with the reason.
+  assert.match(grid.rows[0].closed['store-acx'], /doesn't take ebook/);
+  assert.match(grid.rows[1].closed['store-kobo'] ?? '', /doesn't take paperback/);
+  assert.equal(grid.rows[0].closed['store-kdp'], undefined);
+
+  // An audiobook reaches Amazon only through ACX, and can be put there once it is on ACX.
+  const audio = catalog.saveEdition({ book_id: book.id, format: 'audiobook' });
+  const before = storeGrid(library, book.id, { today: TODAY }).rows[2];
+  assert.equal(before.closed['store-kdp'], 'Reached through ACX');
+  assert.deepEqual(before.viaAcx, []);
+  catalog.saveListing({ edition_id: audio.id, store_id: 'store-acx', status: 'live' });
+  const after = storeGrid(library, book.id, { today: TODAY }).rows[2];
+  assert.equal(after.closed['store-kdp'], undefined);
+  assert.deepEqual(after.viaAcx, ['store-kdp', 'store-apple-books']);
   library.close();
 });
 

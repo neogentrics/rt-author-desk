@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { Catalog, CatalogError } = require('./catalog');
 const { CsvError, decodeText, parseCsv } = require('../shared/csv');
 const { isRealDate, localDay } = require('../shared/dates');
+const { parseIsbn } = require('../shared/isbn');
 
 class BookImportError extends Error {
   constructor(message) {
@@ -19,6 +20,7 @@ const MAX_FILE = 20 * 1024 * 1024;
 const MAX_WAITING = 4;
 const SAMPLE_ROWS = 5;
 const PREVIEW_ROWS = 40;
+const PRINT = ['paperback', 'hardcover', 'large print'];
 const STATUSES = ['planned', 'in progress', 'live', 'pulled', 'being reworked'];
 
 // What each column of the spreadsheet can be. `names` are headings people really use, written plainly.
@@ -26,11 +28,14 @@ const FIELDS = [
   { key: 'title', label: 'Title', required: true, names: ['title', 'book title', 'name', 'book name', 'book'] },
   { key: 'subtitle', label: 'Subtitle', names: ['subtitle', 'sub title', 'tagline'] },
   { key: 'series', label: 'Series', names: ['series', 'series name', 'saga', 'universe'] },
-  { key: 'seriesNumber', label: 'Number in the series', names: ['series number', 'book number', 'number', 'book in series', 'series order', 'order', 'volume', 'vol', 'series index'] },
+  { key: 'seriesNumber', label: 'Number in the series', names: ['number in the series', 'number in series', 'series number', 'book number', 'number', 'book in series', 'series order', 'order', 'volume', 'vol', 'series index'] },
   { key: 'penName', label: 'Pen name', names: ['pen name', 'pseudonym', 'written as', 'author', 'author name', 'writer'] },
   { key: 'status', label: 'Where it is (status)', names: ['status', 'stage', 'state', 'progress', 'publication status'] },
   { key: 'formats', label: 'Formats', names: ['formats', 'format', 'editions', 'edition', 'type', 'versions'] },
   { key: 'releaseDate', label: 'Release date', names: ['publish date', 'publication date', 'release date', 'published', 'pub date', 'date', 'launch date', 'published on'] },
+  { key: 'pages', label: 'Pages', names: ['pages', 'page count', 'number of pages', 'print pages'] },
+  { key: 'trim', label: 'Trim size', names: ['trim', 'trim size', 'book size'] },
+  { key: 'isbn', label: 'ISBN', names: ['isbn', 'isbn 13', 'isbn13', 'isbn 10'] },
   { key: 'link', label: 'Amazon or store link', names: ['amazon link', 'amazon', 'amazon url', 'link', 'url', 'store link', 'buy link', 'kindle link'] },
   { key: 'notes', label: 'Notes', names: ['notes', 'note', 'description', 'comments', 'summary', 'blurb'] },
 ];
@@ -138,13 +143,15 @@ const statusOf = (text, overrides = {}) => {
 function guessMapping(headers) {
   const norm = headers.map(normalize);
   const used = new Set();
-  const mapping = {};
-  for (const field of FIELDS) {
-    let at = norm.findIndex((h, i) => !used.has(i) && field.names.includes(h));
-    if (at < 0) at = norm.findIndex((h, i) => !used.has(i) && field.names.some((n) => n.length >= 5 && (h.startsWith(`${n} `) || h.endsWith(` ${n}`))));
-    mapping[field.key] = at < 0 ? null : at;
-    if (at >= 0) used.add(at);
-  }
+  const mapping = Object.fromEntries(FIELDS.map((field) => [field.key, null]));
+  const take = (field, fits) => {
+    if (mapping[field.key] !== null) return;
+    const at = norm.findIndex((h, i) => !used.has(i) && fits(h));
+    if (at >= 0) { mapping[field.key] = at; used.add(at); }
+  };
+  // Every heading that is exactly a known name is claimed first, so "Number in the series" isn't taken for the series.
+  for (const field of FIELDS) take(field, (h) => field.names.includes(h));
+  for (const field of FIELDS) take(field, (h) => field.names.some((n) => n.length >= 5 && (h.startsWith(`${n} `) || h.endsWith(` ${n}`))));
   return mapping;
 }
 
@@ -203,22 +210,28 @@ class BookImporter {
     const statusMap = maps.status ?? {};
     const formatMap = maps.formats ?? {};
     const books = new Set(this.library.list('books').map((b) => normalize(b.title)));
-    const titles = new Set();
+    // The book each title in the file made, so a later row for the same title can add its format to it.
+    const titles = new Map();
+    const held = new Set(this.library.list('isbns').map((i) => i.isbn));
+    let saidBought = false;
     const cell = (row, key) => (columns[key] == null ? '' : row[columns[key]] ?? '');
 
     const rows = [];
     const unknown = { statuses: new Map(), formats: new Map() };
     const seenStatuses = new Map();
     const seenFormats = new Map();
-    const counts = { new: 0, exists: 0, repeat: 0, problem: 0 };
+    const counts = { new: 0, more: 0, exists: 0, repeat: 0, problem: 0 };
     file.rows.forEach((row, at) => {
       const out = { row: at + 2, title: cell(row, 'title'), warnings: [] };
       const title = out.title.replace(/\s+/g, ' ').trim();
       if (!title) { rows.push({ ...out, outcome: 'problem', reason: 'No title in this row' }); counts.problem += 1; return; }
       const key = normalize(title);
       if (books.has(key)) { rows.push({ ...out, title, outcome: 'exists', reason: 'Already in your library' }); counts.exists += 1; return; }
-      if (titles.has(key)) { rows.push({ ...out, title, outcome: 'repeat', reason: 'The same title is higher up in this file' }); counts.repeat += 1; return; }
-      titles.add(key);
+      const first = titles.get(key);
+      if (first) {
+        const fresh = formatsOf(cell(row, 'formats'), formatMap).formats.filter((f) => !first.formats.includes(f));
+        if (!fresh.length) { rows.push({ ...out, title, outcome: 'repeat', reason: 'The same title is higher up in this file' }); counts.repeat += 1; return; }
+      }
 
       const series = cleanRelation(cell(row, 'series'));
       if (series.several) out.warnings.push('Several series were listed, so only the first was kept');
@@ -250,12 +263,48 @@ class BookImporter {
         else out.warnings.push(linkAs === 'listing' && !formats.includes('ebook') ? 'The link is kept in the notes, because there is no ebook for it to belong to' : 'The link is kept in the notes');
       }
       const number = cell(row, 'seriesNumber').trim();
+      if (number && !/^\d+(\.\d+)?$/.test(number)) out.warnings.push(`"${number}" isn't a number, so this book may not sort in order in its series`);
+      // What belongs to an edition rather than the book. Pages and trim are a printed book's.
+      const wanted = first ? formats.filter((f) => !first.formats.includes(f)) : formats;
+      let pages = null;
+      const pagesText = cell(row, 'pages').trim();
+      if (pagesText) {
+        if (/^[1-9]\d{0,4}$/.test(pagesText)) pages = Number(pagesText);
+        else out.warnings.push(`"${pagesText}" isn't a page count, so it was left out`);
+      }
+      const trim = cell(row, 'trim').trim().slice(0, 60);
+      let isbn = '';
+      const isbnText = cell(row, 'isbn').trim();
+      if (isbnText) {
+        const parsed = parseIsbn(isbnText);
+        if (!parsed.ok) out.warnings.push(`"${isbnText}" isn't a good ISBN, so it was left out`);
+        else if (held.has(parsed.isbn13)) out.warnings.push(`${parsed.isbn13} is already in your register or higher up in this file, so it was left out`);
+        else if (wanted.length) { isbn = isbnText; held.add(parsed.isbn13); }
+      }
+      if (!wanted.length && (pagesText || trim || isbnText)) out.warnings.push('There is no format in this row, so its pages, trim and ISBN were left out');
+      const forIsbn = wanted.find((f) => PRINT.includes(f)) ?? wanted[0];
+      if (isbn && wanted.length > 1) out.warnings.push(`The ISBN goes on the ${forIsbn}`);
+      if (isbn && !saidBought) { out.warnings.push('ISBNs come in as ones you bought. Change any that were a store\'s free one under ISBNs'); saidBought = true; }
+      const editions = wanted.map((format) => ({
+        format, releaseDate: date.iso,
+        ...(PRINT.includes(format) ? { pages, trim } : {}),
+        isbn: format === forIsbn ? isbn : '',
+      }));
+      if (first) {
+        first.editions.push(...editions);
+        first.formats.push(...wanted);
+        if (link && !first.link) first.link = link;
+        rows.push({ ...out, title, outcome: 'more', reason: `Adds its ${wanted.join(' and ')} to the book on row ${first.row}`, series: series.name, status: null, formats: wanted, releaseDate: date.iso });
+        counts.more += 1;
+        return;
+      }
       rows.push({
-        ...out, title, outcome: 'new', reason: '',
+        ...out, title, outcome: 'new', reason: '', editions,
         subtitle: cell(row, 'subtitle').trim(), series: series.name, seriesNumber: number, penName: pen.name,
         status: status ?? 'planned', formats, releaseDate: date.iso, link, notes: cell(row, 'notes').trim(),
         linkInNotes: linkText && !link ? linkText : '',
       });
+      titles.set(key, rows[rows.length - 1]);
       counts.new += 1;
     });
 
@@ -281,7 +330,7 @@ class BookImporter {
       throw new BookImportError(planned.counts.exists ? 'Every book in this file is already in your library, so there is nothing to bring in.' : 'There are no books in this file that can be brought in.');
     }
     const catalog = new Catalog(this.library);
-    const created = { pen_names: [], series: [], books: [], editions: [], listings: [] };
+    const created = { pen_names: [], series: [], books: [], editions: [], listings: [], isbns: [] };
     const penByName = new Map(this.library.list('pen_names').map((p) => [normalize(p.name), p.id]));
     const seriesByName = new Map(this.library.list('series').map((s) => [normalize(s.name), s.id]));
     const file = this.#file(args.id);
@@ -314,10 +363,11 @@ class BookImporter {
       });
       created.books.push(book.id);
       const made = {};
-      for (const format of row.formats) {
-        const edition = catalog.saveEdition({ book_id: book.id, format, ...(row.releaseDate ? { release_date: row.releaseDate } : {}) });
+      for (const { format, releaseDate, pages, trim, isbn } of row.editions) {
+        const edition = catalog.saveEdition({ book_id: book.id, format, ...(releaseDate ? { release_date: releaseDate } : {}), ...(pages ? { page_count: pages } : {}), ...(trim ? { trim_size: trim } : {}) });
         created.editions.push(edition.id);
         made[format] = edition.id;
+        if (isbn) created.isbns.push(catalog.addIsbn({ number: isbn, editionId: edition.id }).id);
       }
       if (row.link) {
         const listing = catalog.saveListing({
@@ -356,6 +406,7 @@ class BookImporter {
     return db.transaction(() => {
       const madeEditions = new Set(created.editions);
       const madeListings = new Set(created.listings);
+      const madeIsbns = new Set(created.isbns ?? []);
       let removed = 0;
       const kept = [];
       for (const bookId of created.books) {
@@ -364,10 +415,11 @@ class BookImporter {
         const editions = catalog.editionsOf(bookId);
         const untouched = editions.every((e) => madeEditions.has(e.id)
           && catalog.listingsOf(e.id).every((l) => madeListings.has(l.id))
-          && catalog.recordingsOf(e.id).length === 0 && catalog.isbnsOf(e.id).length === 0);
+          && catalog.recordingsOf(e.id).length === 0 && catalog.isbnsOf(e.id).every((i) => madeIsbns.has(i.id)));
         if (!untouched) { kept.push(book.title); continue; }
         for (const e of editions) {
           for (const l of catalog.listingsOf(e.id)) catalog.removeListing(l.id);
+          for (const i of catalog.isbnsOf(e.id)) catalog.removeIsbn(i.id);
           catalog.removeEdition(e.id);
         }
         this.library.remove('books', bookId);

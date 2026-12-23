@@ -3,7 +3,7 @@
 // library from a screen goes through here, so a mistake is refused in plain words instead of surfacing as a SQL error.
 // Rules in this file are the ones in docs/design/data-model.md.
 const { isRealDate } = require('../shared/dates');
-const { parseIsbn } = require('../shared/isbn');
+const { parseIsbn, clean, hyphenated } = require('../shared/isbn');
 const { MoneyError, money, parseTypedMoney } = require('../shared/money');
 const { ROLES, roleLabel: roleName } = require('../shared/credits');
 const { BUILT_IN_STORES } = require('./storage/schema');
@@ -242,7 +242,36 @@ class Catalog {
         ? `${stored} is already in your register, on ${this.describeEdition(taken.edition_id)}.`
         : `${stored} is already in your register, not yet on an edition.`);
     }
-    return this.library.put('isbns', { isbn: stored, issuer, store_id: storeId, edition_id: editionId, notes });
+    return this.library.put('isbns', { isbn: stored, issuer, store_id: storeId, edition_id: editionId, notes, typed: hyphenated(number) });
+  }
+
+  // Puts right a number already in the register: a mistyped digit, the wrong issuer, or its notes.
+  saveIsbn({ id, number, issuer, storeId = null, notes = '' }) {
+    const isbn = this.library.get('isbns', id);
+    if (!isbn) throw new CatalogError('That ISBN is not in your register.');
+    if (!ISSUERS.includes(issuer)) throw new CatalogError(`Who issued it? Use ${ISSUERS.join(', ')}.`);
+    const parsed = parseIsbn(number);
+    // A number kept although it fails its check (from another program) can stay as it is while the rest is changed.
+    const unchanged = clean(String(number ?? '')) === isbn.isbn;
+    if (!parsed.ok && !unchanged) throw new CatalogError(`${String(number ?? '').trim() || 'That'} isn't a good ISBN. ${parsed.reason}`);
+    const stored = parsed.ok ? parsed.isbn13 : isbn.isbn;
+    if (issuer === 'store' && !storeId) throw new CatalogError("A store's free ISBN has to say which store gave it.");
+    this.#mustExist('stores', storeId, 'That store');
+    const taken = this.library.db.prepare('SELECT 1 FROM isbns WHERE isbn = ? AND id != ?').get(stored, id);
+    if (taken) throw new CatalogError(`${stored} is already in your register.`);
+    return this.library.put('isbns', { id, isbn: stored, issuer, store_id: storeId, notes, typed: hyphenated(number) || (stored === isbn.isbn ? isbn.typed : '') });
+  }
+
+  // Takes a number out of the register, and off any listing that used it.
+  removeIsbn(id) {
+    if (!this.library.get('isbns', id)) throw new CatalogError('That ISBN is not in your register.');
+    this.library.db.transaction(() => {
+      for (const { id: listingId } of this.library.db.prepare('SELECT id FROM listings WHERE isbn_id = ?').all(id)) {
+        this.library.put('listings', { id: listingId, isbn_id: null });
+      }
+      this.library.remove('isbns', id);
+    })();
+    return true;
   }
 
   // Puts a number you already hold on an edition, or takes it off (editionId null).

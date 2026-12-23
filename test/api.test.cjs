@@ -65,7 +65,7 @@ test('a whole book can be built and read back through the API alone, as the scre
   assert.equal(page.series_name, 'The Made-up Saga');
   assert.equal(page.pen_name, 'A. Writer');
   assert.deepEqual(page.editions.map((e) => e.format), ['ebook', 'paperback']);
-  assert.equal(page.editions[1].isbns[0].shown, '978-030640615-7');
+  assert.equal(page.editions[1].isbns[0].shown, '978-0-306-40615-7');
   assert.equal(page.editions[0].listings[0].store_name, 'Amazon KDP');
   assert.deepEqual(page.editions[0].listings[0].prices.map((p) => [p.shown, p.amount]), [['$4.99', '4.99']]);
   assert.equal(page.grid.rows[0].cells['store-kdp'][0].prices[0].shown, '$4.99');

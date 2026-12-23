@@ -56,6 +56,8 @@
     return out;
   };
 
+  const ISSUED = [{ value: 'bought', label: 'You bought it' }, { value: 'store', label: "A store's free ISBN" }, { value: 'given', label: 'Given to you' }];
+
   async function addIsbn() {
     const names = await AD.call('names');
     const editions = await AD.call('editionChoices');
@@ -65,8 +67,7 @@
       values: { issuer: 'bought' },
       fields: [
         { name: 'number', label: 'ISBN', required: true },
-        { name: 'issuer', label: 'Who issued it', type: 'select', options: [
-          { value: 'bought', label: 'You bought it' }, { value: 'store', label: "A store's free ISBN" }, { value: 'given', label: 'Given to you' }], blank: '(choose)' },
+        { name: 'issuer', label: 'Who issued it', type: 'select', options: ISSUED, blank: '(choose)' },
         { name: 'store_id', label: 'Which store gave it', type: 'select', options: AD.options(names.stores, (s) => s.name), blank: '(not from a store)' },
         { name: 'edition_id', label: 'Used on', type: 'select', options: AD.options(editions, (e) => e.label), blank: '(not used yet)' },
         { name: 'notes', label: 'Notes', type: 'textarea' },
@@ -85,6 +86,28 @@
       onSubmit: ({ editionId }) => AD.call('assignIsbn', { isbnId: isbn.id, editionId: editionId ?? null }),
     });
     if (saved) AD.refresh();
+  }
+
+  async function editIsbn(isbn) {
+    const names = await AD.call('names');
+    const saved = await AD.form({
+      title: `Change ${isbn.shown}`,
+      values: { number: isbn.typed || isbn.shown, issuer: isbn.issuer, store_id: isbn.store_id, notes: isbn.notes },
+      fields: [
+        { name: 'number', label: 'ISBN', required: true, help: 'Typed with its hyphens, it is shown that way.' },
+        { name: 'issuer', label: 'Who issued it', type: 'select', options: ISSUED, blank: '(choose)' },
+        { name: 'store_id', label: 'Which store gave it', type: 'select', options: AD.options(names.stores, (s) => s.name), blank: '(not from a store)' },
+        { name: 'notes', label: 'Notes', type: 'textarea' },
+      ],
+      onSubmit: ({ number, issuer, store_id: storeId, notes }) => AD.call('saveIsbn', { id: isbn.id, number, issuer, storeId, notes }),
+    });
+    if (saved) AD.refresh();
+  }
+
+  async function removeIsbn(isbn) {
+    const used = isbn.edition ? ` It comes off ${isbn.edition} and its listings.` : '';
+    if (!(await AD.confirm(`Remove ${isbn.shown} from your register?${used} It does not go to the Trash; you can add it again.`))) return;
+    await AD.act(() => AD.call('removeIsbn', { id: isbn.id }), 'Removed.');
   }
 
   AD.routes.isbns = async () => {
@@ -106,7 +129,7 @@
         h('td', { class: 'mono' }, i.shown),
         h('td', null, i.issuer === 'store' ? `${i.store_name ?? 'A store'} (free)` : i.issuer === 'given' ? 'Given to you' : 'You bought it'),
         h('td', null, i.edition ?? h('span', { class: 'note' }, 'Not used yet')),
-        h('td', null, h('button', { class: 'small', onclick: () => assign(i) }, i.edition ? 'Move' : 'Use it'))))))));
+        h('td', null, h('button', { class: 'small', 'aria-label': `Change ${i.shown}`, onclick: () => editIsbn(i) }, 'Change'), h('button', { class: 'small', 'aria-label': `Remove ${i.shown}`, onclick: () => removeIsbn(i) }, 'Remove'), h('button', { class: 'small', onclick: () => assign(i) }, i.edition ? 'Move' : 'Use it'))))))));
     return out;
   };
 
