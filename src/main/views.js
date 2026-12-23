@@ -1,6 +1,7 @@
 'use strict';
 // What the screens show, worked out from the catalog and nothing else: the store grid, the release calendar and the
 // Desk. Plain functions of the library and a date, so each is tested without a window.
+const { PLACES, feedsOf } = require('../shared/distribution');
 const { FROM_ACX, takes } = require('../shared/store-formats');
 const { Catalog } = require('./catalog');
 const { findClashes } = require('./clashes');
@@ -33,10 +34,17 @@ function storeGrid(library, bookId, { today, locale } = {}) {
     const closed = {};
     const viaAcx = [];
     const onAcx = listings.some((listing) => listing.edition_id === edition.id && listing.store_id === 'store-acx');
+    // Empty squares a service is expected to fill (#56), and the places that can't be listed on directly.
+    const via = {};
+    for (const [place, feeds] of feedsOf(listings.filter((l) => l.edition_id === edition.id), edition.format)) {
+      const expected = feeds.filter((f) => !f.confirmed);
+      if (expected.length && !feeds.some((f) => f.confirmed)) via[place] = expected.map((f) => ({ store_id: f.from, name: library.get('stores', f.from)?.name ?? 'a distributor' }));
+    }
     for (const store of stores) {
       const here = listings.filter((listing) => listing.edition_id === edition.id && listing.store_id === store.id);
       if (!here.length) {
         if (edition.format === 'audiobook' && FROM_ACX.includes(store.id) && onAcx) viaAcx.push(store.id);
+        else if (via[store.id]) { /* reached through a service, so not closed */ }
         else if (!takes(store, edition.format)) {
           closed[store.id] = edition.format === 'audiobook' && store.id === 'store-kdp' ? 'Reached through ACX' : `${store.name} doesn't take ${edition.format} editions`;
         }
@@ -60,10 +68,13 @@ function storeGrid(library, bookId, { today, locale } = {}) {
       cells,
       closed,
       viaAcx,
+      via,
       clashes: clashes.filter((clash) => clash.edition_id === edition.id).map((c) => c.key),
     };
   });
+  const places = PLACES.filter((p) => p.locked && rows.some((row) => row.via[p.id]));
   return {
+    places,
     book: { id: book.id, title: book.title, business_status: book.business_status },
     stores: stores.map((store) => ({ id: store.id, name: store.name, kind: store.kind, active: Boolean(store.active) })),
     rows,
@@ -212,4 +223,21 @@ function desk(library, { today, locale }) {
   };
 }
 
-module.exports = { audiobookTracker, desk, releaseCalendar, reportSchedule, storeGrid };
+// Everywhere books are expected to be through a service, for Stores and names: each place with the editions that reach it and through what.
+function reachOf(library) {
+  const catalog = new Catalog(library);
+  const listings = library.list('listings');
+  const found = new Map();
+  for (const edition of library.list('editions')) {
+    for (const [place, feeds] of feedsOf(listings.filter((l) => l.edition_id === edition.id), edition.format)) {
+      const through = feeds.filter((f) => f.from !== place);
+      if (!through.length) continue;
+      const list = found.get(place) ?? [];
+      list.push({ edition: catalog.describeEdition(edition.id), via: through.map((f) => library.get('stores', f.from)?.name ?? 'a distributor') });
+      found.set(place, list);
+    }
+  }
+  return PLACES.filter((p) => found.has(p.id)).map((p) => ({ ...p, editions: found.get(p.id).sort((a, b) => a.edition.localeCompare(b.edition)) }));
+}
+
+module.exports = { reachOf, audiobookTracker, desk, releaseCalendar, reportSchedule, storeGrid };

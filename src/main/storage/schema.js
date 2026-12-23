@@ -23,7 +23,7 @@ const TABLES = {
   ],
   listings: [
     'edition_id', 'store_id', 'store_item_id', 'url', 'status', 'publisher_shown', 'route', 'via_store_id', 'program',
-    'program_exclusive', 'program_from', 'program_until', 'isbn_id', 'recording_id', 'release_date', 'credits_recorded', 'notes',
+    'program_exclusive', 'program_from', 'program_until', 'isbn_id', 'recording_id', 'release_date', 'credits_recorded', 'notes', 'reaches',
   ],
   prices: ['listing_id', 'marketplace', 'currency', 'amount', 'from_date', 'notes'],
   dismissed_clashes: ['clash_key', 'reason'],
@@ -410,6 +410,13 @@ const STEPS = [
       // An ISBN as it was typed, hyphens and all. Where the hyphens go can't be worked out without the registration tables,
       // so the ones written on the certificate are kept and shown.
       db.exec("ALTER TABLE isbns ADD COLUMN typed TEXT NOT NULL DEFAULT '';");
+    },
+  },
+  {
+    version: 14,
+    up(db) {
+      // The places the author has switched on at a service for this listing (#56), as ids with commas between.
+      db.exec("ALTER TABLE listings ADD COLUMN reaches TEXT NOT NULL DEFAULT '';");
     },
   },
 ];

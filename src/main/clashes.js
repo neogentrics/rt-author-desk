@@ -9,6 +9,7 @@
 const { daysBetween } = require('../shared/dates');
 const { parseIsbn } = require('../shared/isbn');
 const { roleLabel } = require('../shared/credits');
+const { PLACES, feedsOf, placeName } = require('../shared/distribution');
 const { Calculator } = require('./calculator');
 const { exponentOf, format, money, parseDecimal, roundTo } = require('../shared/money');
 
@@ -289,6 +290,26 @@ function computeClashes(data, today, { locale } = {}) {
       subjects: [['editions', edition.id]],
       edition_id: edition.id,
     });
+  }
+
+  // Two different feeds putting the same edition in the same place (#56): the shop can show it twice, often with an old cover or price.
+  for (const edition of data.editions) {
+    const feeds = feedsOf(data.listings.filter((l) => l.edition_id === edition.id), edition.format);
+    for (const place of PLACES) {
+      const here = feeds.get(place.id) ?? [];
+      if (here.length < 2) continue;
+      const names = here.map((f) => storeName(f.from)).sort();
+      add({
+        kind: 'overlapping-routes',
+        severity: 'check',
+        key: ['overlapping-routes', edition.id, place.id, ...here.map((f) => f.from).sort()].join(':'),
+        title: `${editionName(edition.id)} can reach ${placeName(place.id)} ${here.length === 2 ? 'two ways' : `${here.length} ways`}`,
+        detail: `It is fed by ${names.join(' and by ')}. Two feeds of the same book and format can leave a second listing, often with an old cover or price.`,
+        action: `Check the distribution settings at ${names.join(' and ')}, and leave ${placeName(place.id)} on at only one of them, or dismiss this if it is what you want.`,
+        subjects: here.map((f) => ['listings', f.listing.id]),
+        edition_id: edition.id,
+      });
+    }
   }
 
   // A price a little under the line where the store's rate goes up, such as a paperback at $9.98 where KDP's rate goes from 50% to 60% at $9.99.

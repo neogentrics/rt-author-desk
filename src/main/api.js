@@ -3,6 +3,7 @@
 // back plain data or a plain-words problem. Kept apart from Electron so it's tested like any other module.
 const { Catalog, CatalogError } = require('./catalog');
 const { ROLES, roleLabel } = require('../shared/credits');
+const { ROUTES, placeName, routeFor } = require('../shared/distribution');
 const { ClashError, dismissClash, findClashes, restoreClash } = require('./clashes');
 const { BookImportError, BookImporter } = require('./books-import');
 const { Calculator, CalculatorError } = require('./calculator');
@@ -10,7 +11,7 @@ const { ImportError, Importer } = require('./importer');
 const { RoyaltyError, royalties } = require('./royalties');
 const { Trash } = require('./trash');
 const { BUILT_IN_STORES } = require('./storage/schema');
-const { audiobookTracker, desk, releaseCalendar, storeGrid } = require('./views');
+const { audiobookTracker, desk, releaseCalendar, storeGrid, reachOf } = require('./views');
 const { today: todayOf } = require('../shared/dates');
 const { saleFormat, suggestEditions } = require('../shared/sale-format');
 const { displayIsbn } = require('../shared/isbn');
@@ -73,6 +74,9 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
         ...edition,
         isbns: catalog.isbnsOf(edition.id).map((isbn) => ({ ...isbn, shown: displayIsbn(isbn.isbn, isbn.typed), store_name: storeName(isbn.store_id) })),
         recordings: catalog.recordingsOf(edition.id).map((r) => ({ ...r, exclusive_store_name: storeName(r.exclusive_store_id) })),
+        // Which places each service can send this format to, for the choices on a listing (#56).
+        channels: Object.fromEntries(Object.keys(ROUTES).map((storeId) => [storeId, routeFor(storeId, edition.format)])
+          .filter(([, route]) => route && !route.automatic).map(([storeId, route]) => [storeId, route.places.map((id) => ({ id, name: placeName(id) }))])),
         credits: catalog.creditsOf(edition.id).map((credit) => ({ ...credit, person_name: named('people')(credit.person_id) ?? 'Someone', role_label: roleLabel(credit.role) })),
         listings: catalog.listingsOf(edition.id).map((listing) => ({
           ...listing,
@@ -181,6 +185,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
       })).sort((a, b) => a.name.localeCompare(b.name)),
       roles: ROLES.map(([value, label]) => ({ value, label })),
       stores: catalog.stores().map((store) => ({ ...store, built_in: BUILT_IN_STORES.some(([id]) => id === store.id) })),
+      reach: reachOf(library),
     }),
     saveSeries: (fields) => catalog.saveSeries(fields),
     savePenName: (fields) => catalog.savePenName(fields),
