@@ -6,11 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
+### In short
+- **Accounts.** Keep a list of every service your publishing uses, with what it costs and when it renews.
+- **Renewals on the Desk.** One is shown from 30 days before it is due.
+- **What’s new.** After an update, this window tells you what changed. It is also under Help.
+
 ### Added
 
 - **Accounts.** A list of every service your publishing uses: what it is for, the login email, account number, plan, status and priority, what it costs and when it renews. There is **no place for passwords**: the locked vault is not built yet.
 - **What it all costs a year**, one total for each currency, and renewals on the Desk from 30 days before, until the date is moved on.
 - A removed account waits in the Trash for 30 days, and accounts are in the export and in backups.
+- **What’s new** opens once after an update with what changed, and is under Help at any time.
+
+## [1.5.1] - 2026-12-23
+
+### Fixed
+
+- The calculator had no royalty card for Amazon KDP hardcovers, so it could work out a hardcover's printing cost and then not say what it earns. It has one now, read on KDP's own page.
+- A black ink KDP paperback of 109 or 110 pages was charged a few cents too much to print. KDP's flat figure runs to 110 pages on Amazon.com.
+- A KDP paperback price above $250, which KDP does not accept, is no longer offered.
 
 ## [1.5.0] - 2026-12-23
 

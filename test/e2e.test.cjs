@@ -416,7 +416,7 @@ e2e('Calculator: a price shows what each store\'s rates earn, a price under a li
   await app.goTo('#/calculator');
   await app.until("document.querySelector('#calc-format')", 'the Calculator to open');
   assert.equal(await app.run("document.querySelector('main h1').textContent"), 'Calculator');
-  assert.deepEqual(await app.run("[...document.querySelectorAll('#calc-format option')].map((o) => o.value)"), ['ebook', 'paperback', 'audiobook'], 'the formats that have a rate card');
+  assert.deepEqual(await app.run("[...document.querySelectorAll('#calc-format option')].map((o) => o.value)"), ['ebook', 'paperback', 'hardcover', 'audiobook'], 'the formats that have a rate card');
   // The answer for one store, in the part of the screen that worked it out (what a price earns, or what to charge).
   const block = (title, part = 'calc-earn-h') => `[...document.querySelectorAll('section[aria-labelledby=${part}] section.card')].find((s) => s.querySelector('h3')?.textContent.trim().startsWith(${JSON.stringify(title)}))?.textContent ?? ''`;
   const said = (id) => `document.querySelector('section[aria-labelledby=${id}] [role=status]').textContent`;
