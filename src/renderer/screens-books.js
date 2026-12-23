@@ -351,9 +351,6 @@
           h('th', { scope: 'row' }, cap(row.edition.label), row.edition.release_date ? h('span', { class: 'note nowrap' }, ` · ${row.edition.release_date}`) : null),
           grid.stores.map((store) => {
             const here = row.cells[store.id];
-            if (!here.length && store.kind === 'audio' && edition.format !== 'audiobook') {
-              return h('td', { class: 'cell' }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, `${store.name} takes audiobooks only`));
-            }
             const shut = row.closed[store.id];
             if (shut) return h('td', { class: 'cell', title: shut }, h('span', { 'aria-hidden': 'true' }, '—'), h('span', { class: 'visually-hidden' }, shut));
             const bad = here.some((c) => c.clashes.some((k) => clashKeys.has(k)));

@@ -48,7 +48,6 @@
     const saved = await AD.form({
       title: 'Add a book',
       values: { business_status: 'planned' },
-      values: { business_status: 'planned' },
       fields: [
         { name: 'title', label: 'Title', required: true },
         { name: 'subtitle', label: 'Subtitle' },

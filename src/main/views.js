@@ -24,9 +24,7 @@ function storeGrid(library, bookId, { today, locale } = {}) {
   const editions = catalog.editionsOf(bookId);
   const listings = editions.flatMap((edition) => catalog.listingsOf(edition.id));
   const used = new Set(listings.map((listing) => listing.store_id));
-  // A store that only takes audiobooks gets a column once the book has an audiobook edition.
-  const audio = editions.some((edition) => edition.format === 'audiobook');
-  const stores = catalog.stores().filter((store) => used.has(store.id) || (store.active && (store.kind !== 'audio' || audio)));
+  const stores = catalog.stores().filter((store) => store.active || used.has(store.id));
   const clashes = findClashes(library, { today }).filter((clash) => clash.book_id === bookId);
 
   const rows = editions.map((edition) => {
