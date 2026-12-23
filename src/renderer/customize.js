@@ -66,7 +66,7 @@
         h('div', { class: 'sample-page' }, h('button', { type: 'button', class: 'primary' }, 'A button'), h('a', { href: '#/' }, 'A link'), h('span', { class: 'chip live' }, 'live'))),
       parts.map((part) => part.fieldset), note,
       h('div', { class: 'actions' }, reset, done));
-    const dialog = AD.dialog('Customize Theme', body);
+    const dialog = AD.dialog('Customize Theme', body, { guard: false });
     dialog.id = 'customize';
     done.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {

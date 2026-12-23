@@ -175,7 +175,7 @@
     const form = h('form', { method: 'dialog', novalidate: true },
       h('p', { class: 'hint' }, `Open the ${edition.format}'s page on ${store.name} and tick the credits it shows. Leave one unticked if the store leaves it out, and the app will point it out.`),
       boxes, error,
-      h('div', { class: 'actions' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save')));
+      h('div', { class: 'actions' }, h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save')));
     const dialog = AD.dialog(`Credits shown on ${store.name}`, form);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -320,7 +320,7 @@
         field('amount', 'Price', price?.amount, 'Write it as you would on the store, such as 12.99.'),
         field('fromDate', 'From', AD.todayIso(), null, 'date'),
         error,
-        h('div', { class: 'actions' }, AD.quickCalculatorButton(), h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save the price')));
+        h('div', { class: 'actions' }, AD.quickCalculatorButton(), h('button', { type: 'button', 'data-dismiss': true, onclick: () => dialog.close() }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Save the price')));
       const dialog = AD.dialog(price ? `Change the ${price.marketplace} price` : 'Set a price', form);
       dialog.addEventListener('close', () => resolve(dialog.returnValue === 'saved'));
       form.addEventListener('submit', async (event) => {

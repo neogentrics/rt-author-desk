@@ -149,7 +149,7 @@
       row('Notes', notes),
       error);
     const save = h('button', { type: 'button', class: 'primary', id: 'cc-save' }, 'Save this card');
-    const cancel = h('button', { type: 'button' }, 'Cancel');
+    const cancel = h('button', { type: 'button', 'data-dismiss': true }, 'Cancel');
     const dialog = AD.dialog(existing ? 'Change your rate card' : 'A rate card of your own', h('div', null, body, h('div', { class: 'actions' }, cancel, save)), { wide: true });
     body.querySelector('#cc-add').addEventListener('click', () => addOption());
     cancel.addEventListener('click', () => dialog.close());

@@ -70,7 +70,7 @@
       if (search.value.trim() && first) show(first.slug);
     });
 
-    const dialog = AD.dialog('Help Center', h('div', { class: 'help-body' }, search, nav, page), { wide: true });
+    const dialog = AD.dialog('Help Center', h('div', { class: 'help-body' }, search, nav, page), { wide: true, guard: false });
     dialog.id = 'help';
     dialog.classList.add('help-dialog');
     dialog.prepend(h('div', { class: 'help-head' }, dialog.querySelector('h2'),

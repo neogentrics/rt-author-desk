@@ -1906,3 +1906,45 @@ e2e('the toolbar never hides what has the focus, and a new screen starts at its 
   assert.ok(stops > 40, `a tall page has many stops (${stops})`);
   assert.deepEqual(hidden, []);
 });
+
+e2e('Closing never loses work: something typed is asked about on Esc, Cancel and closing the app, and an untouched window just closes', async (app) => {
+  const open = async () => {
+    await app.run('void AD.addBook()');
+    await app.until("document.querySelector('dialog[open] form input')", 'the form');
+  };
+  const asking = () => app.until("document.querySelector('#guard-ask')", 'the question');
+  const answered = () => app.until("!document.querySelector('#guard-ask')", 'the question to go');
+  const type = () => app.run("(() => { const el = document.querySelector('dialog[open] form input'); el.focus(); el.value = 'Half a title'; el.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  const typed = () => app.run("document.querySelector('dialog[open] form input')?.value");
+
+  await open();
+  await app.key('Escape');
+  await app.until("!document.querySelector('dialog[open]')", 'an untouched form to close on Escape');
+
+  await open();
+  await type();
+  await app.key('Escape');
+  await asking();
+  await app.click('#guard-keep');
+  await answered();
+  assert.equal(await typed(), 'Half a title', 'kept after Escape');
+
+  await app.click('dialog[open] [data-dismiss]');
+  await asking();
+  await app.click('#guard-keep');
+  await answered();
+  assert.equal(await typed(), 'Half a title', 'kept after Cancel');
+
+  if (process.platform !== 'win32') {
+    app.terminate();
+    await asking();
+    await app.click('#guard-keep');
+    await answered();
+    assert.equal(await typed(), 'Half a title', 'the app stayed open');
+  }
+
+  await app.click('dialog[open] [data-dismiss]');
+  await asking();
+  await app.click('#guard-discard');
+  await app.until("!document.querySelector('dialog[open]')", 'the form to go once thrown away');
+});

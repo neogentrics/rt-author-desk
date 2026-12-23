@@ -146,9 +146,10 @@ test('the window\'s doorway lists exactly the calls the main process answers, an
   const given = {};
   const sent = [];
   const listeners = [];
+  const posted = [];
   const fake = {
     contextBridge: { exposeInMainWorld: (name, api) => { given[name] = api; } },
-    ipcRenderer: { invoke: (...args) => { sent.push(args); return Promise.resolve(); }, on: (...args) => { listeners.push(args); return 'the emitter itself'; } },
+    ipcRenderer: { invoke: (...args) => { sent.push(args); return Promise.resolve(); }, on: (...args) => { listeners.push(args); return 'the emitter itself'; }, send: (...args) => { posted.push(args); } },
   };
   const key = require.resolve('electron');
   const before = require.cache[key];
@@ -169,6 +170,8 @@ test('the window\'s doorway lists exactly the calls the main process answers, an
   }
   assert.ok(sent.length >= 20);
   assert.ok(sent.every(([channel]) => /^desk:[a-z-]+$/.test(channel) && answered.has(channel)), 'each one goes to a named channel the main process answers');
+
+  assert.deepEqual(posted, [['close-guard:state', { pending: true }]], 'the one thing the page says unasked is whether something typed is unsaved, as yes or no');
 
   const heard = [];
   assert.equal(desk.onMenu((...args) => heard.push(args)), undefined, 'listening hands back nothing the page could use');

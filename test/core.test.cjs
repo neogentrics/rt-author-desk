@@ -16,9 +16,9 @@ test('core: the shared code here is exactly what core.lock says, taken in at a t
   const { verifyCore } = await script();
   assert.deepEqual(verifyCore(root), []);
   assert.equal(lock.source, 'neogentrics/recon-core');
-  assert.equal(lock.tag, 'v0.8.0');
+  assert.equal(lock.tag, 'v0.9.0');
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(lock.pieces), ['link-all', 'updater', 'system-check'], 'only the pieces this app takes');
+  assert.deepEqual(Object.keys(lock.pieces), ['link-all', 'updater', 'system-check', 'close-guard'], 'only the pieces this app takes');
   assert.deepEqual(Object.keys(lock.pieces['link-all'].files), ['link-all.js']);
   assert.deepEqual(Object.keys(lock.pieces.updater.files), ['safe-logger.js', 'updater.js', 'version.js'], 'the suite\'s updater');
 });
@@ -58,7 +58,9 @@ test('core: the script copies a tag and writes the lock, and refuses a branch an
   fs.mkdirSync(path.join(repo, 'updater'), { recursive: true });
   fs.mkdirSync(path.join(repo, 'system-check'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'system-check', 'system-check.js'), 'check\n');
-  fs.writeFileSync(path.join(repo, 'modules.json'), JSON.stringify({ 'link-all': { files: ['link-all.js'] }, updater: { files: ['updater.js'], dependencies: { 'electron-updater': '^6.8.11' } }, 'system-check': { files: ['system-check.js'] } }));
+  fs.mkdirSync(path.join(repo, 'close-guard'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'close-guard', 'forms.js'), 'forms\n');
+  fs.writeFileSync(path.join(repo, 'modules.json'), JSON.stringify({ 'link-all': { files: ['link-all.js'] }, updater: { files: ['updater.js'], dependencies: { 'electron-updater': '^6.8.11' } }, 'system-check': { files: ['system-check.js'] }, 'close-guard': { files: ['forms.js'] } }));
   fs.writeFileSync(path.join(repo, 'link-all', 'link-all.js'), 'one\n');
   fs.writeFileSync(path.join(repo, 'updater', 'updater.js'), 'updater\n');
   fs.writeFileSync(path.join(repo, 'link-all', 'not-listed.js'), 'stays behind\n');

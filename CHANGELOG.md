@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Closing never loses work: if you typed or changed something in a window, Esc, Cancel, closing the app and restarting for an update now ask whether to keep editing or throw it away. A window you didn't touch just closes.
 - There is now a Fedora `.rpm` beside the `.deb` and the AppImage, and the AppImage no longer needs libfuse2 installed by hand.
 - On Windows, the installer and the portable file now need Windows 10 version 22H2 (build 19045) or later, 64-bit, and not a server edition. They say so and change nothing on anything older. A copy already installed keeps working, and is not offered updates it can't run.
 
