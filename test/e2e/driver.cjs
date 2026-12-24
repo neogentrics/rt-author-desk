@@ -25,7 +25,7 @@ function freePort() {
 async function launch({ seed, env: extraEnv = {}, userData: given = null, welcome = false, packaged = null } = {}) {
   const userData = given ?? fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-e2e-'));
   // Most tests aren't about the welcome, so they start with it already seen. A test that is passes welcome: true.
-  if (!welcome && !fs.existsSync(path.join(userData, 'settings.json'))) fs.writeFileSync(path.join(userData, 'settings.json'), '{ "welcomed": true }\n');
+  if (!welcome && !fs.existsSync(path.join(userData, 'settings.json'))) fs.writeFileSync(path.join(userData, 'settings.json'), `{ "welcomed": true, "seenVersion": "${require('../../package.json').version}" }\n`);
   if (seed) await seed(userData);
   const port = await freePort();
   const env = { ...process.env, ...extraEnv };

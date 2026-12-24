@@ -107,6 +107,8 @@ class Catalog {
     if (BUILT_IN_STORES.some(([builtIn]) => builtIn === id)) throw new CatalogError("A built-in store can't be removed. Switch it off instead.");
     const used = this.library.db.prepare('SELECT count(*) AS n FROM listings WHERE store_id = ? OR via_store_id = ?').get(id, id).n;
     if (used) throw new CatalogError(`This store has ${used} listing${used === 1 ? '' : 's'}. Switch it off instead of removing it.`);
+    const account = this.library.db.prepare('SELECT name FROM accounts WHERE store_id = ?').get(id);
+    if (account) throw new CatalogError(`The account "${account.name}" belongs to this store. Change that account first, or switch the store off.`);
     this.library.remove('stores', id);
   }
 

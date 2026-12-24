@@ -10,6 +10,7 @@ const { writeFileSafely } = require('./storage/keys');
 class Settings {
   constructor(root) {
     this.file = path.join(root, 'settings.json');
+    this.fresh = !fs.existsSync(this.file); // a first run, not an update
     const saved = this.read();
     const current = migrateSettings(saved);
     this.values = cleanSettings(current);
@@ -54,7 +55,7 @@ class Settings {
 
 // What the window may change by itself. The backup folder is chosen in the app's own folder dialog, never by a request from the page.
 Settings.prototype.saveFromWindow = function saveFromWindow(changes) {
-  const { backupFolder, ...allowed } = changes && typeof changes === 'object' ? changes : {};
+  const { backupFolder, seenVersion, ...allowed } = changes && typeof changes === 'object' ? changes : {};
   return this.save(allowed);
 };
 

@@ -25,6 +25,7 @@ const { Library } = require('./storage/library');
 const { fillSample } = require('./sample');
 const { RELEASES_URL, Updater } = require('./updater');
 const { detailsText, osName } = require('../shared/about');
+const { due } = require('./core/whats-new-notes/notes');
 const { SUITE_IDS } = require('../shared/suite-apps');
 const { today: todayOf } = require('../shared/dates');
 const { selfTest } = require('./self-test');
@@ -457,6 +458,17 @@ if (selfTestArg) {
       settings, shared: sharedFolder({ home: app.getPath('home'), packaged: app.isPackaged }),
       openExternal: (url) => (process.env.RTAD_TEST_FILES && !app.isPackaged ? null : shell.openExternal(url)),
     }) : null));
+    // What's new after an update: this version's notes from the app's own CHANGELOG.md, once, or whenever Help asks.
+    ipcMain.handle('desk:whats-new', (event, choice) => {
+      if (!fromApp(event)) return null;
+      let changelog = '';
+      try { changelog = fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { /* nothing to show */ }
+      const { notes, remember } = due({ changelog, current: app.getVersion(), seen: settings.values.seenVersion, fresh: settings.fresh, onStart: choice?.onStart === true });
+      if (remember) {
+        try { settings.save({ seenVersion: remember }); } catch { /* shown again next time */ }
+      }
+      return { version: app.getVersion(), notes };
+    });
     ipcMain.handle('desk:open-releases', (event) => {
       if (fromApp(event)) shell.openExternal(RELEASES_URL);
     });

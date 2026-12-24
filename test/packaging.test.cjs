@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { build } = require('../package.json');
 
-const INCLUDE = ['src/main/**', 'src/shared/**', 'src/renderer/**', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md'];
+const INCLUDE = ['src/main/**', 'src/shared/**', 'src/renderer/**', 'package.json', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md'];
 const positive = (list) => list.filter((pattern) => !pattern.startsWith('!'));
 
 test('the app is built from its own source, its package file and its license files, and nothing else', () => {

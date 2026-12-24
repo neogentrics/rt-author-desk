@@ -87,6 +87,7 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
       submenu: [
         tell('help-center', 'Help Center', 'F1', 'help'),
         tell('tutorial', 'Tutorial', null, 'tour'),
+        tell('whats-new', 'What’s New', null),
         tell('shortcuts', 'Keyboard Shortcuts', null, 'help', 'shortcuts'),
         tell('command-palette', 'Find a Command…', 'CmdOrCtrl+Shift+K', 'palette', '>'),
         separator,

@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
+### In short
+- **Accounts.** Keep a list of every service your publishing uses, with what it costs and when it renews.
+- **Renewals on the Desk.** One is shown from 30 days before it is due.
+- **What’s new.** After an update, this window tells you what changed. It is also under Help.
+
+### Added
+
+- **Accounts.** A list of every service your publishing uses: what it is for, the login email, account number, plan, status and priority, what it costs and when it renews. There is **no place for passwords**: the locked vault is not built yet.
+- **What it all costs a year**, one total for each currency, and renewals on the Desk from 30 days before, until the date is moved on.
+- A removed account waits in the Trash for 30 days, and accounts are in the export and in backups.
+- **What’s new** opens once after an update with what changed, and is under Help at any time.
+
 ## [1.5.1] - 2026-12-23
 
 ### Fixed

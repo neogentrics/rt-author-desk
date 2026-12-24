@@ -98,7 +98,7 @@ its voice and any problem. Old recordings stay on record after a swap, so sales 
 
 | Thing | What it holds |
 |---|---|
-| **Account** | A service: what it's for, login email, account number, plan, cost, renewal date, status, priority. |
+| **Account** | A service: what it's for, its kind and the store it belongs to if any, login email, account number, plan, cost and how often it is paid, renewal date, status, priority. Never a password: that is the vault's. |
 | **Checklist item** | A setup job: phase, status, due date, cost, what it's waiting on. |
 | **Launch** | A book or edition, a release date, and the template it came from. |
 | **Task** | What to do, how long before the release, and whether it's done. |

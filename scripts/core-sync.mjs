@@ -15,7 +15,7 @@ import { run, sync, verify } from './theme-sync.mjs';
 /** The shared repository this app takes from: which of its folders, where they land, and the lock that records them. */
 export const CORE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['link-all', 'updater', 'system-check', 'close-guard'], // Link all: the rules and the words for linking every Recon Towers app in one go (no Electron, no sockets). Updater: the suite's one updater; src/main/updater.js adds this app's settings.
+  pieces: ['link-all', 'updater', 'system-check', 'close-guard', 'whats-new-notes'], // Link all: the rules and the words for linking every Recon Towers app in one go (no Electron, no sockets). Updater: the suite's one updater; src/main/updater.js adds this app's settings.
   into: 'src/main/core',           // inside src/main/, which is what the installer packages
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',
@@ -27,7 +27,7 @@ export const CORE = {
  */
 export const PAGE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['update-notice'],       // The update card: bottom-centre, Restart to update / Later. Plain DOM and CSS, no imports.
+  pieces: ['update-notice', 'whats-new'], // What's new after an update, and the update card: bottom-centre, Restart to update / Later. Plain DOM and CSS, no imports.
   into: 'src/renderer/core',       // inside src/renderer/, which the installers take in; the window loads the files as they are
   lock: 'core-page.lock',
   script: 'scripts/core-sync.mjs --page',
