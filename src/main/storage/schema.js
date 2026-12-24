@@ -660,6 +660,16 @@ const STEPS = [
       `);
     },
   },
+  {
+    version: 23,
+    up(db) {
+      // What each change was from and to, and who made it, so a book's history can be read and a change put back.
+      db.exec(`
+        ALTER TABLE changes ADD COLUMN diff TEXT;
+        ALTER TABLE changes ADD COLUMN source TEXT NOT NULL DEFAULT '';
+      `);
+    },
+  },
 ];
 
 module.exports = { BUILT_IN_STORES, STEPS, TABLES };

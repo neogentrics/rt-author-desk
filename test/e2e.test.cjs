@@ -2337,3 +2337,52 @@ manual('What\u2019s new opens by itself once after an update, and not again', as
     await app.close();
   }
 });
+
+e2e('a book keeps its history, a change can be put back, and the app comes back to where you were', async (first) => {
+  const book = await first.call('saveBook', { title: 'Tidewater' });
+  const edition = await first.call('saveEdition', { book_id: book.id, format: 'ebook' });
+  await first.call('saveListing', { edition_id: edition.id, store_id: 'store-kobo', status: 'live' });
+  await first.call('saveBook', { id: book.id, title: 'Tide Water' });
+  await first.goTo(`#/book/${book.id}`);
+  await first.until("document.querySelector('#listed')", 'where it has been listed');
+  assert.match(await first.run("document.querySelector('#view').textContent"), /Listed, live/);
+  await first.click('#book-history');
+  await first.until("document.querySelector('dialog .history button')", 'the history');
+  assert.match(await first.run("document.querySelector('dialog .history').textContent"), /Title: Tidewater → Tide Water/);
+  await first.click('dialog .history button');
+  await first.until("document.querySelector('#view h1')?.textContent === 'Tidewater'", 'the title to come back');
+  assert.equal((await first.call('books'))[0].title, 'Tidewater');
+}, {});
+
+test('the app opens again on the screen and book you left, with the list filtered as it was', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 90_000 }, async (t) => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-place-'));
+  t.after(() => { try { fs.rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* the system's cleanup */ } });
+  let app = await launch({ userData });
+  const book = await app.call('saveBook', { title: 'Tidewater' });
+  await app.goTo('#/books');
+  await app.until("document.querySelector('#filter-text')", 'the list');
+  await app.fill('#filter-text', 'tide');
+  await app.goTo(`#/book/${book.id}`);
+  await app.until("document.querySelector('#view h1')?.textContent === 'Tidewater'", 'the book');
+  await new Promise((r) => setTimeout(r, 1500)); // the page's storage is written a moment later
+  await app.close();
+
+  app = await launch({ userData });
+  try {
+    await app.until("document.querySelector('#view h1')?.textContent === 'Tidewater'", 'the book to be there again');
+    await app.goTo('#/books');
+    await app.until("document.querySelector('#filter-text')?.value === 'tide'", 'the filter as it was left');
+    await app.goTo(`#/book/${book.id}`);
+    await app.call('removeBook', { id: book.id });
+    await new Promise((r) => setTimeout(r, 1500));
+  } finally {
+    await app.close();
+  }
+  app = await launch({ userData });
+  try {
+    await app.until("document.querySelector('#view h1')?.textContent === 'Your desk'", 'the Desk, since the book has gone');
+    assert.deepEqual(app.problems, []);
+  } finally {
+    await app.close();
+  }
+});

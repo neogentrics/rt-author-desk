@@ -12,6 +12,9 @@ const { STEPS, TABLES } = require('./schema');
 const DATABASE_FILE = 'library.db';
 const REMOVAL_DAYS = 90;
 
+// The records whose changes are kept with their values: a book and where it is sold. Money, accounts and people are not.
+const HISTORIED = new Set(['books', 'editions', 'listings', 'prices']);
+
 class Library {
   constructor(dir, { deviceId, now = () => new Date() } = {}) {
     this.dir = dir;
@@ -75,6 +78,17 @@ class Library {
     return columns;
   }
 
+  // Says who is making the changes `work` makes, for the history: an import, another app, an undo. Nothing means the person.
+  during(source, work) {
+    const before = this.source;
+    this.source = source;
+    try {
+      return work();
+    } finally {
+      this.source = before;
+    }
+  }
+
   // Adds a record, or changes the fields given. Every call is one logged change.
   put(table, record) {
     const allowed = Library.columns(table);
@@ -84,7 +98,14 @@ class Library {
     const at = this.now().toISOString();
     const id = record.id ?? crypto.randomUUID();
     this.db.transaction(() => {
-      const exists = this.db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id);
+      const exists = this.db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
+      let diff = null;
+      if (HISTORIED.has(table)) {
+        const next = pick(record, fields);
+        diff = exists
+          ? Object.fromEntries(fields.filter((key) => (exists[key] ?? null) !== next[key]).map((key) => [key, [exists[key] ?? null, next[key]]]))
+          : { $new: next };
+      }
       if (exists) {
         if (fields.length) {
           const sets = fields.map((key) => `${key} = @${key}`).join(', ');
@@ -97,8 +118,7 @@ class Library {
           .run({ ...pick(record, fields), id, created_at: at, updated_at: at, device_id: this.deviceId });
         this.db.prepare('DELETE FROM removals WHERE record_table = ? AND record_id = ?').run(table, id);
       }
-      this.db.prepare('INSERT INTO changes (record_table, record_id, op, fields, device_id, at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(table, id, 'put', fields.join(','), this.deviceId, at);
+      this.#log(table, id, 'put', fields.join(','), at, diff);
     })();
     return this.get(table, id);
   }
@@ -112,8 +132,7 @@ class Library {
     this.db.transaction(() => {
       this.db.prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map((n) => `@${n}`).join(', ')})`).run(pick(row, names));
       this.db.prepare('DELETE FROM removals WHERE record_table = ? AND record_id = ?').run(table, row.id);
-      this.db.prepare('INSERT INTO changes (record_table, record_id, op, fields, device_id, at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(table, row.id, 'put', names.filter((n) => Library.columns(table).includes(n)).join(','), this.deviceId, at);
+      this.#log(table, row.id, 'put', names.filter((n) => Library.columns(table).includes(n)).join(','), at, null);
     })();
     return this.get(table, row.id);
   }
@@ -133,13 +152,19 @@ class Library {
     Library.columns(table);
     const at = this.now().toISOString();
     this.db.transaction(() => {
+      // The history keeps what a removed record was, so it can still be told which book it belonged to.
+      const was = HISTORIED.has(table) ? this.db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id) : null;
       const { changes } = this.db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
       if (!changes) return;
       this.db.prepare('INSERT OR REPLACE INTO removals (record_table, record_id, removed_at, device_id) VALUES (?, ?, ?, ?)')
         .run(table, id, at, this.deviceId);
-      this.db.prepare('INSERT INTO changes (record_table, record_id, op, fields, device_id, at) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(table, id, 'remove', '', this.deviceId, at);
+      this.#log(table, id, 'remove', '', at, was ? { $was: was } : null);
     })();
+  }
+
+  #log(table, id, op, fields, at, diff) {
+    this.db.prepare('INSERT INTO changes (record_table, record_id, op, fields, device_id, at, diff, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(table, id, op, fields, this.deviceId, at, diff ? JSON.stringify(diff) : null, this.source ?? '');
   }
 
   changesSince(seq) {

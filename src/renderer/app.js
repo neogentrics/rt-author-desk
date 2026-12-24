@@ -54,6 +54,19 @@
 
   window.addEventListener('hashchange', AD.refresh);
 
+  // Where you were, so the app opens there again. The made-up catalog is not somewhere to come back to.
+  const PLACE = 'rtad.place';
+  window.addEventListener('hashchange', () => { if (!AD.state.sample) localStorage.setItem(PLACE, location.hash); });
+  async function returnToPlace() {
+    const place = localStorage.getItem(PLACE);
+    if (location.hash || !place || AD.state.sample) return;
+    const book = /^#\/(?:book|kit)\/(.+)$/.exec(place);
+    if (book) {
+      try { await AD.call('book', { id: decodeURIComponent(book[1]) }); } catch { return; } // it has been removed since
+    }
+    history.replaceState(null, '', place);
+  }
+
   // Skip to the page moves the focus there. It must not change the address, which would draw another screen.
   document.querySelector('.skip').addEventListener('click', (event) => {
     event.preventDefault();
@@ -124,6 +137,7 @@
       view.replaceChildren(h('h1', null, 'Something went wrong'), h('p', { class: 'error', role: 'alert' }, problem.message));
       return;
     }
+    await returnToPlace();
     await AD.refresh();
     if (!AD.state.sample) {
       AD.maybeWelcome(settings);

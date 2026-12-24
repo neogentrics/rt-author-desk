@@ -9,8 +9,12 @@
   const bookLink = (id) => `#/book/${encodeURIComponent(id)}`;
 
   // What the list is narrowed to. A saved view sets it; changing a box is then this visit's own.
-  let filter = {};
+  // The filter stays as it was left, from one start of the app to the next.
+  let filter = (() => {
+    try { return JSON.parse(localStorage.getItem('rtad.filter')) ?? {}; } catch { return {}; }
+  })();
   let shownView = null;
+  const keepFilter = () => { if (!AD.state.sample) localStorage.setItem('rtad.filter', JSON.stringify(filter)); };
   const { NEEDS, cleanFilter, filterBooks } = window.ADArrange;
 
   function bookTable(books) {
@@ -35,7 +39,7 @@
 
   function viewBar(books, views) {
     const results = h('div', null, bookTable(books));
-    const redraw = () => results.replaceChildren(...bookTable(books));
+    const redraw = () => { keepFilter(); results.replaceChildren(...bookTable(books)); };
     const pick = (key, label, options) => h('div', { class: 'field' }, h('label', { for: `filter-${key}` }, label),
       h('select', { id: `filter-${key}`, onchange: (e) => { filter[key] = e.target.value; redraw(); } },
         h('option', { value: '' }, 'Any'), options.map(([value, text]) => h('option', { value, selected: filter[key] === value }, text))));
@@ -88,6 +92,7 @@
     // Coming to a view sets the boxes to it; coming back to the whole list from a view clears them.
     if (view && shownView !== view.id) { filter = { ...view.filter }; shownView = view.id; }
     else if (!view && shownView) { filter = {}; shownView = null; }
+    keepFilter();
     const out = [h('div', { class: 'row' }, h('h1', null, 'Books'),
       h('span', { class: 'row start' }, h('button', { onclick: AD.importBooks }, 'Bring in books from a file…'), h('button', { class: 'primary', onclick: AD.addBook }, 'Add a book')))];
     if (!books.length) {
@@ -540,8 +545,38 @@
       ] : null);
   }
 
+  // ---- History: what was changed, and where the book has been listed. ----------------------------------------------------
+
+  const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  const short = (text) => (text.length > 160 ? `${text.slice(0, 160)}…` : text);
+
+  async function showHistory(book) {
+    const { entries } = await AD.call('bookHistory', { id: book.id });
+    const undo = async (entry) => {
+      if (entry.stale && !(await AD.confirm('This was changed again since. Undoing puts back the older value.', 'Undo'))) return;
+      dialog.close();
+      await AD.act(() => AD.call('undoChange', { seq: entry.seq }), 'Put back.');
+      await showHistory(book);
+    };
+    const dialog = AD.dialog(`History of ${book.title}`, h('div', null,
+      entries.length ? h('ul', { class: 'list history' }, entries.map((e) => h('li', null,
+        h('div', { class: 'row' },
+          h('div', null,
+            h('strong', null, `${e.what}: ${e.kind}`), h('p', { class: 'note' }, [when(e.at), e.by ? `by ${e.by}` : null].filter(Boolean).join(' · ')),
+            e.changes.map((c) => h('p', { class: 'change' }, c.from === undefined ? `${c.field} changed` : `${c.field}: ${short(c.from)} → ${short(c.to)}`))),
+          e.canUndo ? h('button', { type: 'button', class: 'small', 'aria-label': `Undo this change to ${e.what}`, onclick: () => undo(e) }, 'Undo') : null))))
+        : h('p', null, 'Nothing has happened to it yet.'),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'primary', onclick: () => dialog.close() }, 'Done'))), { wide: true, guard: false });
+  }
+
+  const listedSection = (listed) => (listed.length ? h('section', { 'aria-labelledby': 'listed' }, h('h2', { id: 'listed' }, 'Where it has been listed'),
+    h('div', { class: 'tablewrap' }, h('table', { 'data-name': 'listed' },
+      h('thead', null, h('tr', null, ['Date', 'Where', 'What happened'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', null, listed.map((row) => h('tr', null, h('td', { 'data-sort': row.at }, day(row.at)), h('td', null, row.on), h('td', null, row.what))))))) : null);
+
   AD.routes.book = async (id) => {
-    const [page, names] = await Promise.all([AD.call('book', { id }), AD.call('names')]);
+    const [page, names, past] = await Promise.all([AD.call('book', { id }), AD.call('names'), AD.call('bookHistory', { id })]);
     page.names = names;
     page.stores = names.stores;
     const { book } = page;
@@ -552,13 +587,14 @@
         h('div', null, h('h1', null, book.title), book.subtitle ? h('p', { class: 'lead' }, book.subtitle) : null,
           h('p', { class: 'note' }, [page.series_name ? `${page.series_name}${book.series_number ? ` #${book.series_number}` : ''}` : null, page.pen_name].filter(Boolean).join(' · '), ' ',
             h('span', { class: `chip ${book.business_status === 'live' ? 'live' : ''}` }, cap(book.business_status)))),
-        h('span', { class: 'row start' }, h('a', { class: 'button', href: `#/kit/${encodeURIComponent(book.id)}` }, 'Listing kit'), h('button', { onclick: () => editBook(page) }, 'Edit'), h('button', { onclick: () => removeBook(page) }, 'Remove'))),
+        h('span', { class: 'row start' }, h('a', { class: 'button', href: `#/kit/${encodeURIComponent(book.id)}` }, 'Listing kit'), h('button', { type: 'button', id: 'book-history', onclick: () => showHistory(book) }, 'History'), h('button', { onclick: () => editBook(page) }, 'Edit'), h('button', { onclick: () => removeBook(page) }, 'Remove'))),
       clashes.length ? h('section', { class: `card ${clashes.some((c) => c.severity === 'problem') ? 'problem' : 'check'}`, 'aria-labelledby': 'cl' }, h('h2', { id: 'cl' }, `${AD.plural(clashes.length, 'clash', 'clashes')} on this book`),
         h('ul', { class: 'list' }, clashes.map((c) => AD.clashItem(c, { hideOpen: true })))) : null,
       h('section', { 'aria-labelledby': 'grid' }, h('h2', { id: 'grid' }, 'Where it is sold'), gridTable(page)),
       h('section', { 'aria-labelledby': 'eds' },
         h('div', { class: 'row' }, h('h2', { id: 'eds' }, 'Editions'), h('span', { class: 'row start' }, page.editions.length ? h('button', { onclick: () => exportUpload(page) }, 'Export for upload…') : null, h('button', { class: 'primary', onclick: () => editionForm(page, null) }, 'Add an edition'))),
         page.editions.length ? h('div', { class: 'editions' }, page.editions.map((e) => editionCard(page, e))) : h('p', { class: 'note' }, 'No editions yet. An edition is one format of the book: ebook, paperback, hardcover, large print or audiobook.')),
+      listedSection(past.listed),
       book.notes ? h('section', { class: 'card' }, h('h3', null, 'Notes'), h('p', null, book.notes)) : null,
     ];
   };

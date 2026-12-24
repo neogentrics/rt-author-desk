@@ -503,6 +503,21 @@ const GUIDES = [
     ],
   },
   {
+    slug: 'history',
+    title: 'History, and finding your place again',
+    summary: 'See what changed on a book, put a change back, and see where it has been listed.',
+    keywords: 'history undo change mistake put back listed listing price pulled date reopen last screen where you were notes',
+    blocks: [
+      { type: 'h', text: 'History of a book' },
+      { type: 'p', text: 'Open a book and press **History**. Every change to the book, its editions, its listings and their prices is there, newest first, with what it was and what it became.' },
+      { type: 'p', text: '**Undo** puts one change back, and is itself listed, so it can be undone too. Something you removed comes back from the **Trash** instead. Changes made before version 1.13 are listed without their old values.' },
+      { type: 'h', text: 'Where it has been listed' },
+      { type: 'p', text: 'Lower down the book, each store it has been on is listed with the date it was put up, each price, and when it was pulled.' },
+      { type: 'h', text: 'Where you left off' },
+      { type: 'p', text: 'The app opens on the screen you were on when you closed it, and the list of books is filtered as you left it.' },
+    ],
+  },
+  {
     slug: 'find',
     title: 'Find things and arrange lists',
     summary: 'Search everything, save views of your books, and set lists out your way.',

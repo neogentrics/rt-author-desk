@@ -10,6 +10,7 @@ const { Kit } = require('./kit');
 const { Promotion } = require('./promotion');
 const { SavedViews, findRecords } = require('./find');
 const { acceptFinished, suggestBook } = require('./made-accept');
+const { bookHistory, undoChange } = require('./history');
 const { CHANNELS, COUNT_FIELDS, SPEND_FIELDS } = require('../shared/promotion');
 const { TASK_KINDS } = require('../shared/launch');
 const { readThrough } = require('./year-end');
@@ -108,13 +109,15 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
     savedViews: () => views.list(),
     acceptFinished: (args) => {
       if (!made) throw new CatalogError("That one isn't waiting any more.");
-      return acceptFinished(library, catalog, made, args);
+      return library.during('RT Press', () => acceptFinished(library, catalog, made, args));
     },
     dismissFinished: ({ id }) => (made?.remove(id), true),
     saveView: (fields) => ({ id: views.save(fields).id }),
     removeView: ({ id }) => (views.remove(id), true),
     findRecords: () => findRecords(library, { describeEdition: (id) => catalog.describeEdition(id) }),
     removeBook: ({ id }) => (trash.removeBook(id), true),
+    bookHistory: ({ id }) => bookHistory(library, catalog, id),
+    undoChange: ({ seq }) => undoChange(library, catalog, seq),
     book: ({ id }) => {
       const book = library.get('books', id);
       if (!book) throw new CatalogError("That book isn't in your library.");
@@ -217,7 +220,7 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
 
     // ---- Bringing books in from a spreadsheet. The file is chosen and read in the main process (booksImporter.open). ----
     planBooksImport: (args) => booksImporter.plan(args),
-    acceptBooksImport: (args) => booksImporter.accept(args),
+    acceptBooksImport: (args) => library.during('file import', () => booksImporter.accept(args)),
     undoBooksImport: ({ id }) => booksImporter.undo({ id }),
     booksImports: () => booksImporter.history(),
 

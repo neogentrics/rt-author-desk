@@ -9,7 +9,7 @@
 
   // Results are listed under what they are.
   const GROUPS = [['screen', 'Screens'], ['book', 'Books'], ['Edition', 'Editions'], ['ISBN', 'ISBNs'], ['Series', 'Series'], ['Pen name', 'Pen names'], ['Publisher', 'Publisher names'],
-    ['Person', 'People'], ['Store', 'Stores'], ['Account', 'Accounts'], ['Campaign', 'Campaigns'], ['Event', 'Events'], ['Checklist', 'Checklist'], ['Book notes', 'In book notes']];
+    ['Listing', 'Listings'], ['Person', 'People'], ['Store', 'Stores'], ['Account', 'Accounts'], ['Campaign', 'Campaigns'], ['Event', 'Events'], ['Checklist', 'Checklist'], ['Book notes', 'In book notes']];
   const PER_GROUP = 8;
   function grouped(items, text) {
     const found = search(items, text, Infinity);

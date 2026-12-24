@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-24
+
+### In short
+
+- **History of a book.** See every change to a book, its editions, listings and prices, and undo one.
+- **Where it has been listed.** Each book shows when it went up on each store, at what price, and when it was pulled.
+- **Where you left off.** The app opens on the screen you were on, with the book list filtered as you left it.
+
+### Added
+
+- **History** on a book: what changed, when, from what to what, and whether an import or RT Press made the change. **Undo** puts one change back through the same checks as typing it, and asks first if the value has changed again since.
+- A table of where each book has been listed, with prices and dates.
+- The app reopens on the screen or book you left, and keeps the filter on the list of books.
+- Search (Ctrl+K) finds words in a listing's notes.
+
+### Changed
+
+- Changes made before this version are listed by which fields changed, without the old values, because they were not kept.
+
 ## [1.12.1] - 2026-12-24
 
 ### In short

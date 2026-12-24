@@ -13,6 +13,10 @@ function findRecords(library, { describeEdition }) {
   const add = (kind, label, detail, hash, ...words) => out.push({ kind, label: label || 'Untitled', detail: detail ?? '', hash, words: words.filter(Boolean).join(' ') });
   const bookHash = (id) => (books.has(id) ? `#/book/${encodeURIComponent(id)}` : null);
 
+  for (const l of library.list('listings')) {
+    const e = l.notes ? editions.get(l.edition_id) : null;
+    if (e && bookHash(e.book_id)) add('Listing', `${describeEdition(e.id)} on ${stores.get(l.store_id) ?? 'a store'}`, 'Listing notes', bookHash(e.book_id), l.notes);
+  }
   for (const e of editions.values()) {
     if (bookHash(e.book_id)) add('Edition', describeEdition(e.id), 'Edition', bookHash(e.book_id), e.label, e.notes);
   }
