@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { Settings } = require('../src/main/settings');
 const { blend, contrast } = require('../src/shared/brand');
-const { DEFAULT_SETTINGS, LIMITS, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, themeNamed } = require('../src/shared/themes');
+const { DEFAULT_SETTINGS, LIMITS, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, shownTheme, themeNamed } = require('../src/shared/themes');
 const { LIST, leastFor, pageTokens, panelStops, panelTokensOf } = require('./helpers/theme-css.cjs');
 
 const renderer = path.join(__dirname, '..', 'src', 'renderer');
@@ -33,7 +33,7 @@ test('the app mixes its cards, fields and field borders the way these tests work
 });
 
 test('every theme in the list has its colours in the shared stylesheet', () => {
-  assert.equal(THEME_LIST.themes.length, 26);
+  assert.equal(THEME_LIST.themes.length, 28); // 14 families, each light and dark
   for (const theme of LIST.themes) assert.ok(pageTokens(theme.id).page, theme.id);
 });
 
@@ -134,7 +134,7 @@ test('settings survive anything in the file, and anything the window sends', () 
   assert.deepEqual(cleanSettings({ theme: 'nope', surface: 'chrome', uiFont: 'constructor', textSize: 900, colorSafe: 1 }), DEFAULT_SETTINGS);
   assert.deepEqual(cleanSettings({ theme: '__proto__', surface: '__proto__', uiFont: '__proto__' }), DEFAULT_SETTINGS);
   assert.equal(cleanSettings({ theme: 'plum' }).theme, 'plum');
-  assert.equal(cleanSettings({ theme: 'system' }).theme, 'system');
+  assert.equal(cleanSettings({ theme: 'system' }).themeMode, 'auto');
   for (const surface of Object.keys(SURFACES)) assert.equal(cleanSettings({ surface }).surface, surface);
   assert.equal(cleanSettings({ colorSafe: true }).colorSafe, true);
   assert.equal(cleanSettings({ textSize: '17' }).textSize, 17);
@@ -146,8 +146,8 @@ test('settings survive anything in the file, and anything the window sends', () 
 
 // Every theme 1.2.1 could save, and what it is now.
 const OLD = {
-  system: 'system', light: 'light', dark: 'dark', sepia: 'sepia', mist: 'mist', slate: 'slate', forest: 'forest', dusk: 'dusk', blue: 'blue', red: 'red',
-  yellow: 'yellow', contrast: 'contrast', plum: 'plum', blueOrange: 'blue-orange', evergreen: 'evergreen-soft', aero: 'aero',
+  system: 'light', light: 'light', dark: 'dark', sepia: 'sepia', mist: 'mist', slate: 'slate', forest: 'forest', dusk: 'plum', blue: 'blue', red: 'red',
+  yellow: 'yellow', contrast: 'contrast', plum: 'plum', blueOrange: 'blue-orange', evergreen: 'forest', aero: 'mist',
 };
 const from121 = (theme, glass = false) => ({ theme, glass, colorSafe: false, uiFont: 'inter', textSize: 15, brand: { accent: '', panel: '', background: '' }, welcomed: true });
 const fileWith = (saved) => {
@@ -165,7 +165,8 @@ test('every theme 1.2.1 could save opens as the theme that looks as it did, and 
       assert.equal(settings.values.theme, now, old);
       assert.equal(settings.values.surface, glass || old === 'aero' ? 'glass' : 'solid', `${old} with glass ${glass}`);
       assert.equal(settings.values.welcomed, true, 'the other settings are kept');
-      if (now !== 'system') assert.ok(themeNamed(now), `${now} is in the list`);
+      assert.ok(themeNamed(now), `${now} is in the list`);
+      assert.equal(settings.values.themeMode, old === 'system' ? 'auto' : themeNamed(now).tone, `${old} keeps its light or dark`);
     }
   }
 });
@@ -173,23 +174,43 @@ test('every theme 1.2.1 could save opens as the theme that looks as it did, and 
 test('the new names are saved at once, so they are moved one time only', () => {
   const root = fileWith(from121('aero'));
   new Settings(root);
-  assert.deepEqual([onDisk(root).theme, onDisk(root).surface, onDisk(root).themeNames, 'glass' in onDisk(root)], ['aero', 'glass', THEME_NAMES, false]);
+  assert.deepEqual([onDisk(root).theme, onDisk(root).surface, onDisk(root).themeNames, 'glass' in onDisk(root)], ['mist', 'glass', THEME_NAMES, false]);
 });
 
 test('someone who turns Glass off under Aero keeps it off, however often the app starts', () => {
   const root = fileWith(from121('aero'));
   new Settings(root).save({ surface: 'solid' });
   assert.equal(new Settings(root).values.surface, 'solid');
-  assert.equal(new Settings(root).values.theme, 'aero');
+  assert.equal(new Settings(root).values.theme, 'mist');
 });
 
-test('someone who picks the new Evergreen keeps it, and it is not turned back into Evergreen Soft', () => {
-  const root = fileWith(from121('evergreen'));
-  const settings = new Settings(root);
-  assert.equal(settings.values.theme, 'evergreen-soft');
-  settings.save({ theme: 'evergreen' });
-  assert.equal(new Settings(root).values.theme, 'evergreen');
-  assert.equal(new Settings(root).values.theme, 'evergreen', 'and again');
+test('a theme this version no longer has gives the colour that replaced it, and says so once', () => {
+  for (const [saved, now, said] of [['dusk', 'plum', /The theme Dusk is now Plum\./], ['aero', 'mist', /The theme Aero is now Storm\./], ['evergreen', 'forest', /The theme Evergreen is now Forest\./]]) {
+    const root = fileWith({ theme: saved, themeNames: THEME_NAMES, welcomed: true });
+    const settings = new Settings(root);
+    assert.equal(settings.values.theme, now);
+    assert.match(settings.takeNotice(), said);
+    assert.equal(settings.takeNotice(), '', 'handed over once');
+    assert.equal(new Settings(root).takeNotice(), '', 'and not at the next start');
+  }
+  assert.equal(new Settings(fileWith({ theme: 'sepia', themeNames: THEME_NAMES })).takeNotice(), '');
+});
+
+test('light, dark and auto: a theme chosen by itself keeps its own, and auto shows the family\'s light or dark one', () => {
+  const settings = new Settings(temp());
+  assert.deepEqual([settings.values.theme, settings.values.themeMode], ['light', 'auto']);
+  settings.save({ theme: 'sepia' });
+  assert.equal(settings.values.themeMode, 'light');
+  settings.save({ themeMode: 'auto' });
+  assert.equal(shownTheme(settings.values, false, THEME_LIST), 'sepia');
+  assert.equal(shownTheme(settings.values, true, THEME_LIST), 'parchment-dark');
+  settings.save({ theme: 'forest', themeMode: 'auto' });
+  assert.deepEqual([settings.values.theme, settings.values.themeMode], ['forest', 'auto']);
+  assert.equal(shownTheme(settings.values, false, THEME_LIST), 'forest-light');
+  settings.save({ themeMode: 'sideways' });
+  assert.equal(settings.values.themeMode, 'auto', 'a bad value changes nothing');
+  settings.save({ theme: 'system' });
+  assert.deepEqual([settings.values.theme, settings.values.themeMode], ['forest', 'auto']);
 });
 
 test('a new installation has nothing to move and writes nothing until something changes', () => {
@@ -200,8 +221,9 @@ test('a new installation has nothing to move and writes nothing until something 
   for (const nonsense of [null, 5, 'x', []]) assert.equal(migrateSettings(nonsense), nonsense);
 });
 
-test('a name the list does not know falls back to Auto, and an older name the list knows is always understood', () => {
-  assert.equal(new Settings(fileWith(from121('a-theme-that-never-was'))).values.theme, 'system');
+test('a name the list does not know falls back to the usual one on auto, and an older name the list knows is always understood', () => {
+  const unknown = new Settings(fileWith(from121('a-theme-that-never-was'))).values;
+  assert.deepEqual([unknown.theme, unknown.themeMode], ['light', 'auto']);
   assert.equal(cleanSettings({ theme: 'blueOrange' }).theme, 'blue-orange');
   assert.equal(cleanSettings({ theme: 'colorblind-cyan-magenta' }).theme, 'colour-blind-cyan-magenta');
 });
@@ -212,12 +234,12 @@ test('settings are kept in a file beside the library, and a damaged file just me
   const settings = new Settings(root);
   assert.deepEqual(settings.values, DEFAULT_SETTINGS);
   settings.save({ theme: 'sepia', textSize: 18, colorSafe: true, surface: 'metallic' });
-  assert.deepEqual(new Settings(root).values, { ...DEFAULT_SETTINGS, theme: 'sepia', textSize: 18, colorSafe: true, surface: 'metallic' });
+  assert.deepEqual(new Settings(root).values, { ...DEFAULT_SETTINGS, theme: 'sepia', themeMode: 'light', textSize: 18, colorSafe: true, surface: 'metallic' });
   settings.save({ theme: 'nope', textSize: 'huge' });
   assert.equal(new Settings(root).values.theme, 'sepia', 'a bad value changes nothing');
   assert.equal(new Settings(root).values.textSize, 18, 'and so does the next one');
   settings.save({ theme: 'system', textSize: DEFAULT_SETTINGS.textSize });
-  assert.equal(new Settings(root).values.theme, 'system', 'but going back to the usual is allowed');
+  assert.equal(new Settings(root).values.themeMode, 'auto', 'but going back to following the system is allowed');
   settings.save({ theme: 'sepia', unknownSetting: 1, __proto__: { theme: 'dark' } });
   assert.deepEqual(Object.keys(new Settings(root).values).sort(), Object.keys(DEFAULT_SETTINGS).sort(), 'nothing else gets in');
   settings.save(null);

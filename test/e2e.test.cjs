@@ -871,7 +871,7 @@ manual('closing the welcome without choosing counts, and a library that already 
   }
 });
 
-manual('the welcome fits in the window, buttons and all, at the usual size and the smallest, in every theme, look, font and text size', async () => {
+test('the welcome fits in the window, buttons and all, at the usual size and the smallest, in every theme, look, font and text size', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 300_000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-author-desk-first-'));
   const app = await launch({ userData: dir, welcome: true });
   try {
@@ -880,7 +880,7 @@ manual('the welcome fits in the window, buttons and all, at the usual size and t
     const themes = THEME_LIST.themes.map((t) => t.id);
     const usual = { ...DEFAULT_SETTINGS, theme: themes[0] };
     const looks = [
-      ...themes.flatMap((theme) => Object.keys(SURFACES).map((surface) => ({ ...usual, theme, surface }))),
+      ...THEME_LIST.themes.flatMap(({ id: theme, tone }) => Object.keys(SURFACES).map((surface) => ({ ...usual, theme, themeMode: tone, surface }))),
       ...Object.keys(UI_FONTS).map((uiFont) => ({ ...usual, uiFont })),
     ];
     // The page inside the default 1200x800 window and inside the 720x480 smallest one, less a Windows frame, title bar and menu bar.
@@ -1056,17 +1056,17 @@ e2e('Go to runs a command by name: > lists the menu commands with where each is 
   assert.ok(!everything.some((r) => /^(Quit|Copy|Paste|Undo)$/.test(r.label)), 'standard items are not offered');
 
   // A theme, by name: it changes at once, and is kept.
-  await app.fill('#palette-input', '>night');
-  assert.deepEqual([(await paletteRows(app))[0].label, (await paletteRows(app))[0].detail], ['Night', 'View › Theme']);
+  await app.fill('#palette-input', '>forest');
+  assert.deepEqual([(await paletteRows(app))[0].label, (await paletteRows(app))[0].detail], ['Forest', 'View › Theme']);
   await app.key('Enter');
-  await app.until("document.documentElement.dataset.theme === 'dark'", 'the page to turn dark');
-  assert.equal((await app.run('window.desk.settings()')).theme, 'dark');
+  await app.until("document.documentElement.dataset.theme === 'forest-light'", 'the page to take the colour');
+  assert.equal((await app.run('window.desk.settings()')).theme, 'forest-light');
 
-  // The words of the menu help too: "theme sepia" finds Sepia under Theme.
+  // The words of the menu help too: "theme parchment" finds Parchment under Theme.
   await openPalette(app);
-  await app.fill('#palette-input', '>theme sepia');
-  const sepia = await paletteRows(app);
-  assert.equal(sepia[0].label, 'Sepia');
+  await app.fill('#palette-input', '>theme parchment');
+  const parchment = await paletteRows(app);
+  assert.equal(parchment[0].label, 'Parchment');
   await app.key('Enter');
   await app.until("document.documentElement.dataset.theme === 'sepia'");
 
@@ -1222,7 +1222,8 @@ e2e('Preferences shows the settings that were saved, in every section, and Help 
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('dialog#preferences[open] #pref-picker [role=radiogroup]')", 'Preferences');
   const value = (selector) => app.run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return el.type === 'checkbox' ? el.checked : el.dataset.value ?? el.value; })()`); // a list of themes keeps the one in use as data-value
-  assert.deepEqual([await app.run(CHOSEN('pref-picker', 'Colours')), await app.run(CHOSEN('pref-picker', 'Look')), await value('#pref-safe'), await app.run(CHOSEN('pref-picker', 'Typeface')), await value('#pref-size')], ['sepia', 'metallic', true, 'atkinson', '18']);
+  assert.deepEqual([await app.run(CHOSEN('pref-picker', 'Colours')), await app.run(CHOSEN('pref-picker', 'Look')), await value('#pref-safe'), await app.run(CHOSEN('pref-picker', 'Typeface')), await value('#pref-size')], ['parchment', 'metallic', true, 'atkinson', '18']);
+  assert.equal(await app.run(CHOSEN('pref-picker', 'Light, dark or auto')), 'light', 'a theme saved by itself keeps its own light or dark');
   assert.deepEqual([await value('#pref-backup-every'), await value('#pref-backup-keep'), await value('#pref-updates')], ['week', '14', false]);
   // Every setting that was there is still there, in some section, with the words it had.
   const ids = await app.run("[...document.querySelectorAll('#preferences [id^=pref-], #preferences #backup-choose, #preferences #backup-now, #preferences #backup-restore, #preferences #export-all')].map((el) => el.id).sort()");
@@ -1237,9 +1238,9 @@ e2e('Preferences shows the settings that were saved, in every section, and Help 
 e2e('a change made from the View menu reaches Preferences while it is open, and F1 opens the Help Center', async (app) => {
   await app.run('void AD.openPreferences()');
   await app.until("document.querySelector('dialog#preferences #pref-picker [role=radiogroup]')", 'Preferences to open');
-  assert.equal(await app.run(CHOSEN('pref-picker', 'Colours')), 'system');
-  assert.equal(await app.run('window.desk.runCommand("theme-sepia")'), true);
-  await app.until(`${CHOSEN('pref-picker', 'Colours')} === 'sepia'`, 'Preferences to follow the menu');
+  assert.equal(await app.run(CHOSEN('pref-picker', 'Light, dark or auto')), 'auto');
+  assert.equal(await app.run('window.desk.runCommand("theme-parchment")'), true);
+  await app.until(`${CHOSEN('pref-picker', 'Colours')} === 'parchment'`, 'Preferences to follow the menu');
   assert.equal(await app.run('window.desk.runCommand("colour-safe")'), true);
   await app.until("document.querySelector('#pref-safe').checked", 'colour-safe to show as on');
   assert.equal(await app.run('window.desk.runCommand("no-such-command")'), false);
@@ -1340,11 +1341,12 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   await app.run("document.getElementById('theme-button').focus()");
   await app.key('Enter');
   await app.until("document.querySelector('#theme-pop:popover-open')", 'the pop-up');
-  assert.equal(await app.run("document.activeElement.dataset.value"), 'system', 'the focus is on the theme in use');
-  assert.equal(await app.run(CHOSEN('tb-picker', 'Colours')), 'system');
-  assert.match(await app.run(`document.querySelector('${GROUP('tb-picker', 'Colours')} [role=radio]').textContent`), /Auto \(follow the system\)/, 'Auto first');
+  assert.equal(await app.run("document.activeElement.dataset.value"), 'auto', 'the focus is on the choice in use, light, dark or auto first');
+  assert.equal(await app.run(CHOSEN('tb-picker', 'Colours')), 'recon');
   const listed = require('../src/renderer/shared/theme/themes.json');
-  assert.deepEqual((await app.run(`[...document.querySelectorAll('${GROUP('tb-picker', 'Colours')} [role=radio]')].map((b) => b.dataset.value)`)).sort(), ['system', ...listed.themes.map((t) => t.id)].sort(), 'Auto and every theme in the list');
+  const offered = (group) => app.run(`[...document.querySelectorAll('${GROUP('tb-picker', group)} [role=radio]')].map((b) => b.dataset.value)`);
+  assert.deepEqual(await offered('Light, dark or auto'), ['light', 'dark', 'auto']);
+  assert.deepEqual((await offered('Colours')).sort(), listed.families.map((f) => f.id).sort(), 'every colour in the list');
   assert.deepEqual((await app.run(`[...document.querySelectorAll('${GROUP('tb-picker', 'Look')} [role=radio]')].map((b) => b.dataset.value)`)).sort(), require('../src/renderer/shared/theme/looks.json').looks.map((l) => l.id).sort(), 'every look in the list');
   // The typefaces: this app's own come first and keep their names, the suite's follow, and the suite's Inter is not offered twice.
   const fonts = await app.run(`[...document.querySelectorAll('${GROUP('tb-picker', 'Typeface')} [role=radio]')].map((b) => b.dataset.value)`);
@@ -1352,7 +1354,7 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   assert.equal(fonts.filter((id) => id === 'inter').length, 1, 'Inter once');
   assert.equal(await app.run(CHOSEN('tb-picker', 'Look')), 'solid');
 
-  await app.click(OPTION('tb-picker', 'Colours', 'sepia'));
+  await app.click(OPTION('tb-picker', 'Colours', 'parchment'));
   await app.until("document.documentElement.dataset.theme === 'sepia'", 'the page to change');
   assert.equal((await app.run('window.desk.settings()')).theme, 'sepia', 'and it is kept');
   await app.click(OPTION('tb-picker', 'Look', 'metallic'));
@@ -1372,7 +1374,7 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
 
   // High Contrast stays solid, and says why.
   await app.click(OPTION('tb-picker', 'Colours', 'contrast'));
-  await app.until("document.documentElement.dataset.theme === 'contrast'");
+  await app.until("document.documentElement.dataset.theme === 'contrast-light'");
   assert.equal(await app.run("document.documentElement.dataset.surface"), 'solid');
   assert.match(await app.run("document.querySelector('#tb-look-note').textContent"), /High Contrast stays solid/);
 
@@ -1385,11 +1387,11 @@ e2e('the theme button opens a pop-up with the theme, the look and colour-safe co
   await app.until("document.querySelector('#pref-picker [role=radiogroup]')");
   assert.equal(await app.run(CHOSEN('pref-picker', 'Colours')), 'contrast');
   // The picker is the same one as in the pop-up, and nothing inside the window scrolls except the section itself.
-  assert.equal(await app.run(`document.querySelectorAll('${GROUP('pref-picker', 'Colours')} [role=radio]').length`), require('../src/renderer/shared/theme/themes.json').themes.length + 1, 'Auto and every theme');
+  assert.equal(await app.run(`document.querySelectorAll('${GROUP('pref-picker', 'Colours')} [role=radio]').length`), require('../src/renderer/shared/theme/themes.json').families.length, 'every colour');
   assert.equal(await app.run("[...document.querySelectorAll('#preferences *')].filter((el) => !el.classList.contains('prefs-panes') && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).length"), 0, 'one scroll, not a box inside a box');
   assert.equal(await app.run(CHOSEN('pref-picker', 'Colours')), 'contrast', 'the one in use is marked');
   await app.click(OPTION('pref-picker', 'Colours', 'plum'));
-  await app.until("document.documentElement.dataset.theme === 'plum'");
+  await app.until("document.documentElement.dataset.theme === 'plum-light'");
   assert.equal(await app.run(CHOSEN('pref-picker', 'Colours')), 'plum', 'and the mark moves');
   await app.run("document.querySelector('dialog#preferences').close()");
   await app.click('#theme-button');
@@ -1495,11 +1497,11 @@ e2e('Customize Theme: a swatch or any colour changes the page, stays readable, i
   // High Contrast keeps its own colours, and says so.
   await change(app, { theme: 'contrast' });
   await app.until("/High Contrast, which keeps its own colours/.test(document.querySelector('#customize .note').textContent)", 'the note about High Contrast');
-  const highContrast = require('../src/renderer/shared/theme/themes.json').themes.find((t) => t.flat);
+  const highContrast = require('../src/renderer/shared/theme/themes.json').themes.find((t) => t.id === 'contrast');
   assert.equal(await variable(app, '--accent'), highContrast.swatch.accent, 'High Contrast\'s own yellow');
   assert.equal(await panelColor(app), '#000000');
   assert.equal(await app.run('document.adoptedStyleSheets.reduce((n, sheet) => n + sheet.cssRules.length, 0)'), 0, 'none of your colours are on it');
-  await change(app, { theme: 'system', surface: 'solid' });
+  await change(app, { theme: 'light', themeMode: 'auto', surface: 'solid' });
 
   // Back to the theme's own: all three at once.
   await app.click('#customize-reset');
@@ -1887,19 +1889,18 @@ test('settings from 1.2.1 open as they looked, and a choice made afterwards is n
     // Aero was see-through with Glass off. It keeps that look by getting Glass, which can then be turned off, and stays off.
     old('aero', false);
     await open(async (app) => {
-      assert.deepEqual(await look(app), { theme: 'aero', surface: 'glass' });
+      assert.deepEqual(await look(app), { theme: 'mist', surface: 'glass' });
       await app.run("AD.setLook({ surface: 'solid' }).then(() => true)");
     });
-    await open(async (app) => assert.deepEqual(await look(app), { theme: 'aero', surface: 'solid' }));
+    await open(async (app) => assert.deepEqual(await look(app), { theme: 'mist', surface: 'solid' }));
 
-    // This app's Evergreen is now Evergreen Soft. Someone who then picks the new Evergreen keeps it.
+    // This app's Evergreen is now the dark Forest. It is saved under that name at once.
     old('evergreen', true);
     await open(async (app) => {
-      assert.deepEqual(await look(app), { theme: 'evergreen-soft', surface: 'glass' });
-      assert.equal(saved().theme, 'evergreen-soft', 'saved at once');
-      await app.run("AD.setLook({ theme: 'evergreen' }).then(() => true)");
+      assert.deepEqual(await look(app), { theme: 'forest', surface: 'glass' });
+      assert.equal(saved().theme, 'forest', 'saved at once');
     });
-    await open(async (app) => assert.equal((await look(app)).theme, 'evergreen'));
+    await open(async (app) => assert.equal((await look(app)).theme, 'forest'));
 
     old('blueOrange', false);
     await open(async (app) => assert.deepEqual(await look(app), { theme: 'blue-orange', surface: 'solid' }));
@@ -2165,8 +2166,8 @@ e2e('a request for more contrast makes the faint lines as strong as the quiet te
   await app.media([{ name: 'prefers-contrast', value: 'more' }]);
   let more = await lines();
   assert.equal(more.line, more.soft, 'in the light theme');
-  await app.run("window.desk.saveSettings({ theme: 'dusk' }).then((s) => AD.applyLook(s))");
-  await app.until("document.documentElement.dataset.theme === 'dusk'");
+  await app.run("window.desk.saveSettings({ theme: 'plum' }).then((s) => AD.applyLook(s))");
+  await app.until("document.documentElement.dataset.theme === 'plum'");
   more = await lines();
   assert.equal(more.line, more.soft, 'and in a dark one');
 });
@@ -2184,8 +2185,8 @@ e2e('in every theme, the ring around what has the focus can be seen where it is:
   await app.until("document.querySelector('main h1')?.textContent === 'Books'");
   const regions = [['toolbar', '#tb-prefs'], ['sidebar', '#nav a'], ['bar', '.bar button'], ['page', 'main button.primary']];
   const problems = [];
-  for (const { id: name } of LIST.themes) {
-    await app.run(`AD.applyLook({ ...AD.currentLook(), theme: ${JSON.stringify(name)}, surface: 'solid' })`);
+  for (const { id: name, tone } of LIST.themes) {
+    await app.run(`AD.applyLook({ ...AD.currentLook(), theme: ${JSON.stringify(name)}, themeMode: ${JSON.stringify(tone)}, surface: 'solid' })`);
     const t = pageTokens(name);
     const grounds = {
       toolbar: panelStops(name), sidebar: panelStops(name),

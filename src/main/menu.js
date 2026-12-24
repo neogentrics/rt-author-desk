@@ -4,19 +4,21 @@
 // Edit, View and Help, rarely used things in submenus, and Help in the suite's order. There's no Reload on purpose: it would throw
 // away whatever is half typed.
 const { SCREENS } = require('../shared/screens');
-const { AUTO, SURFACES, THEME_LIST } = require('../shared/themes');
+const { SURFACES, THEME_LIST, themeNamed } = require('../shared/themes');
 
 const NAME = 'RT Author Desk';
 
+const MODE_LABELS = { light: 'Light', dark: 'Dark', auto: 'Auto (follow the system)' };
+
 /**
- * The Theme menu, drawn from the suite's list of themes: Auto first, then the themes every app has, then a menu for each other group in the
- * list's own order. A theme a later release adds appears by itself. `choice(id, label, theme)` makes one item.
+ * The Theme menu, drawn from the suite's list: light, dark or auto first, then the colour families every app has, then a menu for each other
+ * group in the list's own order. A family a later release adds appears by itself. `choice(family)` and `mode(id, label)` each make one item.
  */
-function themeMenu(choice, list = THEME_LIST) {
-  const of = (group) => list.themes.filter((theme) => theme.group === group.id).map((theme) => choice(theme.id, theme.label));
+function themeMenu(choice, mode, list = THEME_LIST) {
+  const of = (group) => list.families.filter((family) => family.group === group.id).map(choice);
   const [shared, ...more] = list.groups;
   return [
-    choice(AUTO, 'Auto (follow the system)'),
+    ...Object.entries(MODE_LABELS).map(([id, label]) => mode(id, label)),
     { type: 'separator' },
     ...of(shared),
     { type: 'separator' },
@@ -69,7 +71,12 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
         tell('go-to', 'Go to…', 'CmdOrCtrl+K', 'palette', ''),
         { label: 'Screens', submenu: SCREENS.map((screen) => tell(`go-${screen.key}`, screen.label, screen.accelerator, 'go', screen.key)) },
         separator,
-        { label: 'Theme', submenu: themeMenu((id, label) => pick(`theme-${id}`, label, settings.theme === id, { theme: id })) },
+        { label: 'Theme', submenu: themeMenu(
+          // A colour keeps light, dark or auto as it is. On auto the window shows the family's light or dark one, as the computer asks.
+          (family) => pick(`theme-${family.id}`, family.label, themeNamed(settings.theme)?.family === family.id,
+            { theme: family[settings.themeMode === 'dark' ? 'dark' : 'light'], themeMode: settings.themeMode ?? 'auto' }),
+          (id, label) => pick(`theme-mode-${id}`, label, settings.themeMode === id,
+            id === 'auto' ? { themeMode: id } : { themeMode: id, theme: THEME_LIST.families.find((f) => f.id === (themeNamed(settings.theme)?.family ?? 'recon'))[id] })) },
         { label: 'Look', submenu: Object.entries(SURFACES).map(([key, look]) => pick(`look-${key}`, look.label, settings.surface === key, { surface: key })) },
         act('colour-safe', 'Colour-safe Colours', null, () => actions.changeSettings?.({ colorSafe: !settings.colorSafe }), { type: 'checkbox', checked: Boolean(settings.colorSafe) }),
         tell('customize-theme', 'Customize Theme…'),

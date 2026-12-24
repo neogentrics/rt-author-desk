@@ -350,7 +350,7 @@ if (selfTestArg) {
     ipcMain.handle('desk:app-link-remove', async (event, id) => (fromApp(event) ? linking.remove(id) : null));
     app.on('will-quit', () => { linking.stop(); });
     // The suite's list of themes. The window builds its choices from it, and can't read the file itself: its page may fetch nothing.
-    ipcMain.handle('desk:themes', (event) => (fromApp(event) ? { ...THEME_LIST, looks: LOOK_LIST, fonts: FONT_LIST } : null));
+    ipcMain.handle('desk:themes', (event) => (fromApp(event) ? { ...THEME_LIST, looks: LOOK_LIST, fonts: FONT_LIST, notice: settings.takeNotice() } : null));
     // The fonts a person adds (v0.7.0): plain files in one folder inside this app's own data folder, never uploaded. The folder code is the suite's
     // (shared/theme/fonts-folder.mjs) and checks every file again, so the page is not trusted. It is a module, so it is loaded when first needed.
     let fontFolder = null;

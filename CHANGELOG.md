@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-24
+
+### In short
+
+- **Every colour in light and dark.** Light, Dark or Auto is now a choice of its own, above fourteen colours.
+- **New looks.** Metallic, Neon Glow, Retro CRT, Holographic, Carbon and Matte are drawn again, so the bars look quite different.
+- **Buttons you can read** in every colour and look, switched-off ones too.
+
+### Changed
+
+- The themes are the suite's 14 colour families (recon-theme 0.12.0). Your theme keeps its light or dark until you pick Auto.
+- Some older themes are gone and open as the colour that replaces them: Dusk as Plum, Aero as Storm, Evergreen as Forest. The app says so once.
+
 ## [1.13.1] - 2026-12-24
 
 ### In short

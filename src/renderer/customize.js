@@ -52,7 +52,7 @@
         picker.value = brand[row.key] || row.start;
       }
       const theme = AD.theme(AD.themeName(look));
-      note.textContent = theme?.flat ? `You are using ${theme.label}, which keeps its own colours. Yours apply as soon as you pick another theme.` : AD.lookNote({ ...look, brand });
+      note.textContent = theme?.flat ? `You are using ${AD.colourName(theme)}, which keeps its own colours. Yours apply as soon as you pick another theme.` : AD.lookNote({ ...look, brand });
     };
     const follow = () => refresh();
     document.addEventListener('ad:look', follow);

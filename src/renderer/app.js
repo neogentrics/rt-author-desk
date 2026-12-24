@@ -139,6 +139,7 @@
     }
     await returnToPlace();
     await AD.refresh();
+    if (AD.themeNotice) AD.toast(AD.themeNotice, 12000);
     if (!AD.state.sample) {
       AD.maybeWelcome(settings);
       AD.drafts.offer().catch(() => {}); // a library that cannot say has nothing to offer
