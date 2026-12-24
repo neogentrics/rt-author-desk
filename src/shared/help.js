@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit'];
 
 const GUIDES = [
   {
@@ -432,6 +432,28 @@ const GUIDES = [
         'The top of the list totals what is **still to pay** and what was **paid**, one total for each currency. A job marked Not needed is left out.',
         'These totals are not added to Money or to the cost of your accounts.',
       ] },
+    ],
+  },
+  {
+    slug: 'profit',
+    title: 'Costs and profit',
+    summary: 'What each book earned, less what it cost, and when it paid for itself.',
+    keywords: 'cost expense profit loss break even cover editing advertising receipt series split shared income page reads direct sales year',
+    blocks: [
+      { type: 'p', text: '[Costs and profit](go:profit), under **Profit** in the sidebar, sets what each book earned against what it cost.' },
+      { type: 'h', text: 'Where the figures come from' },
+      { type: 'ul', items: [
+        '**Sales** come from the reports you bring in on the Money screen. They are the stores\u2019 estimates.',
+        '**Money received** is for what those reports do not show, such as page reads or sales at a table. Do not add money a report already has, or it is counted twice.',
+        '**Costs** are what you type in, with the date you paid. The cost written on an account or a checklist job is not counted: add it here when you pay it.',
+      ] },
+      { type: 'h', text: 'A cost for more than one book' },
+      { type: 'p', text: 'A cost can be for one book, a series or the whole business. For a series or the business you choose: **keep them apart**, **split equally** between the books, or **split by what each book earned**. The total for the business is the same whichever you choose.' },
+      { type: 'h', text: 'Broke even' },
+      { type: 'p', text: 'With all years shown, this is the month since which a book has earned at least what it cost. It is empty while the book still has not.' },
+      { type: 'h', text: 'Receipts' },
+      { type: 'p', text: '**Attach receipt** notes where the file is. The file stays where it is and is not copied into your library or its backups, so keep it safe yourself.' },
+      { type: 'note', text: 'Currencies are never added together or converted. This is not tax advice.' },
     ],
   },
   {

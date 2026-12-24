@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
+### In short
+- **Costs and profit.** Type in what your books cost and see what each one made.
+- **When it paid for itself.** Each book shows the month it broke even.
+- **Shared costs.** Keep them apart, or split them between your books.
+
+### Added
+
+- **Costs and profit**, a new screen (Profit in the sidebar). Costs for a book, a series or the whole business, with the date, kind and a note of where the receipt is.
+- **Money received** that sales reports do not show, such as page reads or sales at a table.
+- Profit for the business, each book and each series: sales from your reports, plus money received, less costs. Each currency on its own, for one year or all of them.
+- Costs for a series or the business are kept apart, split equally, or split by what each book earned.
+- A removed cost waits in the Trash for 30 days, and costs are in the export and in backups. A receipt file itself stays where it is.
+
 ## [1.7.0] - 2026-12-23
 
 ### In short

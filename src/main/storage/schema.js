@@ -50,6 +50,7 @@ const TABLES = {
   accounts: ['name', 'kind', 'purpose', 'store_id', 'login_email', 'account_number', 'plan', 'status', 'priority', 'cost', 'currency',
     'period', 'renews_on', 'notes'],
   jobs: ['title', 'phase', 'status', 'due_on', 'done_on', 'cost', 'currency', 'waits_on', 'position', 'notes'],
+  costs: ['kind', 'category', 'spent_on', 'amount', 'currency', 'book_id', 'series_id', 'description', 'receipt'],
 };
 
 // The stores every library starts with. Their IDs are fixed, so two computers that each made a new library agree on
@@ -484,6 +485,31 @@ const STEPS = [
 
         CREATE TABLE trash_items_next (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job')), label TEXT NOT NULL DEFAULT '',
+          payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 18,
+    up(db) {
+      // Costs, and money the sales reports don't show. The Trash learns to hold one.
+      db.exec(`
+        CREATE TABLE costs (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'cost' CHECK (kind IN ('cost', 'income')), category TEXT NOT NULL DEFAULT 'other',
+          spent_on TEXT NOT NULL CHECK (spent_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+          amount TEXT NOT NULL CHECK (amount GLOB '[0-9]*' AND amount NOT GLOB '*[^0-9]*'),
+          currency TEXT NOT NULL CHECK (currency GLOB '[A-Z][A-Z][A-Z]'),
+          book_id TEXT, series_id TEXT, description TEXT NOT NULL DEFAULT '', receipt TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost')), label TEXT NOT NULL DEFAULT '',
           payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
         );
         INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)

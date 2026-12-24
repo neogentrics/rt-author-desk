@@ -3,6 +3,8 @@
 // back plain data or a plain-words problem. Kept apart from Electron so it's tested like any other module.
 const { Accounts } = require('./accounts');
 const { Checklist } = require('./checklist');
+const { Costs } = require('./costs');
+const { COST_CATEGORIES, INCOME_CATEGORIES, SPLITS } = require('../shared/costs');
 const { JOB_STATUSES, PHASES } = require('../shared/checklist');
 const { Catalog, CatalogError } = require('./catalog');
 const { ROLES, roleLabel } = require('../shared/credits');
@@ -33,6 +35,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
   const catalog = new Catalog(library);
   const accounts = new Accounts(library);
   const checklist = new Checklist(library);
+  const costs = new Costs(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -202,6 +205,26 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     },
     saveAccount: (fields) => ({ id: accounts.save(fields).id }),
     removeAccount: ({ id }) => (trash.removeAccount(id), true),
+
+    // ---- Costs and profit. ----
+    profit: ({ year = null, split = 'none' } = {}) => {
+      const list = costs.list({ locale });
+      const title = (b) => b.title || 'Untitled';
+      return {
+        profit: costs.profit({ year, split, locale }),
+        costs: list,
+        bookChoices: library.list('books').map((b) => ({ id: b.id, title: title(b) })).sort((a, b) => a.title.localeCompare(b.title)),
+        seriesChoices: library.list('series').map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+        costCategories: COST_CATEGORIES,
+        incomeCategories: INCOME_CATEGORIES,
+        splits: SPLITS,
+        today: options().today,
+        currency: mostUsed(list.map((c) => c.currency)) ?? 'USD',
+      };
+    },
+    // A receipt is attached only through the file chooser (see main.js), never by a path the page sends.
+    saveCost: ({ receipt: _ignored, ...fields } = {}) => ({ id: costs.save(fields, options()).id }),
+    removeCost: ({ id }) => (trash.removeCost(id), true),
 
     // ---- The business checklist. ----
     checklist: () => {

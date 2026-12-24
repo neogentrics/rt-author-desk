@@ -1648,6 +1648,47 @@ e2e('the starter list is added, a job waits for another until it is done, and a 
   assert.equal((await app.call('trash'))[0].kind, 'job');
 });
 
+// ---- Costs and profit ----
+
+e2e('a cost and money received are typed in, show against their book, and a removed one waits in the Trash', async (app) => {
+  await app.call('saveBook', { title: 'Made-up Ledger' });
+  await app.goTo('#/profit');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  await app.clickText('Add a cost', 'main');
+  await app.until("document.querySelector('dialog #f-amount')", 'the form');
+  await app.fill('#f-amount', '80');
+  const book = await app.run("[...document.querySelector('#f-for').options].find((o) => o.textContent === 'Made-up Ledger').value");
+  await app.fill('#f-for', book);
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('#by-book')", 'the book table');
+  let data = await app.call('profit', {});
+  assert.deepEqual([data.costs[0].amount, data.costs[0].currency, data.costs[0].for_label], ['8000', 'USD', 'Made-up Ledger']);
+
+  await app.clickText('Add money received', 'main');
+  await app.until("document.querySelector('dialog #f-amount')", 'the form');
+  await app.fill('#f-amount', '100');
+  await app.fill('#f-for', book);
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  await app.until("document.querySelector('#by-book') && document.querySelector('#by-book').closest('section').textContent.includes('$20.00')", 'the profit');
+
+  // Saving an entry again without touching it changes nothing.
+  await app.until(`document.querySelector('[aria-label="Edit $80.00"]')`, 'the entry');
+  await app.click('[aria-label="Edit $80.00"]');
+  await app.until("document.querySelector('dialog #f-amount')");
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  data = await app.call('profit', {});
+  assert.equal(data.costs.find((c) => c.kind === 'cost').for_label, 'Made-up Ledger');
+
+  await app.until(`document.querySelector('[aria-label="Remove $80.00"]')`, 'the entry');
+  await app.click('[aria-label="Remove $80.00"]');
+  await app.until("document.querySelector('dialog[open]')");
+  await app.clickText('Remove', 'dialog');
+  await app.until(`!document.querySelector('[aria-label="Remove $80.00"]')`, 'it to go');
+  assert.equal((await app.call('trash'))[0].kind, 'cost');
+});
+
 // ---- Settings from 1.2.1 ----
 
 test('settings from 1.2.1 open as they looked, and a choice made afterwards is not moved back on the next start', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 120_000 }, async () => {
@@ -1739,7 +1780,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);
