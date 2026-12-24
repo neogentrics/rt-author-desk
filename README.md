@@ -80,6 +80,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | | |
 |---|---|
 | **Books and series** | Under any number of pen names and publisher names. A book can be planned, in progress, live, pulled or being reworked |
+| **History** | Every change to a book, its editions, listings and prices, with undo. Where each book has been listed, at what price and when. The app opens where you left it |
 | **Editions** | Ebook, paperback, hardcover, large print and audiobook, each with its own details and release date |
 | **ISBNs** | Every number you own or were given, with its check digit verified, who issued it, and which edition uses it. Each number is in the register once |
 | **Store listings** | An edition on a store, directly or through a distributor, with its link, status and dated prices in each marketplace. Nine stores come built in, and you can add your own |

@@ -70,6 +70,8 @@ a { color: var(--link); }
 .note, .help { color: var(--text-soft); font-size: 0.933rem; }
 .stack { display: grid; gap: 12px; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.history li { border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.history p { margin: 2px 0 0; overflow-wrap: anywhere; }
 .list > li { padding-bottom: 10px; border-bottom: 1px solid var(--rule-strong); }
 .list > li:last-child { border-bottom: 0; padding-bottom: 0; }
 .action { color: var(--text-soft); font-size: 0.933rem; }

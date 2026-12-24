@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0 and 1.12.1 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so accounts came in 1.6. 1.7.0 is the business checklist, so the releases planned after it moved up by one again. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.12.1 and 1.13.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so accounts came in 1.6. 1.7.0 is the business checklist, so the releases planned after it moved up by one again. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]
@@ -36,12 +36,12 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.8](#v18--what-a-book-really-made) | What a book really made | **Released on 23 December 2026** as 1.8.0 and 1.9.0. Reading direct sales from a file is still to do |
 | [v1.10](#v110--launch-a-book) | Launch a book | **Released as 1.10.0 and 1.11.0 in December 2026**, all but the writing patterns check, which waits for the owner |
 | [v1.12](#v112--find-and-arrange) | Find and arrange | **Released as 1.12.0 on 24 December 2026**, brought forward because it needs no other app |
-| [v1.13](#v113--the-recon-towers-suite) | The Recon Towers suite | Planned |
-| [v1.14](#v114--personal-money) | Personal money | Planned |
-| [v1.15](#v115--claude-and-ai) | Claude and AI | Planned |
-| [v1.16](#v116--leaving-notion) | Leaving Notion | Planned |
-| [v1.17](#v117--two-computers) | Two computers | Planned |
-| [v1.18](#v118--never-lose-your-place) | Never lose your place | Planned |
+| [v1.13](#v113--never-lose-your-place) | Never lose your place | **Released as 1.13.0 on 24 December 2026**, brought forward because it needs no other app |
+| [v1.14](#v114--the-recon-towers-suite) | The Recon Towers suite | Planned |
+| [v1.15](#v115--personal-money) | Personal money | Planned |
+| [v1.16](#v116--claude-and-ai) | Claude and AI | Planned |
+| [v1.17](#v117--leaving-notion) | Leaving Notion | Planned |
+| [v1.18](#v118--two-computers) | Two computers | Planned |
 | [v1.19](#v119--your-own-words-and-your-own-language) | Your own words and your own language | Planned |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
@@ -85,7 +85,7 @@ reference, and it is built: the themes, Follow System, Glass, colour-safe colour
 Help in the suite's order; Go to and the Ctrl+K command palette; an icon toolbar with a visible theme button; the Help Center and tour; the
 full About window; updates with "Restart to update"; and accessibility that is checked by tests, not by eye. Not built: the Apps status
 icon at the right end of the toolbar, which the suite asks this app to build early. Whether it comes before 1.0.0 or with the suite
-release (v1.13) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
+release (v1.14) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
 to ship. The shared theme package is taken in, with the Metallic look, and is **released in 1.2.2**. The owner decided on one shared theme package, with this app's extra themes added to it. The shortcuts and the toolbar are listed under Ongoing.
 
 | Feature | Size | Details |
@@ -270,7 +270,21 @@ Everyday comfort once the catalog is large: find anything, keep the views you us
 
 **Test:** save a view, close the app and find it again. Search for an ISBN, a store and a pen name and reach each record. Shrink the window and set the text to its largest, and use every screen.
 
-## v1.13 — The Recon Towers suite
+## v1.13 — Never lose your place
+
+Getting back to where you were, and getting back from a mistake. Released as 1.13.0 on 24 December 2026, ahead of the
+releases that wait for other apps or for the owner.
+
+| Feature | Size | Details |
+|---|:-:|---|
+| Restore last session | S | Reopen on the screen and book you were on, with the same filters. |
+| Version history of a record | M | See every change made to a book, an edition or a listing, who or what made it (you, an import, an AI), and undo one. The change log already records this; this is the screen for it. |
+| Notes on a book | S | Free notes on a book, an edition or a listing, searchable, for things that fit no field. |
+| Where a book was listed | S | A dated history of each listing: put up, price changed, pulled, with the store and the price at each step. |
+
+**Test:** change a price, close the app, reopen it and be back on the same screen. Open a book's history, undo one change and see it return. Add a note and find it from the search.
+
+## v1.14 — The Recon Towers suite
 
 🙋 The apps know each other, and each fact has one home. Built to
 [the suite's rules](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-suite.md). What's needed is in
@@ -293,7 +307,7 @@ Everyday comfort once the catalog is large: find anything, keep the views you us
 **Test:** install each app on a clean computer, in either order, and each finds the other. A locked RT Story Tracker project
 answers nothing. Change an ISBN here and see it in RT Story Tracker's catalog. Put a newer version of one app in a test copy of the versions file: the panel says **Update available** with both numbers, and a link between the two still works. Go offline: the panel says **Couldn't check for updates**, and nothing else changes.
 
-## v1.14 — Personal money
+## v1.15 — Personal money
 
 🙋 Your own budget, bills and debts, kept apart from the business. Off until you turn it on, and it stays hidden from anyone
 who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-money).
@@ -313,7 +327,7 @@ who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-mone
 Leave a sealed file in the folder and it's taken in with the app closed and reopened. Business totals are the same with the
 section on and off.
 
-## v1.15 — Claude and AI
+## v1.16 — Claude and AI
 
 🙋 Must come before leaving Notion, because Claude reads and updates this work there today. AI is an add-on: it's off until you
 turn it on, and the app is complete without it.
@@ -329,7 +343,7 @@ turn it on, and the app is complete without it.
 **Test:** a Claude session reads a book's listings, suggests a change, and it appears to accept, then at each other level.
 It can't reach the vault at any level. Draft a description with a local model and the computer offline.
 
-## v1.16 — Leaving Notion
+## v1.17 — Leaving Notion
 
 🙋 The goal. Everything is ready, so now it moves.
 
@@ -342,7 +356,7 @@ It can't reach the vault at any level. Draft a description with a local model an
 
 **Test:** a month of business work with Notion closed, and nothing missing.
 
-## v1.17 — Two computers
+## v1.18 — Two computers
 
 🙋 The same desk on a desktop and a laptop, with no account.
 
@@ -353,19 +367,6 @@ It can't reach the vault at any level. Draft a description with a local model an
 | Choose what travels | S | The vault and personal money stay on one computer unless you say otherwise. |
 
 **Test:** change different things on two computers offline, reconnect and check both. Then change the same price on both.
-
-## v1.18 — Never lose your place
-
-Getting back to where you were, and getting back from a mistake.
-
-| Feature | Size | Details |
-|---|:-:|---|
-| Restore last session | S | Reopen on the screen and book you were on, with the same filters. |
-| Version history of a record | M | See every change made to a book, an edition or a listing, who or what made it (you, an import, an AI), and undo one. The change log already records this; this is the screen for it. |
-| Notes on a book | S | Free notes on a book, an edition or a listing, searchable, for things that fit no field. |
-| Where a book was listed | S | A dated history of each listing: put up, price changed, pulled, with the store and the price at each step. |
-
-**Test:** change a price, close the app, reopen it and be back on the same screen. Open a book's history, undo one change and see it return. Add a note and find it from the search.
 
 ## v1.19 — Your own words and your own language
 
