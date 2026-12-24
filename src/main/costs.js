@@ -118,9 +118,17 @@ class Costs {
     }
     const earnedBy = (book, currency) => entries.reduce((sum, e) => (e.type === 'earned' && e.book === book && e.currency === currency ? sum + e.minor : sum), 0n);
 
-    // What isn't for one book is shared out, or kept apart, after all the earnings are known.
+    // What isn't for one book is shared out, or kept apart, after all the earnings are known. Direct sales, copies bought and
+    // events carry their own money, and are counted with what was typed in here.
+    const bookOf = (edition) => (books.has(editionBook.get(edition)) ? editionBook.get(edition) : 'gone');
+    const typed = [
+      ...this.library.list('costs'),
+      ...this.library.list('direct_sales').map((s) => ({ kind: 'income', spent_on: s.sold_on, amount: s.amount, currency: s.currency, book_id: bookOf(s.edition_id) })),
+      ...this.library.list('copy_moves').filter((m) => m.amount != null).map((m) => ({ kind: 'cost', spent_on: m.moved_on, amount: m.amount, currency: m.currency, book_id: bookOf(m.edition_id) })),
+      ...this.library.list('events').filter((e) => e.amount != null).map((e) => ({ kind: 'cost', spent_on: e.held_on, amount: e.amount, currency: e.currency })),
+    ];
     const whole = [];
-    for (const cost of this.library.list('costs')) {
+    for (const cost of typed) {
       years.add(cost.spent_on.slice(0, 4));
       if (!wanted(cost.spent_on)) continue;
       const one = { currency: cost.currency, month: cost.spent_on.slice(0, 7), type: cost.kind === 'income' ? 'other' : 'costs', minor: BigInt(cost.amount) };

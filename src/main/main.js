@@ -1,6 +1,7 @@
 'use strict';
 // Opens the encrypted library and the window. The catalog is in v1.0's first test build; the money follows (ROADMAP.md).
 const fs = require('node:fs');
+const { yearEndCsv } = require('./year-end');
 const os = require('node:os');
 const path = require('node:path');
 const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, screen, session, shell, powerMonitor } = require('electron');
@@ -417,6 +418,24 @@ if (selfTestArg) {
       }
       real.library.put('costs', { id: cost.id, receipt });
       return { ok: true, value: true };
+    });
+    ipcMain.handle('desk:year-end', async (event, year) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (mine()) return mine();
+      if (!/^\d{4}$/.test(String(year))) return { ok: false, message: 'Choose a year first.' };
+      const choice = await chooseFile('exportFolder', { title: 'Choose where to put the summary', properties: ['openDirectory', 'createDirectory'] });
+      if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+      // A summary saved before is never written over.
+      let file = path.join(choice.filePaths[0], `RT Author Desk ${year}.csv`);
+      for (let n = 2; fs.existsSync(file); n += 1) file = path.join(choice.filePaths[0], `RT Author Desk ${year} (${n}).csv`);
+      try {
+        fs.writeFileSync(file, yearEndCsv(real.library, String(year)), { flag: 'wx' });
+      } catch (error) {
+        console.error('[year end]', error);
+        return { ok: false, message: 'The file could not be written there.' };
+      }
+      if (!process.env.RTAD_TEST_FILES) shell.showItemInFolder(file);
+      return { ok: true, value: path.basename(file) };
     });
     ipcMain.handle('desk:export-upload', async (event, bookId, storeId) => {
       if (!fromApp(event)) return NOT_FROM_APP;

@@ -98,6 +98,13 @@
     out.push(h('div', { class: 'row start' },
       pick('profit-year', 'Year', year ?? '', [{ value: '', label: 'All years' }, ...profit.years.map((y) => ({ value: y, label: y }))], (v) => { year = v || null; }),
       pick('profit-split', 'Costs for a series or the whole business', profit.split, choices(data.splits), (v) => localStorage.setItem('costSplit', v))));
+    if (year !== null) {
+      out.push(h('p', { class: 'row start' }, h('button', { onclick: async () => {
+        const answer = await window.desk.saveYearEnd(year);
+        if (!answer.ok) AD.toast(answer.message);
+        else if (answer.value) AD.toast(`Saved as ${answer.value}.`);
+      } }, `Save the ${year} summary as a spreadsheet file`)));
+    }
     const whole = profit.totals.map((t) => ({ title: t.currency, rows: [t] }));
     if (!whole.length) out.push(h('section', { class: 'card' }, h('p', null, 'Nothing was earned or spent in that year.')));
     else out.push(h('section', { class: 'card accent', 'aria-labelledby': 'whole' }, h('h2', { id: 'whole' }, 'The whole business'), table('All money in and out', 'Currency', whole, false)));
@@ -106,6 +113,12 @@
     if (profit.loose.length) {
       out.push(h('section', { class: 'card', 'aria-labelledby': 'loose' }, h('h2', { id: 'loose' }, 'Not counted against any one book'),
         table('Shared costs kept apart, and sales not matched to a book', 'Currency', profit.loose.map((t) => ({ title: t.currency, rows: [t] })), false)));
+    }
+    if (data.readThrough.length && year === null) {
+      out.push(h('section', { class: 'card', 'aria-labelledby': 'read-through' }, h('h2', { id: 'read-through' }, 'Read-through'),
+        h('p', { class: 'note' }, 'Copies sold of each book in a series, beside the first. It compares totals: it cannot follow one reader.'),
+        data.readThrough.map((series) => h('div', null, h('h3', null, series.name),
+          h('ul', { class: 'list' }, series.books.map((b) => h('li', null, h('strong', null, `${b.number}. ${b.title}`), ` · ${AD.plural(b.units, 'copy', 'copies')} · ${b.percent}%`)))))));
     }
     out.push(h('p', { class: 'note' }, 'Sales figures are the stores’ estimates from their reports. Page reads and sales the reports do not show count only if you add them as money received. This is not tax advice.'));
     const shownCosts = data.costs.filter((c) => year === null || c.spent_on.startsWith(`${year}-`));

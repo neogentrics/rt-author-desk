@@ -1689,6 +1689,66 @@ e2e('a cost and money received are typed in, show against their book, and a remo
   assert.equal((await app.call('trash'))[0].kind, 'cost');
 });
 
+// ---- Direct sales ----
+
+e2e('copies are added and sold in their forms, the stock and the profit both change, and an entry can be removed', async (app) => {
+  const book = (await app.call('saveBook', { title: 'Made-up Pocket Book' })).id;
+  await app.call('saveEdition', { book_id: book, format: 'paperback' });
+  await app.goTo('#/selling');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  const choose = (field) => app.run(`document.querySelector('${field}').options[1].value`);
+  await app.clickText('Add copies', 'main');
+  await app.until("document.querySelector('dialog #f-units')", 'the form');
+  await app.fill('#f-edition_id', await choose('#f-edition_id'));
+  await app.fill('#f-units', '20');
+  await app.fill('#f-amount', '100');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('#stock')", 'the stock');
+  await app.clickText('Add a sale', 'main');
+  await app.until("document.querySelector('dialog #f-units')", 'the form');
+  await app.fill('#f-edition_id', await choose('#f-edition_id'));
+  await app.fill('#f-units', '4');
+  await app.fill('#f-amount', '52');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('#sales')", 'the sale');
+  const view = await app.call('selling');
+  assert.deepEqual([view.stock[0].on_hand, view.sales[0].currency], [16, 'USD']);
+  const { profit } = await app.call('profit', {});
+  assert.equal(profit.totals[0].profit_minor, '-4800');
+
+  await app.until(`document.querySelector('[aria-label="Remove bought 20"]')`, 'the entry');
+  await app.click('[aria-label="Remove bought 20"]');
+  await app.until("document.querySelector('dialog[open]')");
+  await app.clickText('Remove', 'dialog');
+  await app.until(`!document.querySelector('[aria-label="Remove bought 20"]')`, 'it to go');
+  assert.equal((await app.call('trash'))[0].kind, 'copies');
+});
+
+const summaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-year-'));
+e2e('a year is saved as a spreadsheet file, and a second time beside the first', async (app) => {
+  await app.call('saveCost', { amount: '5', currency: 'USD', spent_on: '2026-03-04' });
+  await app.goTo('#/profit');
+  await app.until("document.querySelector('#profit-year')", 'the year');
+  await app.fill('#profit-year', '2026');
+  await app.until("[...document.querySelectorAll('main button')].some((b) => b.textContent.startsWith('Save the 2026'))", 'the button');
+  const answers = await app.run("window.desk.saveYearEnd('2026').then((a) => window.desk.saveYearEnd('2026').then((b) => [a.value, b.value]))");
+  assert.deepEqual(answers, ['RT Author Desk 2026.csv', 'RT Author Desk 2026 (2).csv']);
+  assert.match(fs.readFileSync(path.join(summaryFolder, answers[0]), 'utf8'), /Out,Something else,USD/);
+}, { env: { RTAD_TEST_FILES: JSON.stringify({ exportFolder: summaryFolder }) } });
+
+// ---- Looks ----
+
+e2e('every look reaches the whole window on each screen, by the suite\'s own check', async (app) => {
+  await app.call('saveBook', { title: 'Made-up Looks' });
+  await app.call('addStarterJobs');
+  await app.call('saveCost', { amount: '5', currency: 'USD' });
+  for (const hash of ['#/', '#/books', '#/money', '#/royalties', '#/selling', '#/profit', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
+    await app.goTo(hash);
+    await app.until("document.querySelector('main h1')", hash);
+    assert.deepEqual(await app.run("import('./shared/theme/look-check.js').then((m) => m.checkLooks())"), [], hash);
+  }
+});
+
 // ---- Settings from 1.2.1 ----
 
 test('settings from 1.2.1 open as they looked, and a choice made afterwards is not moved back on the next start', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 120_000 }, async () => {
@@ -1780,7 +1840,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/selling', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);

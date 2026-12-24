@@ -5,6 +5,7 @@
 const { Accounts } = require('./accounts');
 const { Checklist } = require('./checklist');
 const { Costs } = require('./costs');
+const { Selling } = require('./selling');
 const { Catalog } = require('./catalog');
 
 function addDays(day, n) {
@@ -78,6 +79,15 @@ function fillSample(library, today) {
   costs.save({ amount: '150', currency: 'USD', spent_on: addDays(today, -60), category: 'cover', book_id: first.id, description: 'Cover artist' });
   costs.save({ amount: '320', currency: 'USD', spent_on: addDays(today, -45), category: 'editing', book_id: first.id, description: 'Copy edit' });
   costs.save({ amount: '12', currency: 'USD', spent_on: addDays(today, -20), category: 'software', description: 'Writing software' });
+
+  // A fair, some copies bought for it and what was sold there.
+  const selling = new Selling(library);
+  const printed = library.list('editions').find((e) => e.format === 'paperback');
+  if (printed) {
+    const fair = selling.saveEvent({ name: 'Town book fair', held_on: addDays(today, -10), place: 'The town hall', amount: '25', currency: 'USD' }).id;
+    selling.saveCopies({ kind: 'bought', edition_id: printed.id, units: 20, amount: '110', currency: 'USD', moved_on: addDays(today, -24) });
+    selling.saveSale({ edition_id: printed.id, units: 6, amount: '78', currency: 'USD', sold_on: addDays(today, -10), event_id: fair });
+  }
   return { books: 3 };
 }
 

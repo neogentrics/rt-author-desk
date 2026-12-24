@@ -91,6 +91,27 @@ class Trash {
     })();
   }
 
+  removeEvent(id) {
+    return this.#removeOne('events', 'event', id, "That event isn't in your list.", (event) => event.name);
+  }
+
+  removeSale(id) {
+    return this.#removeOne('direct_sales', 'sale', id, "That sale isn't in your list.", (sale) => `${sale.units} of ${this.catalog.describeEdition(sale.edition_id)}, ${sale.sold_on}`);
+  }
+
+  removeCopies(id) {
+    return this.#removeOne('copy_moves', 'copies', id, "That entry isn't in your list.", (move) => `${move.units} of ${this.catalog.describeEdition(move.edition_id)}, ${move.moved_on}`);
+  }
+
+  #removeOne(table, kind, id, missing, label) {
+    const row = this.#need(table, id, missing);
+    return this.library.db.transaction(() => {
+      const item = this.#keep(kind, label(row), { rows: { [table]: [row] } });
+      this.library.remove(table, id);
+      return item;
+    })();
+  }
+
   // ---- What's in it ----
 
   list() {
@@ -111,7 +132,7 @@ class Trash {
     const { rows, isbns = [] } = JSON.parse(item.payload);
     const L = this.library;
     L.db.transaction(() => {
-      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs']) {
+      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves']) {
         for (const row of rows[table] ?? []) {
           const fixed = { ...row };
           // A series or pen name that has gone since leaves the book without one, rather than pointing at nothing.
@@ -188,6 +209,8 @@ class Trash {
     if (item.kind === 'account') return L.get('accounts', rows.accounts[0].id) ? 'This account is already back.' : null;
     if (item.kind === 'job') return L.get('jobs', rows.jobs[0].id) ? 'This job is already back.' : null;
     if (item.kind === 'cost') return L.get('costs', rows.costs[0].id) ? 'This is already back.' : null;
+    const own = { event: 'events', sale: 'direct_sales', copies: 'copy_moves' }[item.kind];
+    if (own) return L.get(own, rows[own][0].id) ? 'This is already back.' : null;
     const listing = rows.listings[0];
     if (L.get('listings', listing.id)) return 'This listing is already back.';
     if (!L.get('editions', listing.edition_id)) return inTrash(L, 'edition', listing.edition_id) ? 'Its edition is in the Trash too. Bring the edition back first.' : 'Its edition is gone, so it has nowhere to go.';
