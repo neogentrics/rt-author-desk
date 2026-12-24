@@ -34,7 +34,7 @@ const { today: todayOf } = require('../shared/dates');
 const { selfTest } = require('./self-test');
 const { refusePortable } = require('./core/system-check/system-check');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
-const { WEB_PREFERENCES, denyPermissions, fromApp: requestIsFromApp, lockDown } = require('./window-security');
+const { WEB_PREFERENCES, keepSpellingOffline, denyPermissions, fromApp: requestIsFromApp, lockDown } = require('./window-security');
 
 const REPO_URL = 'https://github.com/neogentrics/rt-author-desk';
 const selfTestArg = process.argv.find((arg) => arg.startsWith('--self-test='));
@@ -141,6 +141,7 @@ if (selfTestArg) {
       callback({ cancel: !details.url.startsWith('file://') && !details.url.startsWith('devtools://') });
     });
     denyPermissions(session.defaultSession);
+    keepSpellingOffline(session.defaultSession); // before any window is made
 
     // Says this app is installed, and which version, for the other Recon Towers apps. It is written each time the app starts, so an
     // update changes the version in it. Only an installed copy says so: running from the source doesn't (the tests name a path instead).
