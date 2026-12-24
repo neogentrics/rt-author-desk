@@ -15,11 +15,11 @@
 
   function where() {
     const [, name = '', id] = (location.hash || '#/').split('/');
-    return { name: name === 'book' || LINKS.some(([key]) => key === name) ? name : '', id: id ? decodeURIComponent(id) : null };
+    return { name: name === 'book' || name === 'kit' || LINKS.some(([key]) => key === name) ? name : '', id: id ? decodeURIComponent(id) : null };
   }
 
   function drawNav(current, problems, binned = 0) {
-    const section = current === 'book' ? 'books' : current;
+    const section = current === 'book' ? 'books' : current === 'kit' ? 'launch' : current;
     nav.replaceChildren(...LINKS.map(([key, text]) => h('li', null,
       h('a', { href: `#/${key}`, 'aria-current': key === section ? 'page' : null },
         text, key === 'clashes' && problems ? h('span', { class: 'count', 'aria-label': `${problems} to fix` }, problems) : null,

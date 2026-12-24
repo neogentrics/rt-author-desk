@@ -483,7 +483,7 @@
         h('div', null, h('h1', null, book.title), book.subtitle ? h('p', { class: 'lead' }, book.subtitle) : null,
           h('p', { class: 'note' }, [page.series_name ? `${page.series_name}${book.series_number ? ` #${book.series_number}` : ''}` : null, page.pen_name].filter(Boolean).join(' · '), ' ',
             h('span', { class: `chip ${book.business_status === 'live' ? 'live' : ''}` }, cap(book.business_status)))),
-        h('span', { class: 'row start' }, h('button', { onclick: () => editBook(page) }, 'Edit'), h('button', { onclick: () => removeBook(page) }, 'Remove'))),
+        h('span', { class: 'row start' }, h('a', { class: 'button', href: `#/kit/${encodeURIComponent(book.id)}` }, 'Listing kit'), h('button', { onclick: () => editBook(page) }, 'Edit'), h('button', { onclick: () => removeBook(page) }, 'Remove'))),
       clashes.length ? h('section', { class: `card ${clashes.some((c) => c.severity === 'problem') ? 'problem' : 'check'}`, 'aria-labelledby': 'cl' }, h('h2', { id: 'cl' }, `${AD.plural(clashes.length, 'clash', 'clashes')} on this book`),
         h('ul', { class: 'list' }, clashes.map((c) => AD.clashItem(c, { hideOpen: true })))) : null,
       h('section', { 'aria-labelledby': 'grid' }, h('h2', { id: 'grid' }, 'Where it is sold'), gridTable(page)),

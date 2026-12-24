@@ -7,12 +7,8 @@ const { Checklist } = require('./checklist');
 const { Costs } = require('./costs');
 const { Selling } = require('./selling');
 const { Catalog } = require('./catalog');
-
-function addDays(day, n) {
-  const [y, m, d] = day.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d + n));
-  return date.toISOString().slice(0, 10);
-}
+const { addDays } = require('../shared/dates');
+const { Launches } = require('./launch');
 
 function fillSample(library, today) {
   const c = new Catalog(library);
@@ -87,6 +83,13 @@ function fillSample(library, today) {
     const fair = selling.saveEvent({ name: 'Town book fair', held_on: addDays(today, -10), place: 'The town hall', amount: '25', currency: 'USD' }).id;
     selling.saveCopies({ kind: 'bought', edition_id: printed.id, units: 20, amount: '110', currency: 'USD', moved_on: addDays(today, -24) });
     selling.saveSale({ edition_id: printed.id, units: 6, amount: '78', currency: 'USD', sold_on: addDays(today, -10), event_id: fair });
+  }
+  // A launch on its way, with the first jobs done.
+  const launches = new Launches(library);
+  const next = library.list('books').find((b) => !library.list('launches').some((l) => l.book_id === b.id) && !library.list('editions').some((e) => e.book_id === b.id && e.release_date && e.release_date <= today));
+  if (next) {
+    const launch = launches.save({ book_id: next.id, release_on: addDays(today, 50) }, { today });
+    for (const task of library.list('launch_tasks').filter((t) => t.launch_id === launch.id && t.days_before >= 60)) launches.saveTask({ id: task.id, done: true }, { today });
   }
   return { books: 3 };
 }

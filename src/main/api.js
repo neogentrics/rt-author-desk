@@ -5,6 +5,9 @@ const { Accounts } = require('./accounts');
 const { Checklist } = require('./checklist');
 const { Costs } = require('./costs');
 const { Selling } = require('./selling');
+const { Launches } = require('./launch');
+const { Kit } = require('./kit');
+const { TASK_KINDS } = require('../shared/launch');
 const { readThrough } = require('./year-end');
 const { COPY_KINDS, PAID_BY } = require('../shared/selling');
 const { COST_CATEGORIES, INCOME_CATEGORIES, SPLITS } = require('../shared/costs');
@@ -40,6 +43,8 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
   const checklist = new Checklist(library);
   const costs = new Costs(library);
   const selling = new Selling(library);
+  const launches = new Launches(library);
+  const kit = new Kit(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -60,7 +65,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
 
   const calls = {
     // ---- The Desk and the lists around it ----
-    desk: () => desk(library, options()),
+    desk: () => ({ ...desk(library, options()), launchBlockers: launches.blocking(options()), launchesAhead: launches.list(options()).filter((l) => l.days >= 0).length }),
     calendar: ({ includePast = false } = {}) => releaseCalendar(library, { today: today(), includePast }),
     audiobooks: () => audiobookTracker(library, { today: today() }),
     clashes: ({ includeDismissed = false } = {}) => findClashes(library, { today: today(), includeDismissed, locale }),
@@ -248,6 +253,27 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     removeEvent: ({ id }) => (trash.removeEvent(id), true),
     removeSale: ({ id }) => (trash.removeSale(id), true),
     removeCopies: ({ id }) => (trash.removeCopies(id), true),
+
+    // ---- Launch plans and listing kits. ----
+    launches: () => ({
+      launches: launches.list(options()),
+      books: library.list('books').map((b) => ({ id: b.id, title: b.title || 'Untitled' })).sort((a, b) => a.title.localeCompare(b.title)),
+      kinds: TASK_KINDS,
+      rules: launches.rules(),
+    }),
+    saveLaunch: (fields) => ({ id: launches.save(fields, options()).id }),
+    saveLaunchTask: (fields) => ({ id: launches.saveTask(fields, options()).id }),
+    saveLaunchRules: (fields) => ({ id: launches.saveRules(fields).id }),
+    keepLaunchTemplate: ({ id }) => launches.keepAsTemplate(id),
+    removeLaunch: ({ id }) => (trash.removeLaunch(id), true),
+    removeLaunchTask: ({ id }) => (trash.removeLaunchTask(id), true),
+    listingKit: ({ book_id }) => kit.view(book_id),
+    saveListingText: (fields) => ({ id: kit.save(fields).id }),
+    saveStoreLimits: (fields) => ({ id: kit.saveLimits(fields).id }),
+    addListingCheck: (fields) => ({ id: kit.addCheck(fields).id }),
+    addStarterChecks: ({ store_id }) => kit.addStarterChecks(store_id),
+    tickListing: (fields) => (kit.tick(fields, options()), true),
+    removeListingCheck: ({ id }) => (trash.removeListingCheck(id), true),
 
     // ---- The business checklist. ----
     checklist: () => {
