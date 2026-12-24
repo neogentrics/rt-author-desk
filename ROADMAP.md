@@ -256,7 +256,7 @@ over its limit. Compare a campaign's spend against its sales.
 
 ## v1.12 — Find and arrange
 
-Released as 1.12.0 on 24 December 2026, ahead of the releases that wait for other apps or for the owner. Saved views are of the book list, and the columns of every list set out as a table can be sorted and arranged.
+Released as 1.12.0 on 24 December 2026, ahead of the releases that wait for other apps or for the owner. Saved views are of the book list, and the columns of every list set out as a table can be sorted and arranged. The same release takes word from RT Press that a book is finished (App Link `record_made`): it waits on the Desk until you accept it.
 
 Everyday comfort once the catalog is large: find anything, keep the views you use, and arrange the lists your own way. These are in RT Markdown Reader and RT Story Tracker already, and Author Desk follows their wording and behaviour.
 

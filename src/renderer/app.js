@@ -80,6 +80,7 @@
     else if (name === 'tour') AD.startTour();
     else if (name === 'whats-new') AD.showWhatsNew(false);
     else if (name === 'update-status') AD.updateCard.update(where);
+    else if (name === 'made-arrived') { AD.toast('RT Press sent a finished book. It is waiting on your Desk.'); if (['', '#', '#/'].includes(location.hash)) AD.refresh(); }
     else if (name === 'new-book') AD.addBook();
     else if (name === 'import-books') AD.importBooks();
     else if (name === 'export-all') AD.exportAll();

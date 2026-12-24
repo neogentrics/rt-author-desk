@@ -12,10 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Find anything.** Ctrl+K now finds editions, ISBNs, stores, accounts, people and notes, listed by kind.
 - **Saved views.** Keep a filter of your books under a name, with a button on the Desk.
 - **Your lists, your way.** Sort by any column, choose and reorder columns, and right-click a row.
+- **Finished books from RT Press.** A linked RT Press (2.12.0 or later) can send one over; it waits on your Desk for you to accept.
 
 ### Added
 
 - Search across everything from **Go to**.
+- A card on the Desk for finished books sent by RT Press over App Link: accept to set the edition's page count, trim size, files and ISBN, or dismiss.
 - **Show only some books** on Books, and saved views of it.
 - Sorting, a **Columns** box and drag to reorder on every list laid out in columns, remembered for each list.
 - A right-click (or menu key) menu on the rows of lists.

@@ -11,6 +11,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { ACCEPTS, AppLink, KINDS, METHODS, PROTOCOL, call } = require('../src/main/app-link');
 const { Linking, questionFor } = require('../src/main/linking');
+const { MadeList, MAX_WAITING } = require('../src/main/made-list');
+const { createApi } = require('../src/main/api');
+const { Library } = require('../src/main/storage/library');
 const { Settings } = require('../src/main/settings');
 const { DEFAULT_SETTINGS, cleanSettings } = require('../src/shared/themes');
 
@@ -159,8 +162,8 @@ test('where there is no safe place for a key, nothing is linked and the person i
   assert.equal(fs.existsSync(path.join(unsafe.userData, 'app-links.bin')), false);
 });
 
-test('only five requests are answered, and nothing else is, even for a linked app that asks for what this app keeps', async () => {
-  assert.deepEqual(METHODS, ['hello', 'pair', 'open_document', 'unlink', 'status']);
+test('only six requests are answered, and nothing else is, even for a linked app that asks for what this app keeps', async () => {
+  assert.deepEqual(METHODS, ['hello', 'pair', 'open_document', 'unlink', 'status', 'record_made']);
   const mine = makeThis({ on: true });
   track(mine.linking);
   await mine.linking.apply();
@@ -173,7 +176,9 @@ test('only five requests are answered, and nothing else is, even for a linked ap
   for (const method of wanted) {
     await assert.rejects(call(me.endpoint, method, { app: 'rt-story-tracker', key, fact: 'royalties', params: { book: 1 } }), (error) => error.code === 'unknown_method', `"${method}" is not answered`);
   }
-  // What the five can say is only this.
+  // Only RT Press can send word of a finished book.
+  await assert.rejects(call(me.endpoint, 'record_made', { app: 'rt-story-tracker', key }), (error) => error.code === 'not_allowed');
+  // What the others can say is only this.
   assert.deepEqual(await call(me.endpoint, 'status', { app: 'rt-story-tracker', key }), { state: 'idle' });
   assert.deepEqual(Object.keys(await call(me.endpoint, 'hello', {})).sort(), ['accepts', 'app', 'kinds', 'minProtocol', 'name', 'protocol', 'version']);
 });
@@ -304,4 +309,58 @@ test('Link all with App Link already on, or with no marker, or a marker that is 
   fs.writeFileSync(path.join(off.shared, 'link-all', 'rt-author-desk.json'), '{"from":"not-in-the-suite"}');
   assert.equal(await off.linking.startedByLinkAll(never), 'none');
   assert.equal(off.settings.values.appLink, false);
+});
+
+test('RT Press says a book is finished: it waits on a list, and the library changes only when it is accepted', async () => {
+  const made = new MadeList(tmp('made'));
+  const settings = new Settings(tmp('made-data'));
+  settings.save({ appLink: true });
+  const shared = tmp('made-shared');
+  const linking = track(new Linking({ settings, keeper: keeper(), ask: ASKED(true), received: (record) => made.add(record), root: tmp('made-root'), version: '9.9.9' }));
+  linking.sharedFolder = () => shared;
+  await linking.apply();
+  const press = makeOther(shared, 'rt-press', 'RT Press');
+  await press.server.pairWith('rt-author-desk');
+  const key = Object.values(press.links())[0].key;
+  const [me] = await press.server.found();
+  const sent = { app: 'rt-press', key, book_id: 'story-1', title: 'The Made-up Tide', author: 'A. Pen', format: 'paperback', pages: 312, trim: '5.5x8.5', printer: 'kdp', isbn: '9780306406157', date: '2027-03-14' };
+  for (const bad of [{ format: 'ebook' }, { pages: 0 }, { pages: '312' }, { title: '' }, { date: '2027-02-30' }, { date: 'soon' }, { book_id: 7 }]) {
+    await assert.rejects(call(me.endpoint, 'record_made', { ...sent, ...bad }), (error) => error.code === 'bad_request', JSON.stringify(bad));
+  }
+  await assert.rejects(call(me.endpoint, 'record_made', { ...sent, key: 'x'.repeat(64) }), (error) => error.code === 'not_linked');
+  assert.equal(made.list().length, 0);
+  assert.deepEqual(await call(me.endpoint, 'record_made', { ...sent, words: 'chapter one' }), { ok: true });
+  await call(me.endpoint, 'record_made', { ...sent, pages: 320 });
+  assert.deepEqual(made.list().map((r) => [r.pages, r.words]), [[320, undefined]], 'sent again it replaces the one waiting, and nothing extra is kept');
+
+  const library = new Library(tmp('made-library')).open();
+  const api = createApi(library, { made });
+  const ok = (name, args) => { const result = api.call(name, args); assert.ok(result.ok, result.message); return result.value; };
+  assert.equal(ok('books').length, 0, 'waiting changes nothing');
+  const [waiting] = ok('desk').finished;
+  assert.equal(waiting.match, '');
+  assert.deepEqual(ok('acceptFinished', { id: waiting.id, bookId: '' }).warnings, []);
+  const [book] = ok('books');
+  assert.equal(book.title, 'The Made-up Tide');
+  const [edition] = library.list('editions');
+  assert.deepEqual([edition.format, edition.page_count, edition.trim_size, edition.files_status], ['paperback', 320, '5.5 x 8.5 in', 'final']);
+  assert.match(edition.notes, /RT Press on 2027-03-14 for kdp/);
+  assert.equal(library.list('isbns')[0].edition_id, edition.id);
+  assert.equal(made.list().length, 0);
+
+  // The next one for the same book is matched to it, and updates the edition it already has.
+  await call(me.endpoint, 'record_made', { ...sent, pages: 330, title: 'A new title' });
+  const [again] = ok('desk').finished;
+  assert.equal(again.match, book.id);
+  ok('acceptFinished', { id: again.id, bookId: again.match });
+  assert.deepEqual(library.list('editions').map((e) => e.page_count), [330]);
+  assert.equal(library.list('isbns').length, 1);
+  library.close();
+});
+
+test('a full list declines, and Press is told', async () => {
+  const made = new MadeList(tmp('full'));
+  for (let i = 0; i < MAX_WAITING; i += 1) assert.equal(made.add({ book_id: `b${i}`, format: 'paperback' }), true);
+  assert.equal(made.add({ book_id: 'one more', format: 'paperback' }), false);
+  assert.equal(made.add({ book_id: 'b0', format: 'paperback' }), true, 'one already waiting can still be replaced');
 });

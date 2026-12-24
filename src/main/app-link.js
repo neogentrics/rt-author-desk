@@ -1,7 +1,8 @@
 'use strict';
 // App Link: Recon Towers apps on one computer find each other and link once. The rules are in docs/app-link.md in the rt-markdown-reader repo,
 // and this follows them. It is RT Story Tracker's code with this app's name in it, and with one thing left out on purpose: this app has nothing
-// to give over App Link yet. It answers `hello`, `pair`, `unlink` and `status`, and nothing else, and what `status` says is always "idle".
+// to give over App Link. It answers `hello`, `pair`, `unlink` and `status`, and takes `record_made`, word from RT Press that a book is finished,
+// which goes on a list for the person to accept (made-list.js). What `status` says is always "idle".
 //
 // WHAT IS NOT HERE, ON PURPOSE, AND MUST NOT BE ADDED WITHOUT THE OWNER'S SAY-SO:
 //  - No way to read the library: no sales, royalties, costs, accounts or logins. This file takes nothing from the library, the vault or the money
@@ -26,7 +27,9 @@ const APP_NAME = 'RT Author Desk';
 const ACCEPTS = [];
 const KINDS = [];
 // The only requests this app answers. test/app-link.test.cjs holds this list, so a new one can't be added without that test being read.
-const METHODS = ['hello', 'pair', 'open_document', 'unlink', 'status'];
+const METHODS = ['hello', 'pair', 'open_document', 'unlink', 'status', 'record_made'];
+// Who may send word of a finished book.
+const MAKERS = ['rt-press'];
 const MAX_LINE = 8 * 1024 * 1024;
 const ASK_MS = 120000;
 const CALL_MS = 5000;
@@ -58,6 +61,20 @@ function validEndpoint(endpoint, platform = process.platform) {
 function cleanName(name, fallback = '') {
   if (typeof name !== 'string') return fallback;
   return name.replace(/[\u0000-\u001f\u007f-\u009f\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim().slice(0, 80) || fallback;
+}
+
+// What `record_made` said, cleaned, or null when it isn't a finished printed book. Only these fields are kept, whatever else it sends.
+function finishedBook(params) {
+  const line = (value, max) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim().slice(0, max) : '');
+  const record = {
+    book_id: line(params.book_id, 100), title: line(params.title, 300), author: line(params.author, 200), format: line(params.format, 20),
+    pages: params.pages, trim: line(params.trim, 40), printer: line(params.printer, 60), isbn: line(params.isbn, 30), date: line(params.date, 10),
+  };
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(record.date) ? new Date(`${record.date}T00:00:00Z`) : null;
+  if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== record.date) return null;
+  if (!record.book_id || !record.title || !['paperback', 'hardcover'].includes(record.format)) return null;
+  if (!Number.isInteger(record.pages) || record.pages < 1 || record.pages > 10000) return null;
+  return record;
 }
 
 function sameKey(a, b) {
@@ -122,9 +139,10 @@ function describeHello(hello, fallback = {}) {
 class AppLink {
   // load and save keep { id: { name, key } }. ask({ id, name }) resolves true or false: it is where the person says yes or no, and nothing is
   // linked without it. canKeep() says whether keys can be kept safely, as the system's encrypted storage does; where they can't, a link is refused
-  // with `no_safe_store`. status() is not given anything to say, so the answer is always idle.
-  constructor({ folder, dataDir, version, load, save, ask, canKeep = () => true, platform = process.platform, id = APP_ID, name = APP_NAME }) {
-    Object.assign(this, { folder, dataDir, version, load, save, ask, canKeep, platform, id, name });
+  // with `no_safe_store`. status() is not given anything to say, so the answer is always idle. received(record) takes a finished book onto the
+  // list and says whether it did.
+  constructor({ folder, dataDir, version, load, save, ask, received = null, canKeep = () => true, platform = process.platform, id = APP_ID, name = APP_NAME }) {
+    Object.assign(this, { folder, dataDir, version, load, save, ask, received, canKeep, platform, id, name });
     this.server = null;
     this.asking = false;
     this.declined = new Map();
@@ -202,6 +220,7 @@ class AppLink {
     if (method === 'open_document') return this.openRequest(params);
     if (method === 'unlink') return this.unlinkRequest(params);
     if (method === 'status') return this.statusRequest(params);
+    if (method === 'record_made') return this.madeRequest(params);
     throw new LinkError('unknown_method', `${this.name} doesn’t have that method.`);
   }
 
@@ -255,6 +274,16 @@ class AppLink {
   statusRequest(params) {
     this.caller(params);
     return { state: 'idle' };
+  }
+
+  // RT Press says a book is finished. It goes on the list; nothing in the library changes until the person accepts it.
+  madeRequest(params) {
+    const { id } = this.caller(params);
+    if (!MAKERS.includes(id)) throw new LinkError('not_allowed', `${this.name} only takes finished books from RT Press.`);
+    const record = finishedBook(params);
+    if (!record) throw new LinkError('bad_request', 'Give the book’s id, title, format, page count and date.');
+    if (this.received?.(record) !== true) throw new LinkError('declined', `${this.name} couldn’t add it to its list. Accept or dismiss what is waiting there, then send it again.`);
+    return { ok: true };
   }
 
   unlinkRequest(params) {

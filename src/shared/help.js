@@ -325,7 +325,7 @@ const GUIDES = [
       ] },
       { type: 'p', text: 'Another app\'s **Link all** can open this app and ask, but it can never answer for you: nothing is linked until you click **Link** here. You can take a link away at any time with **Remove** under **Linked apps** in Preferences.' },
       { type: 'h', text: 'What it shares' },
-      { type: 'p', text: 'Today this app **gives nothing** over App Link. A linked app can see that RT Author Desk is installed and open, and that is all. Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and the app does not take documents from other apps yet.' },
+      { type: 'p', text: 'This app **gives nothing** over App Link. A linked app can see that RT Author Desk is installed and open. A linked **RT Press** can also send word that a book is finished (File, then Send to RT Author Desk, in Press): it waits on your Desk until you press **Accept**, choose which book it is, and then the edition gets its page count, trim size, final files and ISBN. Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and the app does not take documents from other apps yet.' },
       { type: 'note', text: 'The apps are found while they are closed by a small file that each one leaves when it is installed. It holds the app\'s name, version and where it starts, and nothing else. It is written whether or not App Link is on, and it links nothing.' },
     ],
   },

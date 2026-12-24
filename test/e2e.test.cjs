@@ -1839,6 +1839,21 @@ e2e('every screen fits a small window at double size', async (app) => {
   assert.deepEqual(wide, []);
 });
 
+// ---- Word from RT Press ----
+
+e2e('a finished book sent by RT Press waits on the Desk and is added when accepted', async (app) => {
+  const { MadeList } = require('../src/main/made-list');
+  new MadeList(app.userData).add({ book_id: 'story-1', title: 'The Made-up Tide', author: '', format: 'paperback', pages: 312, trim: '6x9', printer: 'kdp', isbn: '', date: '2027-03-14' });
+  await app.goTo('#/books');
+  await app.goTo('#/');
+  await app.until("document.querySelector('#finished')", 'the card');
+  await app.clickText('Accept…', 'main');
+  await app.until("document.querySelector('dialog select')", 'the form');
+  await app.clickText('Accept', 'dialog');
+  await app.until("!document.querySelector('#finished')", 'the card gone');
+  assert.deepEqual((await app.call('books')).map((b) => b.title), ['The Made-up Tide']);
+});
+
 // ---- Looks ----
 
 e2e('every look reaches the whole window on each screen, by the suite\'s own check', async (app) => {
