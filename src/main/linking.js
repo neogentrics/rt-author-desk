@@ -29,8 +29,9 @@ function writeFileSafely(file, bytes) {
 class Linking {
   // keeper is { available(), seal(text) -> bytes, open(bytes) -> text }. ask({ id, name }) resolves true when the person says yes in the app.
   // root is where this app keeps its own files, dataDir what the endpoint is made from, and packaged is true for an installed copy.
-  constructor({ settings, keeper, ask, root, dataDir = root, home, version, packaged = false, platform = process.platform }) {
-    Object.assign(this, { settings, keeper, ask, root, dataDir, home, version, packaged, platform });
+  // received(record) takes word of a finished book (see app-link.js).
+  constructor({ settings, keeper, ask, received, root, dataDir = root, home, version, packaged = false, platform = process.platform }) {
+    Object.assign(this, { settings, keeper, ask, received, root, dataDir, home, version, packaged, platform });
     this.file = path.join(root, LINKS_FILE);
     this.memory = null;
     this.server = null;
@@ -81,6 +82,7 @@ class Linking {
       load: () => this.load(),
       save: (links) => this.save(links),
       ask: (who) => this.askOrAgreed(who),
+      received: this.received,
       canKeep: () => this.keeper.available(),
       platform: this.platform,
     });
@@ -144,7 +146,7 @@ function questionFor({ id, name }, { known = false } = {}) {
     title: `Link with ${name}?`,
     message: `Link with ${name}?`,
     detail: `“${name}” is asking to link with ${APP_NAME}${known ? '' : `, and it isn’t one of the Recon Towers apps this app knows (its id is “${id}”)`}.\n\n`
-      + `Linking lets the two apps see each other and say what they are doing. ${APP_NAME} does not share your books, sales, royalties, accounts or logins over App Link.\n\n`
+      + `Linking lets the two apps see each other and say what they are doing.${id === 'rt-press' ? ' RT Press can also send word that a book is finished, which waits on your Desk until you accept it.' : ''} ${APP_NAME} does not share your books, sales, royalties, accounts or logins over App Link.\n\n`
       + `Choose Link only if you opened ${name} and clicked Link there just now.`,
     buttons: ['Link', 'Not now'],
     defaultId: 1,

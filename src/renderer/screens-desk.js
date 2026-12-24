@@ -121,9 +121,35 @@
       job.waiting_for.length ? `, waiting for: ${job.waiting_for.join('; ')}` : ''))),
     h('p', null, h('a', { href: '#/checklist' }, 'Open the Checklist'))) : null);
 
+  // Word from another app that a book is finished. Nothing changes until it is accepted.
+  const about = (r) => `${r.format}, ${AD.plural(r.pages, 'page')}${r.isbn ? `, ISBN ${r.isbn}` : ''}, made ${AD.longDate(r.date)}`;
+  async function acceptFinished(r) {
+    const books = await AD.call('books');
+    let done = null;
+    const saved = await AD.form({
+      title: 'Add this finished book', values: { bookId: r.match }, submit: 'Accept',
+      fields: [{ name: 'bookId', label: 'Which of your books is it?', type: 'select', blank: 'A new book', options: books.map((b) => ({ value: b.id, label: b.title })) }],
+      hint: `"${r.title}"${r.author ? ` by ${r.author}` : ''}: ${about(r)}. The ${r.format} edition gets the page count, the trim size and final files, and the ISBN if it has one.`,
+      onSubmit: async (fields) => { done = await AD.call('acceptFinished', { id: r.id, bookId: fields.bookId || '' }); },
+    });
+    if (!saved) return;
+    AD.toast(done.warnings.length ? done.warnings.join(' ') : 'Added to your catalog.');
+    AD.refresh();
+  }
+  const finishedCard = (list) => (list.length ? h('section', { class: 'card check', 'aria-labelledby': 'finished' }, h('h2', { id: 'finished' }, 'Sent from RT Press'),
+    h('ul', { class: 'list' }, list.map((r) => h('li', null,
+      h('p', null, h('strong', null, r.title), `: ${about(r)}.`),
+      h('p', { class: 'row start' },
+        h('button', { type: 'button', class: 'small', 'aria-label': `Accept ${r.title}`, onclick: () => acceptFinished(r) }, 'Accept…'),
+        h('button', { type: 'button', class: 'small', 'aria-label': `Dismiss ${r.title}`, onclick: async () => {
+          if (!(await AD.confirm(`Dismiss "${r.title}"? Your books are not changed, and RT Press can send it again.`, 'Dismiss'))) return;
+          await AD.call('dismissFinished', { id: r.id });
+          AD.refresh();
+        } }, 'Dismiss')))))) : null);
+
   AD.routes[''] = async () => {
     const home = await AD.call('desk');
-    const out = [h('h1', null, 'Your desk')];
+    const out = [h('h1', null, 'Your desk'), finishedCard(home.finished)].filter(Boolean);
 
     if (home.isEmpty) {
       out.push(h('section', { class: 'card empty' },
@@ -183,6 +209,10 @@
     }
     if (!home.problems.length && !home.toCheck.length && !next) {
       out.push(h('section', { class: 'card good' }, h('p', null, home.launchesAhead ? 'Nothing clashes. Your launch dates are in Launch.' : 'No releases are dated, and nothing clashes. Add a release date to an edition and it will show here.')));
+    }
+    if (home.views.length) {
+      out.push(h('section', { class: 'card', 'aria-labelledby': 'views' }, h('h2', { id: 'views' }, 'Saved views'),
+        h('p', { class: 'row start' }, home.views.map((v) => h('a', { class: 'button small', href: `#/books/${encodeURIComponent(v.id)}` }, v.name)))));
     }
     return out;
   };

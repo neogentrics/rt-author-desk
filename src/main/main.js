@@ -21,6 +21,7 @@ const { ToolError } = require('./claude/text');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const quickCalculator = require('./quick-calculator');
 const { Linking, questionFor } = require('./linking');
+const { MadeList } = require('./made-list');
 const { CatalogError } = require('./catalog');
 const { ImportError } = require('./importer');
 const { Library } = require('./storage/library');
@@ -155,10 +156,12 @@ if (selfTestArg) {
     // A made-up catalog left behind by a crash is cleared away.
     fs.rmSync(sampleDir(), { recursive: true, force: true });
 
+    // What another app has sent word of, waiting to be accepted.
+    const made = new MadeList(app.getPath('userData'));
     let opened = null;
     try {
       const library = new Library(path.join(app.getPath('userData'), 'library')).open();
-      real = { library, api: createApi(library, { locale: app.getLocale() }) };
+      real = { library, api: createApi(library, { locale: app.getLocale(), made }) };
       opened = { ok: true, ...library.info() };
     } catch (error) {
       opened = { ok: false, message: error.message };
@@ -292,7 +295,12 @@ if (selfTestArg) {
       const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
       return response === 0;
     };
-    linking = new Linking({ settings, keeper, ask: askToLink, root: app.getPath('userData'), home: app.getPath('home'), version: app.getVersion(), packaged: app.isPackaged });
+    const madeArrived = (record) => {
+      const kept = made.add(record);
+      if (kept) window?.webContents.send('desk:menu', 'made-arrived');
+      return kept;
+    };
+    linking = new Linking({ settings, keeper, ask: askToLink, received: madeArrived, root: app.getPath('userData'), home: app.getPath('home'), version: app.getVersion(), packaged: app.isPackaged });
     // Makes what is listening match the switch. If it can't (no room for its socket, say), the switch goes back off, so it never says on when it isn't.
     const applyLink = async () => {
       try {

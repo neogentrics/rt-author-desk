@@ -325,7 +325,7 @@ const GUIDES = [
       ] },
       { type: 'p', text: 'Another app\'s **Link all** can open this app and ask, but it can never answer for you: nothing is linked until you click **Link** here. You can take a link away at any time with **Remove** under **Linked apps** in Preferences.' },
       { type: 'h', text: 'What it shares' },
-      { type: 'p', text: 'Today this app **gives nothing** over App Link. A linked app can see that RT Author Desk is installed and open, and that is all. Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and the app does not take documents from other apps yet.' },
+      { type: 'p', text: 'This app **gives nothing** over App Link. A linked app can see that RT Author Desk is installed and open. A linked **RT Press** can also send word that a book is finished (File, then Send to RT Author Desk, in Press): it waits on your Desk until you press **Accept**, choose which book it is, and then the edition gets its page count, trim size, final files and ISBN. Your books, sales, royalties, accounts and logins are never sent over App Link, linked or not, and the app does not take documents from other apps yet.' },
       { type: 'note', text: 'The apps are found while they are closed by a small file that each one leaves when it is installed. It holds the app\'s name, version and where it starts, and nothing else. It is written whether or not App Link is on, and it links nothing.' },
     ],
   },
@@ -500,6 +500,24 @@ const GUIDES = [
       { type: 'p', text: 'Royalty reports give months, so **Earned over the same dates** is everything the book made in those months, from every cause. It shows what happened at the same time, not what the campaign caused.' },
       { type: 'h', text: 'Audience' },
       { type: 'p', text: '**Add a count** of your mailing list, followers or downloads, or bring a list of them in from a file. One count of a thing is kept for each day.' },
+    ],
+  },
+  {
+    slug: 'find',
+    title: 'Find things and arrange lists',
+    summary: 'Search everything, save views of your books, and set lists out your way.',
+    keywords: 'find search everything isbn store pen name saved view filter sort column arrange drag right-click menu',
+    blocks: [
+      { type: 'h', text: 'Find anything' },
+      { type: 'p', text: 'Press **Ctrl+K** (**Command+K** on a Mac) and type: books, editions, ISBNs, stores, accounts, people and notes are listed under what they are.' },
+      { type: 'h', text: 'Saved views' },
+      { type: 'p', text: 'On [Books](go:books), press **Show only some books**, choose, then **Save this view**. It gets a button on Books and on the Desk.' },
+      { type: 'h', text: 'Lists' },
+      { type: 'ul', items: [
+        'Click a column heading to sort by it, again to turn it round, and once more to put it back.',
+        'Drag a heading to move its column, or use **Columns** to choose which show and in what order.',
+        'Right-click a row, or press the menu key on it, for what you can do with it.',
+      ] },
     ],
   },
   {

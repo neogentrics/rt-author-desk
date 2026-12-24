@@ -100,7 +100,7 @@ test('theme-sync copies a tag into its own folder and writes theme.lock, and ref
 // app puts on a button is listed here with what the suite does for it, and a new one fails this test until someone decides.
 test('every class this app gives a button is either one the suite\'s buttons style, or one the app keeps plain on purpose', () => {
   const STYLED = ['tb-btn', 'tb-primary', 'big-btn', 'seg-btn', 'active']; // .tb-btn (toolbar), .tb-primary and .big-btn (the main one), .seg button.active (the Look switch)
-  const PLAIN = ['primary', 'danger', 'small', 'link', 'cellbtn']; // plain on purpose: row actions, links, the grid's squares. 'primary' becomes big-btn
+  const PLAIN = ['primary', 'danger', 'small', 'link', 'cellbtn', 'sort']; // plain on purpose: row actions, links, the grid's squares, column headings. 'primary' becomes big-btn
   const dir = path.join(root, 'src', 'renderer');
   const used = new Set();
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {

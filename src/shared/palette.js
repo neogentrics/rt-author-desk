@@ -72,11 +72,20 @@ function readQuery(raw) {
  */
 function search(items, query, limit = 60) {
   const found = [];
+  // `words` are more things a record can be found by (an ISBN's bare digits, notes). Long text, so only a plain run of letters counts.
+  const terms = String(query).toLowerCase().split(/\s+/).filter(Boolean);
+  const bare = String(query).replace(/[\s-]/g, '').toLowerCase();
+  const holds = (item) => {
+    if (!item.words || !terms.length) return false;
+    const text = `${item.label} ${item.words}`.toLowerCase();
+    return terms.every((term) => text.includes(term)) || (/^\d{4,}x?$/.test(bare) && text.includes(bare));
+  };
   items.forEach((item, order) => {
     const onLabel = fuzzy(query, item.label);
     const onDetail = !onLabel && item.detail ? fuzzy(query, `${item.detail} ${item.label}`) : null;
     if (onLabel) found.push({ item, order, score: onLabel.score, hits: onLabel.hits });
     else if (onDetail) found.push({ item, order, score: onDetail.score - 300, hits: [] });
+    else if (holds(item)) found.push({ item, order, score: -400, hits: [] });
   });
   // With nothing typed the list stays as it was given. With something typed, the best match comes first and ties keep their order.
   return found.sort((a, b) => (query.trim() ? b.score - a.score || a.order - b.order : a.order - b.order)).slice(0, limit);

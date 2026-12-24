@@ -991,7 +991,7 @@ e2e('someone is credited on an edition, a store\'s credits are written down, and
 
 // ---- Go to, and the commands in the menus ----
 
-const paletteRows = (app) => app.run("[...document.querySelectorAll('#palette-list li')].map((li) => ({ label: li.querySelector('.pi-label')?.textContent ?? li.textContent, detail: li.querySelector('.pi-detail')?.textContent ?? '', selected: li.getAttribute('aria-selected') }))");
+const paletteRows = (app) => app.run("[...document.querySelectorAll('#palette-list li[role=option]')].map((li) => ({ label: li.querySelector('.pi-label')?.textContent ?? li.textContent, detail: li.querySelector('.pi-detail')?.textContent ?? '', selected: li.getAttribute('aria-selected') }))");
 const openPalette = async (app, keys = { ctrl: true }) => {
   await app.key('k', keys);
   await app.until("document.querySelector('dialog#palette[open]') && document.activeElement?.id === 'palette-input'", 'Go to to open with its box ready');
@@ -1785,6 +1785,74 @@ e2e('an ad report is checked and brought into a campaign, and a count is typed',
   await app.until("!document.querySelector('dialog[open]') && document.querySelector('main section[aria-labelledby=audience] h3')", 'the count');
   assert.equal((await app.call('promotion')).audience[0].latest.total, 250);
 }, { env: { RTAD_TEST_FILES: JSON.stringify({ table: path.join(reportFolder, 'made-up-ads.csv') }) } });
+
+// ---- Find and arrange ----
+
+e2e('a view is saved, a list is sorted and a column hidden, a row has a menu, and Go to finds an ISBN', async (app) => {
+  const beta = (await app.call('saveBook', { title: 'Beta Made-up', business_status: 'live' })).id;
+  await app.call('saveBook', { title: 'Alpha Made-up', business_status: 'planned' });
+  const edition = (await app.call('saveEdition', { book_id: beta, format: 'paperback' })).id;
+  await app.call('addIsbn', { number: '9780306406157', editionId: edition });
+  const titles = "[...document.querySelectorAll('main tbody tr td:first-child a')].map((a) => a.textContent).join()";
+
+  await app.goTo('#/books');
+  await app.until("document.querySelector('main th button.sort')", 'the arranged list');
+  await app.clickText('Title', 'main thead');
+  await app.until(`${titles} === 'Alpha Made-up,Beta Made-up'`, 'sorted up');
+  await app.clickText('Title', 'main thead');
+  await app.until(`${titles} === 'Beta Made-up,Alpha Made-up'`, 'sorted down');
+  await app.clickText('Columns', 'main');
+  await app.until("document.querySelector('dialog input[type=checkbox]')", 'the columns box');
+  await app.run("[...document.querySelectorAll('dialog label.check')].find((l) => l.textContent.trim() === 'Pen name').querySelector('input').click()");
+  await app.clickText('Done', 'dialog');
+  await app.until("[...document.querySelectorAll('main th')].some((th) => th.hidden && th.textContent === 'Pen name')", 'the hidden column');
+
+  await app.run("document.querySelector('main tbody a').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))");
+  await app.until("[...document.querySelectorAll('.context-menu button')].some((b) => b.textContent === 'Listing kit')", 'the menu');
+  await app.run("document.querySelector('.context-menu').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await app.until("!document.querySelector('.context-menu')", 'the menu gone');
+
+  await app.call('saveView', { name: 'Live ones', filter: { status: 'live' } });
+  await app.goTo('#/');
+  await app.until("[...document.querySelectorAll('main a')].some((a) => a.textContent === 'Live ones')", 'the view on the Desk');
+  await app.clickText('Live ones', 'main');
+  await app.until(`${titles} === 'Beta Made-up'`, 'the view');
+
+  await app.run('AD.openPalette()');
+  await app.until("document.querySelector('#palette-input')", 'Go to');
+  await app.fill('#palette-input', '978030640');
+  await app.until("[...document.querySelectorAll('.palette li.palette-group')].some((li) => li.textContent === 'ISBNs')", 'the ISBN');
+});
+
+// The narrowest a window can sensibly be, and the text doubled: nothing may push the page sideways.
+e2e('every screen fits a small window at double size', async (app) => {
+  await app.call('saveBook', { title: 'A made-up book with a rather long title that has to wrap somewhere' });
+  await app.run("document.body.style.zoom = '2'");
+  const wide = [];
+  for (const screen of require('../src/shared/screens').SCREENS) {
+    await app.goTo(`#/${screen.hash}`);
+    await app.until("document.querySelector('main h1')", screen.label);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const over = await app.run('document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth');
+    if (over > 1) wide.push(`${screen.label} by ${over}px`);
+  }
+  assert.deepEqual(wide, []);
+});
+
+// ---- Word from RT Press ----
+
+e2e('a finished book sent by RT Press waits on the Desk and is added when accepted', async (app) => {
+  const { MadeList } = require('../src/main/made-list');
+  new MadeList(app.userData).add({ book_id: 'story-1', title: 'The Made-up Tide', author: '', format: 'paperback', pages: 312, trim: '6x9', printer: 'kdp', isbn: '', date: '2027-03-14' });
+  await app.goTo('#/books');
+  await app.goTo('#/');
+  await app.until("document.querySelector('#finished')", 'the card');
+  await app.clickText('Accept…', 'main');
+  await app.until("document.querySelector('dialog select')", 'the form');
+  await app.clickText('Accept', 'dialog');
+  await app.until("!document.querySelector('#finished')", 'the card gone');
+  assert.deepEqual((await app.call('books')).map((b) => b.title), ['The Made-up Tide']);
+});
 
 // ---- Looks ----
 

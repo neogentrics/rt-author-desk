@@ -67,7 +67,7 @@ Named for what they return. Each needs a key, and a locked project or vault answ
 | `list_books` | RT Story Tracker | Permanent ID, title, series, number |
 | `book_progress` | RT Story Tracker | Word count, chapters done, draft status |
 | `published_facts` | This app | For a book: editions, formats, ISBNs, release dates, list prices and store links. **Never** royalties, costs or account details |
-| `record_made` | This app, called by RT Press and RT Audio Studio | Says a file was finished, with its book, format, page count or length, and date. For audio, it also gives the voice type and who read it. It lands on a list for you to accept, because the rule is that a request never changes anything by itself |
+| `record_made` | This app, called by RT Press and RT Audio Studio | Says a file was finished, with its book, format, page count or length, and date. For audio, it also gives the voice type and who read it. It lands on a list for you to accept, because the rule is that a request never changes anything by itself. **Built in 1.12.0 for RT Press** (print only); audio is not built |
 
 ## Replacing an audiobook
 

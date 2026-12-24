@@ -57,6 +57,7 @@ const TABLES = {
   campaigns: ['name', 'channel', 'book_id', 'starts_on', 'ends_on', 'amount', 'currency', 'notes'],
   ad_spend: ['campaign_id', 'spent_on', 'amount', 'currency', 'clicks', 'views', 'file_name', 'fingerprint'],
   audience_counts: ['measure', 'counted_on', 'total'],
+  saved_views: ['name', 'filter'],
   store_copy: ['book_id', 'store_id', 'description', 'keywords', 'categories'],
   store_limits: ['store_id', 'description_chars', 'keywords_count', 'keyword_chars', 'keywords_chars', 'categories_count'],
   listing_checks: ['store_id', 'title', 'position'],
@@ -644,6 +645,18 @@ const STEPS = [
           SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
         DROP TABLE trash_items;
         ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 22,
+    up(db) {
+      // The views of the book list a person saves.
+      db.exec(`
+        CREATE TABLE saved_views (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL CHECK (length(trim(name)) > 0), filter TEXT NOT NULL,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
       `);
     },
   },
