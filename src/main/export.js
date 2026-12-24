@@ -17,7 +17,7 @@ class ExportError extends Error {
 
 // In the order a person thinks of them. A table that isn't listed isn't exported.
 const ORDER = ['publisher_names', 'pen_names', 'series', 'books', 'editions', 'people', 'credits', 'isbns', 'stores', 'recordings', 'listings', 'listing_credits', 'prices',
-  'accounts', 'jobs', 'costs', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
+  'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
 const HIDDEN = { report_files: ['original'] };
 const ID_COLUMNS = ['id', 'created_at', 'updated_at'];
 
@@ -64,6 +64,9 @@ function readableColumns(library) {
       person_name: people.get(credits.get(r.credit_id)?.person_id)?.name ?? '', role: credits.get(r.credit_id)?.role ?? '',
     }),
     accounts: (r) => ({ store_name: store(r.store_id), ...money3(r, ['cost'], () => r.currency) }),
+    events: (r) => ({ ...money3(r, ['amount'], () => r.currency) }),
+    direct_sales: (r) => ({ edition: edition(r.edition_id), ...money3(r, ['amount'], () => r.currency) }),
+    copy_moves: (r) => ({ edition: edition(r.edition_id), ...money3(r, ['amount'], () => r.currency) }),
     jobs: (r) => ({ ...money3(r, ['cost'], () => r.currency) }),
     costs: (r) => ({ book: books.get(r.book_id)?.title ?? '', series_name: series.get(r.series_id)?.name ?? '', ...money3(r, ['amount'], () => r.currency) }),
     own_rate_cards: (r) => ({ store_name: store(r.store_id) }),

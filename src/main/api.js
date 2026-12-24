@@ -4,6 +4,9 @@
 const { Accounts } = require('./accounts');
 const { Checklist } = require('./checklist');
 const { Costs } = require('./costs');
+const { Selling } = require('./selling');
+const { readThrough } = require('./year-end');
+const { COPY_KINDS, PAID_BY } = require('../shared/selling');
 const { COST_CATEGORIES, INCOME_CATEGORIES, SPLITS } = require('../shared/costs');
 const { JOB_STATUSES, PHASES } = require('../shared/checklist');
 const { Catalog, CatalogError } = require('./catalog');
@@ -36,6 +39,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
   const accounts = new Accounts(library);
   const checklist = new Checklist(library);
   const costs = new Costs(library);
+  const selling = new Selling(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -218,6 +222,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
         costCategories: COST_CATEGORIES,
         incomeCategories: INCOME_CATEGORIES,
         splits: SPLITS,
+        readThrough: readThrough(library),
         today: options().today,
         currency: mostUsed(list.map((c) => c.currency)) ?? 'USD',
       };
@@ -225,6 +230,24 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     // A receipt is attached only through the file chooser (see main.js), never by a path the page sends.
     saveCost: ({ receipt: _ignored, ...fields } = {}) => ({ id: costs.save(fields, options()).id }),
     removeCost: ({ id }) => (trash.removeCost(id), true),
+
+    // ---- Direct sales: events, sales and copies. ----
+    selling: () => {
+      const view = selling.view({ locale });
+      return {
+        ...view,
+        paidBy: PAID_BY,
+        copyKinds: COPY_KINDS,
+        today: options().today,
+        currency: mostUsed([...view.sales, ...view.moves, ...view.events].map((r) => r.currency).filter(Boolean)) ?? 'USD',
+      };
+    },
+    saveEvent: (fields) => ({ id: selling.saveEvent(fields, options()).id }),
+    saveSale: (fields) => ({ id: selling.saveSale(fields, options()).id }),
+    saveCopies: (fields) => ({ id: selling.saveCopies(fields, options()).id }),
+    removeEvent: ({ id }) => (trash.removeEvent(id), true),
+    removeSale: ({ id }) => (trash.removeSale(id), true),
+    removeCopies: ({ id }) => (trash.removeCopies(id), true),
 
     // ---- The business checklist. ----
     checklist: () => {

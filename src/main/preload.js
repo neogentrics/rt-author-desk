@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('desk', {
   exportAll: () => ipcRenderer.invoke('desk:export-all'),
   attachFile: (editionId, kind, remove) => ipcRenderer.invoke('desk:attach-file', editionId, kind, remove),
   receipt: (costId, action) => ipcRenderer.invoke('desk:receipt', costId, action),
+  saveYearEnd: (year) => ipcRenderer.invoke('desk:year-end', year),
   exportUpload: (bookId, storeId) => ipcRenderer.invoke('desk:export-upload', bookId, storeId),
   pickBooksFile: () => ipcRenderer.invoke('desk:pick-books-file'),
   pickReport: () => ipcRenderer.invoke('desk:pick-report'),

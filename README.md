@@ -101,6 +101,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Bring in your books** | From a CSV file, such as a Notion export: match the columns, check what it found, and bring them in. Every row is accounted for, a title you already have is skipped, and the whole import can be undone |
 | **Accounts and a checklist** | The services your publishing uses, what they cost a year and when they renew, and the setup jobs of the business: what is due, what it costs and what has to come first. No passwords are kept |
 | **Costs and profit** (early) | What each book and series earned in your sales reports, less what it cost, and the month it paid for itself. Shared costs are kept apart or split, and currencies are never mixed |
+| **Direct sales** | Sales you make yourself, events and author copies with the stock in hand, and a year of money in and out saved as a spreadsheet file |
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |
 | **Updates itself** | Looks for a newer version every few hours on Windows and the Linux AppImage (working from 1.2.3: earlier versions never found one). A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |

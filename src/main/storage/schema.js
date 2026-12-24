@@ -51,6 +51,9 @@ const TABLES = {
     'period', 'renews_on', 'notes'],
   jobs: ['title', 'phase', 'status', 'due_on', 'done_on', 'cost', 'currency', 'waits_on', 'position', 'notes'],
   costs: ['kind', 'category', 'spent_on', 'amount', 'currency', 'book_id', 'series_id', 'description', 'receipt'],
+  events: ['name', 'held_on', 'place', 'amount', 'currency', 'notes'],
+  direct_sales: ['sold_on', 'edition_id', 'units', 'amount', 'currency', 'paid_by', 'event_id', 'notes'],
+  copy_moves: ['kind', 'moved_on', 'edition_id', 'units', 'amount', 'currency', 'notes'],
 };
 
 // The stores every library starts with. Their IDs are fixed, so two computers that each made a new library agree on
@@ -511,6 +514,40 @@ const STEPS = [
         CREATE TABLE trash_items_next (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost')), label TEXT NOT NULL DEFAULT '',
           payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 19,
+    up(db) {
+      // Events, sales the stores don't see, and what happens to printed copies. The Trash learns to hold them.
+      const day = (name) => `${name} TEXT NOT NULL CHECK (${name} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')`;
+      const amount = (rule) => `amount TEXT ${rule} CHECK (amount IS NULL OR (amount GLOB '[0-9]*' AND amount NOT GLOB '*[^0-9]*')),
+          currency TEXT ${rule} CHECK (currency IS NULL OR currency GLOB '[A-Z][A-Z][A-Z]')`;
+      const stamps = 'created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL';
+      db.exec(`
+        CREATE TABLE events (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL CHECK (length(trim(name)) > 0), ${day('held_on')}, place TEXT NOT NULL DEFAULT '',
+          ${amount('')}, notes TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE direct_sales (
+          id TEXT PRIMARY KEY, ${day('sold_on')}, edition_id TEXT NOT NULL, units INTEGER NOT NULL CHECK (units > 0),
+          ${amount('NOT NULL')}, paid_by TEXT NOT NULL DEFAULT 'cash' CHECK (paid_by IN ('cash', 'card', 'online', 'other')),
+          event_id TEXT, notes TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE copy_moves (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('bought', 'given', 'lost')), ${day('moved_on')}, edition_id TEXT NOT NULL,
+          units INTEGER NOT NULL CHECK (units > 0), ${amount('')}, notes TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost', 'event', 'sale', 'copies')),
+          label TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
         );
         INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
           SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;

@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
+### In short
+- **Direct sales.** Sales you make yourself, events, and the printed copies you hold.
+- **A year for your accountant.** Save a year's money in and out as a spreadsheet file.
+- **Looks you can see.** Looks now dress the whole window, and High Contrast buttons have outlines.
+
+### Added
+
+- **Direct sales**, a new screen: sales at signings, tables and your own site; events with what they cost; and author copies bought, given away or lost, with the stock and what each copy cost. The money is counted in Profit.
+- **Year-end summary**: choose a year on Profit and save money in and out by category and month. It gives no tax advice.
+- **Read-through** on Profit: copies sold of each book in a series beside the first.
+
+### Changed
+
+- The suite's themes are v0.8.0: the looks can be seen on every colour and reach the whole window, and High Contrast draws a line round every button.
+
 ## [1.8.0] - 2026-12-23
 
 ### In short

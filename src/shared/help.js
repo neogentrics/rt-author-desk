@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit', 'selling'];
 
 const GUIDES = [
   {
@@ -449,11 +449,31 @@ const GUIDES = [
       ] },
       { type: 'h', text: 'A cost for more than one book' },
       { type: 'p', text: 'A cost can be for one book, a series or the whole business. For a series or the business you choose: **keep them apart**, **split equally** between the books, or **split by what each book earned**. The total for the business is the same whichever you choose.' },
+      { type: 'h', text: 'A year for your accountant' },
+      { type: 'p', text: 'Choose a year, then **Save the summary**: money in and out by category and month, as a spreadsheet file. It gives no tax advice.' },
       { type: 'h', text: 'Broke even' },
       { type: 'p', text: 'With all years shown, this is the month since which a book has earned at least what it cost. It is empty while the book still has not.' },
       { type: 'h', text: 'Receipts' },
       { type: 'p', text: '**Attach receipt** notes where the file is. The file stays where it is and is not copied into your library or its backups, so keep it safe yourself.' },
       { type: 'note', text: 'Currencies are never added together or converted. This is not tax advice.' },
+    ],
+  },
+  {
+    slug: 'selling',
+    title: 'Direct sales, events and copies',
+    summary: 'Sales you make yourself, the events you go to, and the printed copies you hold.',
+    keywords: 'direct sales signing table library fair event author copies stock inventory giveaway given away lost bought',
+    blocks: [
+      { type: 'p', text: '[Direct sales](go:selling) is for what the stores never see.' },
+      { type: 'h', text: 'What to add' },
+      { type: 'ul', items: [
+        '**Add a sale** for copies you sold yourself, with the money you took in all. Choose the event if it was at one.',
+        '**Add an event** with its date, place and what it cost to go.',
+        '**Add copies** when you buy author copies, give some away or lose some. Sales take from the stock by themselves.',
+      ] },
+      { type: 'h', text: 'Where the money goes' },
+      { type: 'p', text: 'Sales, copies bought and the cost of events are counted in [Costs and profit](go:profit). Do not type them there again, or they count twice.' },
+      { type: 'note', text: 'What one copy cost is the average of all you have paid for that edition. Sales from a file are not read yet: type them in.' },
     ],
   },
   {
