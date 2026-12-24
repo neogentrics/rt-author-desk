@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-24
+
+### In short
+
+- **Nothing fetched for spell check.** On Windows and Linux the app no longer downloads a spelling dictionary from Google.
+
+### Fixed
+
+- On Windows and Linux, a new copy of the app downloaded a spelling dictionary from Google's servers, although the app says it only goes online to look for updates. Nothing you typed was sent. The built-in spell checker is now off there, so misspelled words are no longer underlined. A Mac uses its own spell checker and downloads nothing.
+
 ## [1.13.0] - 2026-12-24
 
 ### In short

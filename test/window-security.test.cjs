@@ -180,3 +180,17 @@ test('the window\'s doorway lists exactly the calls the main process answers, an
   listeners[0][1]({ sender: 'the event itself', senderFrame: {} }, 'go', 'books');
   assert.deepEqual(heard, [['go', 'books']], 'the listener is told the name and the argument, never the event');
 });
+
+test('no spell check dictionary is downloaded', () => {
+  const { keepSpellingOffline } = require('../src/main/window-security');
+  const calls = [];
+  const session = { setSpellCheckerLanguages: (l) => calls.push(['languages', l]), setSpellCheckerEnabled: (on) => calls.push(['enabled', on]) };
+  for (const platform of ['win32', 'linux']) {
+    calls.length = 0;
+    keepSpellingOffline(session, platform);
+    assert.deepEqual(calls, [['languages', []], ['enabled', false]]);
+  }
+  calls.length = 0;
+  keepSpellingOffline(session, 'darwin');
+  assert.deepEqual(calls, []);
+});

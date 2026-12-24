@@ -57,4 +57,12 @@ function denyPermissions(session) {
   session.setDevicePermissionHandler?.(() => false);
 }
 
-module.exports = { WEB_PREFERENCES, denyPermissions, fromApp, isHttps, lockDown };
+// Outside macOS, Chromium's spell checker fetches its dictionary from Google the first time it is used, through a loader the request filter in
+// main.js never sees. With no language set it has nothing to fetch. On macOS the system's own checker is used and nothing is downloaded.
+function keepSpellingOffline(session, platform = process.platform) {
+  if (platform === 'darwin') return;
+  session.setSpellCheckerLanguages([]);
+  session.setSpellCheckerEnabled(false);
+}
+
+module.exports = { WEB_PREFERENCES, keepSpellingOffline, denyPermissions, fromApp, isHttps, lockDown };
