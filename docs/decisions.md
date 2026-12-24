@@ -17,7 +17,7 @@ tags: [plan, decisions]
    release reaches him sooner. To keep the risk down, 1.0 reaches him as two test builds.
    **Changed on 18 November 2026, by the owner, after trying the first test build.** 1.0 is the catalog alone, and the money is
    1.1. The app leaves alpha when the catalog is solid, and doesn't wait for the money, so the original recommendation
-   (*catalog first*) is what was done. Every later release moved up by one: Every store is 1.2, and Two computers was 1.10. (On 22 December 2026, after 1.3.0 shipped as a feature release, everything planned from Accounts and the vault on moved up by one, so Two computers is now 1.11.)
+   (*catalog first*) is what was done. Every later release moved up by one: Every store is 1.2, and Two computers was 1.10. (On 22 December 2026, after 1.3.0 shipped as a feature release, everything planned from Accounts and the vault on moved up by one, so Two computers is now 1.11. On 23 December 2026, after accounts in 1.6.0, the business checklist was released on its own as 1.7.0 and the later releases moved up by one.)
 4. **Which stores.** ✅ KDP, Barnes & Noble Press, ACX, Google Play Books, IngramSpark, Draft2Digital, Kobo, Apple Books and Lulu,
    with a screen for matching columns for any other. The first five are in 1.1 and the rest in 1.2. Google Play Books moved up
    on 6 November: he self-publishes there, so it's one of his main platforms, and it stays in the first batch of readers.

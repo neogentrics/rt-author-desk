@@ -2,6 +2,8 @@
 // Everything the window may ask the app to do. The window never sees the database: it names one of these calls, and gets
 // back plain data or a plain-words problem. Kept apart from Electron so it's tested like any other module.
 const { Accounts } = require('./accounts');
+const { Checklist } = require('./checklist');
+const { JOB_STATUSES, PHASES } = require('../shared/checklist');
 const { Catalog, CatalogError } = require('./catalog');
 const { ROLES, roleLabel } = require('../shared/credits');
 const { ROUTES, placeName, routeFor } = require('../shared/distribution');
@@ -30,6 +32,7 @@ function mostUsed(values) {
 function createApi(library, { now = () => new Date(), locale } = {}) {
   const catalog = new Catalog(library);
   const accounts = new Accounts(library);
+  const checklist = new Checklist(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -199,6 +202,22 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     },
     saveAccount: (fields) => ({ id: accounts.save(fields).id }),
     removeAccount: ({ id }) => (trash.removeAccount(id), true),
+
+    // ---- The business checklist. ----
+    checklist: () => {
+      const jobs = checklist.list(options());
+      return {
+        jobs,
+        totals: checklist.totals({ locale }),
+        starterMissing: checklist.missing().length,
+        phases: PHASES,
+        statuses: JOB_STATUSES,
+        currency: mostUsed([...jobs, ...accounts.list(options())].map((r) => r.currency).filter(Boolean)) ?? 'USD',
+      };
+    },
+    saveJob: (fields) => ({ id: checklist.save(fields, options()).id }),
+    addStarterJobs: () => checklist.addTemplate(),
+    removeJob: ({ id }) => (trash.removeJob(id), true),
 
     // ---- Names and stores ----
     names: () => ({

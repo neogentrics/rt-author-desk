@@ -1605,6 +1605,49 @@ e2e('an account is added and changed in its form, shows on the Desk when it rene
   assert.deepEqual([added.cost, added.currency], ['3000', 'USD']);
 });
 
+// ---- The business checklist ----
+
+e2e('the starter list is added, a job waits for another until it is done, and a job added by hand keeps its ticks', async (app) => {
+  await app.goTo('#/checklist');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  await app.clickText('Add the starter list', 'main');
+  await app.until("document.querySelector('#progress')", 'the list');
+  const jobs = async () => (await app.call('checklist')).jobs;
+  const stores = async () => (await jobs()).find((job) => job.title === 'Open your store accounts');
+  assert.equal((await stores()).waiting_for.length, 2);
+  await app.click('[aria-label="Set up an email address for the business: done"]');
+  await app.until(`document.querySelector('[aria-label="Set up an email address for the business: not done after all"]')`, 'it to be done');
+  assert.deepEqual((await stores()).waiting_for, ['Open a bank account kept only for the business']);
+
+  await app.clickText('Add a job', 'main');
+  await app.until("document.querySelector('dialog #f-title')", 'the form');
+  await app.fill('#f-title', 'Order business cards');
+  await app.fill('#f-amount', '20');
+  await app.run("[...document.querySelectorAll('dialog fieldset label')].find((l) => l.textContent === 'Get a web address').click()");
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  let card = (await jobs()).find((job) => job.title === 'Order business cards');
+  assert.deepEqual([card.cost, card.currency, card.waiting_for], ['2000', 'USD', ['Get a web address']]);
+
+  // Saving the form again without touching it changes nothing, and clearing the tick ends the wait.
+  await app.until(`document.querySelector('[aria-label="Edit Order business cards"]')`, 'the job on the screen');
+  await app.click('[aria-label="Edit Order business cards"]');
+  await app.until("document.querySelector('dialog #f-title')");
+  assert.equal(await app.run("document.querySelectorAll('dialog fieldset input:checked').length"), 1);
+  await app.run("document.querySelector('dialog fieldset input:checked').click()");
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]')");
+  card = (await jobs()).find((job) => job.title === 'Order business cards');
+  assert.deepEqual([card.waits_on, card.cost], [[], '2000']);
+
+  await app.until(`document.querySelector('[aria-label="Remove Order business cards"]')`, 'the job on the screen');
+  await app.click('[aria-label="Remove Order business cards"]');
+  await app.until("document.querySelector('dialog[open]')");
+  await app.clickText('Remove', 'dialog');
+  await app.until(`!document.querySelector('[aria-label="Edit Order business cards"]')`, 'it to go');
+  assert.equal((await app.call('trash'))[0].kind, 'job');
+});
+
 // ---- Settings from 1.2.1 ----
 
 test('settings from 1.2.1 open as they looked, and a choice made afterwards is not moved back on the next start', { skip: !enabled && 'run npm run test:e2e (or set RTAD_E2E=1) to try the real app', timeout: 120_000 }, async () => {
@@ -1696,7 +1739,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);

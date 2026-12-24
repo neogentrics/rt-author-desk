@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+### In short
+- **A business checklist.** The jobs of setting up and running your publishing business, with a list to start from.
+- **What waits for what.** A job shows which others have to come first.
+- **Dates and costs.** Jobs that are due show on the Desk, and costs are totalled.
+
+### Added
+
+- **Checklist**, a new screen. Each job has its part of the list, a status, a date it is due, a cost, notes and the jobs it waits for. **Add the starter list** puts in the jobs most authors meet; it is a reminder, not legal or tax advice.
+- Open jobs due in the next 14 days, or overdue, are listed on the Desk.
+- What is still to pay and what was paid are totalled, one total for each currency.
+- A removed job waits in the Trash for 30 days, and jobs are in the export and in backups.
+- The practice catalog has a few jobs in it.
+
 ## [1.6.0] - 2026-12-23
 
 ### In short

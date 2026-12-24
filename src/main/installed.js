@@ -1,7 +1,7 @@
 'use strict';
 // The installed list: how a Recon Towers app is found when it's on this computer but not running. Each app leaves
 // `installed/<id>.json` in the App Link folder, and the others read it. Copied from RT Story Tracker, which has the whole of it;
-// this app writes its own file now (and says which version it is), and reads the others' when the Apps panel comes in v1.8.
+// this app writes its own file now (and says which version it is), and reads the others' when the Apps panel comes.
 //
 // The file holds no secrets: the app's id, name, version and the path to start it. Any program running as this person could
 // write one, so a reader only believes an id that is one of the suite's own, a path that is a real file, and the right protocol.

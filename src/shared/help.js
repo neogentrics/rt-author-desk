@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist'];
 
 const GUIDES = [
   {
@@ -407,6 +407,30 @@ const GUIDES = [
         'The [Desk](go:desk) lists each account that renews in the next 30 days, and each date that has passed. A **closed** account is never listed.',
         'When it has renewed, choose **Renewed** on the Accounts screen. The app suggests the next date a month or a year on. Check it against the service.',
         'The app does not contact the service, and it cannot know whether you were charged.',
+      ] },
+    ],
+  },
+  {
+    slug: 'checklist',
+    title: 'The business checklist',
+    summary: 'The jobs of setting up and running your publishing business, with dates, costs and what waits for what.',
+    keywords: 'checklist job task setup start business publisher company tax bank register due overdue cost waiting depends template starter',
+    blocks: [
+      { type: 'p', text: 'The [Checklist](go:checklist) is where you keep the jobs of setting up and running your publishing business.' },
+      { type: 'h', text: 'Starting it' },
+      { type: 'p', text: '**Add the starter list** puts in the jobs most authors meet, with what has to come first. Change, remove and add jobs to suit you. It is a reminder, not legal or tax advice: what you must do depends on where you live.' },
+      { type: 'h', text: 'Each job' },
+      { type: 'ul', items: [
+        'Only the job and its part of the list are needed. You can add a date it is due, what it costs, notes, and the jobs it **waits for**.',
+        'A job shows what it is still waiting for. It stops waiting when those jobs are done, marked **Not needed**, or removed.',
+        'Choose **Done** when it is finished, or **Reopen** to take that back.',
+        'A removed job waits in the Trash for 30 days.',
+      ] },
+      { type: 'h', text: 'Dates and costs' },
+      { type: 'ul', items: [
+        'The [Desk](go:desk) lists open jobs due in the next 14 days, and ones whose date has passed.',
+        'The top of the list totals what is **still to pay** and what was **paid**, one total for each currency. A job marked Not needed is left out.',
+        'These totals are not added to Money or to the cost of your accounts.',
       ] },
     ],
   },

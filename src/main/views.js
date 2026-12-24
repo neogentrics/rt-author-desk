@@ -4,6 +4,7 @@
 const { PLACES, feedsOf } = require('../shared/distribution');
 const { FROM_ACX, takes } = require('../shared/store-formats');
 const { Accounts } = require('./accounts');
+const { Checklist } = require('./checklist');
 const { Catalog } = require('./catalog');
 const { findClashes } = require('./clashes');
 const { earnedIn } = require('./royalties');
@@ -222,6 +223,8 @@ function desk(library, { today, locale }) {
     reportsComing: reportSchedule(library, today).filter((r) => !r.due),
     // Accounts that renew in the next 30 days, or whose date has passed.
     renewals: new Accounts(library).renewals({ today, locale }),
+    // Checklist jobs due in the next 14 days, or overdue.
+    jobsDue: new Checklist(library).due({ today, locale }),
     lastMonth: lastMonth(library, today, locale),
   };
 }

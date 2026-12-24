@@ -14,6 +14,7 @@ const SCREENS = [
   { key: 'isbns', hash: 'isbns', label: 'ISBNs' },
   { key: 'names', hash: 'names', label: 'Stores and names' },
   { key: 'accounts', hash: 'accounts', label: 'Accounts' },
+  { key: 'checklist', hash: 'checklist', label: 'Checklist' },
   { key: 'trash', hash: 'trash', label: 'Trash' },
 ];
 

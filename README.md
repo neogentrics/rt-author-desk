@@ -99,6 +99,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Calculator** (early, part of 1.1) | What a price earns on each copy at every store that has a rate card, side by side, and the price that earns what you want. A price just under a line says what stepping over it would earn. Every rate says where it came from and whether it was read on the store's own page, and it is an estimate for planning: the store's own report is what counts |
 | **Backups, Trash and export** | Backups to a folder you choose, each one file holding the library and its key, so keep it where only you can reach. Anything you remove waits 30 days in the Trash and comes back exactly. Everything can be exported as JSON and CSV, with your original reports |
 | **Bring in your books** | From a CSV file, such as a Notion export: match the columns, check what it found, and bring them in. Every row is accounted for, a title you already have is skipped, and the whole import can be undone |
+| **Accounts and a checklist** | The services your publishing uses, what they cost a year and when they renew, and the setup jobs of the business: what is due, what it costs and what has to come first. No passwords are kept |
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |
 | **Updates itself** | Looks for a newer version every few hours on Windows and the Linux AppImage (working from 1.2.3: earlier versions never found one). A Mac and the `.deb` are told and sent to the download page. Turn it off in Preferences and the app contacts no one |
@@ -110,7 +111,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 Coming next: the rest of the money: readers for Google Play Books, Draft2Digital and IngramSpark, built from each store's own
 description, and for ACX, Kobo and Apple Books, which are waiting for a real report to build from, two more price checks,
 and a check of the readers and the calculator against real reports. Until a store has a reader, Match your columns reads its report. After that: the other stores, costs and profit per book,
-launches, accounts and a locked vault for logins, links to the other Recon Towers apps, and moving off Notion. See the
+launches, a locked vault for logins, links to the other Recon Towers apps, and moving off Notion. See the
 [roadmap](ROADMAP.md).
 
 ## What it won't do

@@ -49,6 +49,7 @@ const TABLES = {
   report_layouts: ['name', 'store_id', 'sheet', 'headers', 'columns', 'options'],
   accounts: ['name', 'kind', 'purpose', 'store_id', 'login_email', 'account_number', 'plan', 'status', 'priority', 'cost', 'currency',
     'period', 'renews_on', 'notes'],
+  jobs: ['title', 'phase', 'status', 'due_on', 'done_on', 'cost', 'currency', 'waits_on', 'position', 'notes'],
 };
 
 // The stores every library starts with. Their IDs are fixed, so two computers that each made a new library agree on
@@ -455,6 +456,34 @@ const STEPS = [
 
         CREATE TABLE trash_items_next (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account')), label TEXT NOT NULL DEFAULT '',
+          payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 17,
+    up(db) {
+      // The business checklist. The Trash learns to hold a job, again by making its table with the longer list.
+      db.exec(`
+        CREATE TABLE jobs (
+          id TEXT PRIMARY KEY, title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          phase TEXT NOT NULL DEFAULT 'other' CHECK (phase IN ('decide', 'set-up', 'money', 'stores', 'readers', 'other')),
+          status TEXT NOT NULL DEFAULT 'to-do' CHECK (status IN ('to-do', 'doing', 'done', 'not-needed')),
+          due_on TEXT CHECK (due_on IS NULL OR due_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+          done_on TEXT CHECK (done_on IS NULL OR done_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+          cost TEXT CHECK (cost IS NULL OR (cost GLOB '[0-9]*' AND cost NOT GLOB '*[^0-9]*')),
+          currency TEXT CHECK (currency IS NULL OR currency GLOB '[A-Z][A-Z][A-Z]'),
+          waits_on TEXT NOT NULL DEFAULT '[]', position INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job')), label TEXT NOT NULL DEFAULT '',
           payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
         );
         INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)

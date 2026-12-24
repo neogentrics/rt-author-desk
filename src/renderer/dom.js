@@ -89,6 +89,12 @@
         if (field.create) {
           newBoxes[field.name] = h('input', { id: `${id}-new`, type: 'text', hidden: true, placeholder: field.create.placeholder ?? 'Name', 'aria-label': field.create.label, autocomplete: 'off' });
         }
+      } else if (field.type === 'checks') {
+        // Several of a list: a group of ticks, read as the list of the ones ticked.
+        const boxes = field.options.map((o, i) => h('div', { class: 'field check' },
+          h('input', { id: `${id}-${i}`, type: 'checkbox', name: field.name, value: o.value, checked: (current || []).includes(o.value) }),
+          h('label', { for: `${id}-${i}` }, o.label)));
+        return h('fieldset', { class: 'field' }, h('legend', null, field.label), boxes, field.help ? h('p', { class: 'help' }, field.help) : null);
       } else if (field.type === 'textarea') {
         control = h('textarea', { id, name: field.name, rows: 3 }, String(current));
       } else if (field.type === 'checkbox') {
@@ -111,7 +117,8 @@
       for (const field of fields) {
         const el = form.elements[field.name];
         let value;
-        if (field.type === 'checkbox') value = el.checked;
+        if (field.type === 'checks') value = [...form.querySelectorAll(`input[name="${field.name}"]:checked`)].map((box) => box.value);
+        else if (field.type === 'checkbox') value = el.checked;
         else if (field.type === 'number') value = el.value.trim() === '' ? null : Number(el.value);
         else if (field.type === 'select' || field.type === 'date') value = el.value === '' ? null : el.value;
         else value = el.value.trim();
@@ -143,7 +150,10 @@
       const fill = () => {
         for (const field of fields) {
           const now = all[field.name];
-          if (editing) {
+          if (field.type === 'checks') {
+            const before = [...(values[field.name] ?? [])].sort().join('\n');
+            if ([...now].sort().join('\n') !== before) payload[field.name] = now;
+          } else if (editing) {
             const text = field.type === 'text' || field.type === 'textarea' || field.type === undefined;
             const before = field.type === 'checkbox' ? Boolean(values[field.name]) : (values[field.name] ?? (text ? '' : null));
             if (now !== before) payload[field.name] = now;
