@@ -2,9 +2,10 @@
 // Accounts: every service the business uses (a store, a mailing list, a web host), what it costs and when it renews.
 // There is no password in here, on purpose. Logins belong in the locked vault, which is a later part of 1.3.
 const { CatalogError } = require('./catalog');
+const { readCost } = require('./cost');
 const { KINDS, PERIODS, PRIORITIES, STATUSES } = require('../shared/accounts');
 const { daysBetween, isRealDate } = require('../shared/dates');
-const { MoneyError, add, format, money, parseTypedMoney, toDecimalString, zero } = require('../shared/money');
+const { add, format, money, toDecimalString, zero } = require('../shared/money');
 
 const REMIND_DAYS = 30;
 const TEXT = ['purpose', 'login_email', 'account_number', 'plan', 'notes'];
@@ -74,26 +75,10 @@ class Accounts {
     return this.library.put('accounts', record);
   }
 
-  // The cost as it will be: what was typed now, over what was there. Worked out again from the written amount, because
-  // the smallest unit differs between currencies (yen have none).
   #cost(fields, existing, record) {
-    const before = existing?.cost == null ? '' : toDecimalString(money(BigInt(existing.cost), existing.currency));
-    const amount = String(('amount' in fields ? fields.amount : before) ?? '').trim();
-    if (!amount) return { cost: null, currency: null };
-    const currency = String(('currency' in fields ? fields.currency : existing?.currency) ?? '').trim().toUpperCase();
-    if (!currency) throw new CatalogError('Which currency is the cost in? Use its three-letter code, such as USD, GBP or EUR.');
-    if (!(record.period ?? existing?.period)) throw new CatalogError('Is that cost paid every month, every year or once? Choose how often.');
-    let cost;
-    try {
-      cost = parseTypedMoney(amount, currency);
-    } catch (error) {
-      if (!(error instanceof MoneyError)) throw error;
-      if (/currency/i.test(error.message)) throw new CatalogError(`${currency} isn't a currency this app knows. Use its three-letter code, such as USD, GBP or EUR.`);
-      if (error.why) throw new CatalogError(error.message);
-      throw new CatalogError(`"${amount}" isn't an amount. Write it such as 12.99.`);
-    }
-    if (cost.minor < 0n) throw new CatalogError("A cost can't be below zero.");
-    return { cost: cost.minor.toString(), currency };
+    const read = readCost(fields, existing);
+    if (read.cost !== null && !(record.period ?? existing?.period)) throw new CatalogError('Is that cost paid every month, every year or once? Choose how often.');
+    return read;
   }
 
   // Every account, in the order of the screen: by kind, closed ones last, then priority and name.

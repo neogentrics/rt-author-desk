@@ -111,6 +111,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .field.check { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .field label { font-weight: 600; font-size: 0.933rem; }
 .field.check label { font-weight: 400; }
+/* In a group of ticks a long name wraps beside its box, not under it. */
+fieldset .field.check { flex-wrap: nowrap; align-items: flex-start; }
+fieldset .field.check label { flex: 1; min-width: 0; }
 .field .help { margin: 0; width: 100%; }
 .req { color: var(--problem); }
 input, select, textarea { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 8px; padding: 6px 10px; width: 100%; }

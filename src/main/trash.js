@@ -1,5 +1,5 @@
 'use strict';
-// The Trash. A book, an edition, a listing or an account that's removed isn't gone: a whole copy of it, and of everything that went with it,
+// The Trash. A book, an edition, a listing, an account or a checklist job that's removed isn't gone: a whole copy of it, and of everything that went with it,
 // waits here for 30 days, and putting it back is exact (the same records, the same ids, the same dates). After 30 days it is
 // removed for good. An edition takes its listings, prices and recordings with it, and the ISBNs it held go back to the register.
 const { Catalog, CatalogError } = require('./catalog');
@@ -72,6 +72,15 @@ class Trash {
     })();
   }
 
+  removeJob(id) {
+    const job = this.#need('jobs', id, "That job isn't on your checklist.");
+    return this.library.db.transaction(() => {
+      const item = this.#keep('job', job.title, { rows: { jobs: [job] } });
+      this.library.remove('jobs', id);
+      return item;
+    })();
+  }
+
   // ---- What's in it ----
 
   list() {
@@ -92,7 +101,7 @@ class Trash {
     const { rows, isbns = [] } = JSON.parse(item.payload);
     const L = this.library;
     L.db.transaction(() => {
-      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts']) {
+      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs']) {
         for (const row of rows[table] ?? []) {
           const fixed = { ...row };
           // A series or pen name that has gone since leaves the book without one, rather than pointing at nothing.
@@ -167,6 +176,7 @@ class Trash {
       return null;
     }
     if (item.kind === 'account') return L.get('accounts', rows.accounts[0].id) ? 'This account is already back.' : null;
+    if (item.kind === 'job') return L.get('jobs', rows.jobs[0].id) ? 'This job is already back.' : null;
     const listing = rows.listings[0];
     if (L.get('listings', listing.id)) return 'This listing is already back.';
     if (!L.get('editions', listing.edition_id)) return inTrash(L, 'edition', listing.edition_id) ? 'Its edition is in the Trash too. Bring the edition back first.' : 'Its edition is gone, so it has nowhere to go.';

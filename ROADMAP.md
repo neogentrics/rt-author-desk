@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1 and 1.6.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so 1.6 comes next. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1, 1.6.0 and 1.7.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so accounts came in 1.6. 1.7.0 is the business checklist, so the releases planned after it moved up by one again. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]
@@ -31,17 +31,18 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.2](#v12--every-store) | Every store | **Part released as 1.2.0 on 22 November 2026.** Match your columns, the notice when a kept layout no longer fits, and Reports due are built. **1.2.1, on 27 November 2026,** added readers for Lulu and Barnes & Noble Press, built from each store's description, to be confirmed on real files. The other readers are still to do |
 | v1.4 | Fixes from testing 1.3.0 | **Released as 1.4.0 on 23 December 2026.** Closing never loses work, a Fedora `.rpm`, and the problems found testing 1.3.0 |
 | v1.5 | Calculator, readers, distribution and Claude | **Released as 1.5.0 on 23 December 2026.** The calculator from a book, two more report readers, where services send your books, upload folders and Connect Claude |
-| [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | **Part released as 1.6.0 on 23 December 2026.** Accounts and what they cost. The checklist, the vault and the app lock are still to do |
-| [v1.7](#v17--what-a-book-really-made) | What a book really made | Planned |
-| [v1.8](#v18--launch-a-book) | Launch a book | Planned |
-| [v1.9](#v19--the-recon-towers-suite) | The Recon Towers suite | Planned |
-| [v1.10](#v110--personal-money) | Personal money | Planned |
-| [v1.11](#v111--claude-and-ai) | Claude and AI | Planned |
-| [v1.12](#v112--leaving-notion) | Leaving Notion | Planned |
-| [v1.13](#v113--two-computers) | Two computers | Planned |
-| [v1.14](#v114--find-and-arrange) | Find and arrange | Planned |
-| [v1.15](#v115--never-lose-your-place) | Never lose your place | Planned |
-| [v1.16](#v116--your-own-words-and-your-own-language) | Your own words and your own language | Planned |
+| [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | **Part released as 1.6.0 on 23 December 2026.** Accounts and what they cost. The vault and the app lock are still to do |
+| [v1.7](#v17--the-business-checklist) | The business checklist | **Released on 23 December 2026** as 1.7.0 |
+| [v1.8](#v18--what-a-book-really-made) | What a book really made | Planned |
+| [v1.9](#v19--launch-a-book) | Launch a book | Planned |
+| [v1.10](#v110--the-recon-towers-suite) | The Recon Towers suite | Planned |
+| [v1.11](#v111--personal-money) | Personal money | Planned |
+| [v1.12](#v112--claude-and-ai) | Claude and AI | Planned |
+| [v1.13](#v113--leaving-notion) | Leaving Notion | Planned |
+| [v1.14](#v114--two-computers) | Two computers | Planned |
+| [v1.15](#v115--find-and-arrange) | Find and arrange | Planned |
+| [v1.16](#v116--never-lose-your-place) | Never lose your place | Planned |
+| [v1.17](#v117--your-own-words-and-your-own-language) | Your own words and your own language | Planned |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 
@@ -75,7 +76,7 @@ tests, and the Windows and Mac installers are built and checked by CI.
 **Contributors and credits (22 November 2026).** The owner held 1.0.0 for them, and they are built: editors, cover artists, narrators and
 others are credited on each edition, each store's credits can be written down, and a store that leaves someone off is pointed out. Ten of the
 fifteen clash checks are built. The two price checks and the locked-period check come with the calculator in v1.1, and the pre-order and
-spacing checks with launch plans in v1.8. The Money and Royalties screens are in the menu marked "early": they are v1.1's work, started
+spacing checks with launch plans in v1.9. The Money and Royalties screens are in the menu marked "early": they are v1.1's work, started
 early.
 
 **The suite's look and feel (22 November 2026).** The owner asked that every app follow the suite's
@@ -84,7 +85,7 @@ reference, and it is built: the themes, Follow System, Glass, colour-safe colour
 Help in the suite's order; Go to and the Ctrl+K command palette; an icon toolbar with a visible theme button; the Help Center and tour; the
 full About window; updates with "Restart to update"; and accessibility that is checked by tests, not by eye. Not built: the Apps status
 icon at the right end of the toolbar, which the suite asks this app to build early. Whether it comes before 1.0.0 or with the suite
-release (v1.9) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
+release (v1.10) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
 to ship. The shared theme package is taken in, with the Metallic look, and is **released in 1.2.2**. The owner decided on one shared theme package, with this app's extra themes added to it. The shortcuts and the toolbar are listed under Ongoing.
 
 | Feature | Size | Details |
@@ -190,13 +191,12 @@ and nothing is half imported.
 
 🙋 Every service the business uses, and the logins for them, kept safe.
 
-**Where it stands.** The list of accounts, what they cost a year, and renewals on the Desk were released in 1.6.0. They hold no passwords. The business checklist, the vault, the ways back in and the app lock are not built yet.
+**Where it stands.** The list of accounts, what they cost a year, and renewals on the Desk were released in 1.6.0. They hold no passwords. The business checklist followed in 1.7.0. The vault, the ways back in and the app lock are not built yet.
 
 | Feature | Size | Details |
 |---|:-:|---|
 | 🙋 Accounts | M | Each store, marketing and business service: what it's for, its login email, account number, plan, status and priority. |
 | 🙋 What it all costs | S | Yearly cost, renewal dates and reminders on the Desk. |
-| 🙋 Business checklist | M | The setup jobs for a publishing business, with dates, costs and what's waiting on what. Works for any author, with a template. |
 | 🙋🛡️ The vault | L | Logins, kept behind their own password. It locks by itself, copied passwords clear from the clipboard, and it's never reachable by App Link, AI or an export you didn't ask for. [The design](docs/design/vault-and-privacy.md). |
 | 🙋 Ways back in | M | A recovery key shown once, a trusted computer, and an authenticator, using RT Story Tracker's design. |
 | 🙋 Lock the app | S | A password on the whole app, locking when idle, with the same ways back in. |
@@ -204,7 +204,17 @@ and nothing is half imported.
 **Test:** search a copied library for a known password and find nothing. Recover using each way in. Get an independent
 review of the vault before release, and the owner decides whether it's enough.
 
-## v1.7 — What a book really made
+## v1.7 — The business checklist
+
+🙋 The setup jobs for a publishing business. Released as 1.7.0.
+
+| Feature | Size | Details |
+|---|:-:|---|
+| 🙋 Business checklist | M | The setup jobs for a publishing business, with dates, costs and what's waiting on what. Works for any author, with a template. |
+
+**Test:** add the starter list, finish a job, and see what waited for it become free to start.
+
+## v1.8 — What a book really made
 
 🙋 What a book earned, less what it cost.
 
@@ -221,7 +231,7 @@ review of the vault before release, and the owner decides whether it's enough.
 **Test:** a book's profit, worked out by hand from real reports and costs, matches the app. Sell ten copies at an event
 and see the stock and the money both change. The year-end summary adds up to the monthly figures.
 
-## v1.8 — Launch a book
+## v1.9 — Launch a book
 
 🙋 From a finished manuscript to a book on sale, with nothing forgotten.
 
@@ -240,7 +250,7 @@ and see the stock and the money both change. The year-end summary adds up to the
 **Test:** plan a real launch, move its date and watch the tasks follow. Paste a store's listing from the kit with no field
 over its limit. Compare a campaign's spend against its sales.
 
-## v1.9 — The Recon Towers suite
+## v1.10 — The Recon Towers suite
 
 🙋 The apps know each other, and each fact has one home. Built to
 [the suite's rules](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-suite.md). What's needed is in
@@ -255,7 +265,7 @@ over its limit. Compare a campaign's spend against its sales.
 | 🙋 Link a book | S | Tie a book here to the same book in RT Story Tracker. Each app keeps working without the other. |
 | 🙋 Writing progress | M | Word counts and draft status from RT Story Tracker, shown on the book and the Desk. |
 | 🙋 Published facts | M | Editions, ISBNs, dates, prices and links, for RT Story Tracker's catalog to show. |
-| 🙋 Give a book's description | S | RT Press asks for a book's description over App Link, and this app answers, so Press keeps no blurb field of its own. It needs the Listing kit's description (v1.8) and Link once (this release), and the answer to `hello` naming the description as a kind this app handles. **Target: with the rest of this release.** v1.8 alone isn't early enough, because the hand-over needs App Link, which is here. **To bring it forward** (the owner decides): build the description field on its own, as a small step before v1.6 (a day, no new design), and Link once with `kinds` straight after it (a few days), ahead of the Apps panel and the rest of this release. Nothing is built until the owner says. |
+| 🙋 Give a book's description | S | RT Press asks for a book's description over App Link, and this app answers, so Press keeps no blurb field of its own. It needs the Listing kit's description (v1.9) and Link once (this release), and the answer to `hello` naming the description as a kind this app handles. **Target: with the rest of this release.** v1.9 alone isn't early enough, because the hand-over needs App Link, which is here. **To bring it forward** (the owner decides): build the description field on its own, as a small step before v1.6 (a day, no new design), and Link once with `kinds` straight after it (a few days), ahead of the Apps panel and the rest of this release. Nothing is built until the owner says. |
 | 🙋 What was made | M | RT Press and RT Audio Studio tell this app when a print file or an audiobook is finished, and you accept it onto the edition. A new recording from RT Audio Studio arrives with its voice type, ready to replace one that's waiting. |
 | Publish through RT Markdown Reader | S | Hand a launch post or a press kit to RT Markdown Reader, which sends it on. This app builds no publishing of its own. |
 | Automations | M | Webhooks and n8n can be told about a release, a report or a due date. Off until you turn it on, and the vault and personal money stay out. |
@@ -263,7 +273,7 @@ over its limit. Compare a campaign's spend against its sales.
 **Test:** install each app on a clean computer, in either order, and each finds the other. A locked RT Story Tracker project
 answers nothing. Change an ISBN here and see it in RT Story Tracker's catalog. Put a newer version of one app in a test copy of the versions file: the panel says **Update available** with both numbers, and a link between the two still works. Go offline: the panel says **Couldn't check for updates**, and nothing else changes.
 
-## v1.10 — Personal money
+## v1.11 — Personal money
 
 🙋 Your own budget, bills and debts, kept apart from the business. Off until you turn it on, and it stays hidden from anyone
 who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-money).
@@ -283,7 +293,7 @@ who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-mone
 Leave a sealed file in the folder and it's taken in with the app closed and reopened. Business totals are the same with the
 section on and off.
 
-## v1.11 — Claude and AI
+## v1.12 — Claude and AI
 
 🙋 Must come before leaving Notion, because Claude reads and updates this work there today. AI is an add-on: it's off until you
 turn it on, and the app is complete without it.
@@ -299,7 +309,7 @@ turn it on, and the app is complete without it.
 **Test:** a Claude session reads a book's listings, suggests a change, and it appears to accept, then at each other level.
 It can't reach the vault at any level. Draft a description with a local model and the computer offline.
 
-## v1.12 — Leaving Notion
+## v1.13 — Leaving Notion
 
 🙋 The goal. Everything is ready, so now it moves.
 
@@ -312,7 +322,7 @@ It can't reach the vault at any level. Draft a description with a local model an
 
 **Test:** a month of business work with Notion closed, and nothing missing.
 
-## v1.13 — Two computers
+## v1.14 — Two computers
 
 🙋 The same desk on a desktop and a laptop, with no account.
 
@@ -324,7 +334,7 @@ It can't reach the vault at any level. Draft a description with a local model an
 
 **Test:** change different things on two computers offline, reconnect and check both. Then change the same price on both.
 
-## v1.14 — Find and arrange
+## v1.15 — Find and arrange
 
 Everyday comfort once the catalog is large: find anything, keep the views you use, and arrange the lists your own way. These are in RT Markdown Reader and RT Story Tracker already, and Author Desk follows their wording and behaviour.
 
@@ -338,7 +348,7 @@ Everyday comfort once the catalog is large: find anything, keep the views you us
 
 **Test:** save a view, close the app and find it again. Search for an ISBN, a store and a pen name and reach each record. Shrink the window and set the text to its largest, and use every screen.
 
-## v1.15 — Never lose your place
+## v1.16 — Never lose your place
 
 Getting back to where you were, and getting back from a mistake.
 
@@ -351,11 +361,11 @@ Getting back to where you were, and getting back from a mistake.
 
 **Test:** change a price, close the app, reopen it and be back on the same screen. Open a book's history, undo one change and see it return. Add a note and find it from the search.
 
-## v1.16 — Your own words and your own language
+## v1.17 — Your own words and your own language
 
 | Feature | Size | Details |
 |---|:-:|---|
-| Spell check and your own words | M | Spell check on descriptions, blurbs and notes, with a list of your own words, as in RT Story Tracker. It runs on your computer. It sits beside the writing-patterns check in v1.8 and shares its list of words. |
+| Spell check and your own words | M | Spell check on descriptions, blurbs and notes, with a list of your own words, as in RT Story Tracker. It runs on your computer. It sits beside the writing-patterns check in v1.9 and shares its list of words. |
 | The app in other languages | L | Menus, Help and messages translated, as RT Markdown Reader's are. **Waiting for the owner:** which languages, and who checks each translation. Money amounts and dates already follow the computer's own settings. |
 
 **Test:** misspell a word in a description and have it marked; add it to your words and it stops. Change the language and every screen, menu and error message changes with it.
