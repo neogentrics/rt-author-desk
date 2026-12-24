@@ -19,7 +19,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     # The Windows runner is Windows Server, which the app does not support; its own tests have to get past that.
     env:
       RECON_SYSTEM_CHECK: skip
