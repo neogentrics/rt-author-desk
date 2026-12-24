@@ -102,6 +102,7 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 | **Accounts and a checklist** | The services your publishing uses, what they cost a year and when they renew, and the setup jobs of the business: what is due, what it costs and what has to come first. No passwords are kept |
 | **Costs and profit** (early) | What each book and series earned in your sales reports, less what it cost, and the month it paid for itself. Shared costs are kept apart or split, and currencies are never mixed |
 | **Launch** | A dated plan for each release, what is holding it up, and a listing kit with each store's limits and a Copy button |
+| **Promotion** | Ads and promotions with their cost beside what the book earned over the same dates, and your mailing list and followers over time |
 | **Direct sales** | Sales you make yourself, events and author copies with the stock in hand, and a year of money in and out saved as a spreadsheet file |
 | **Go to** | `Ctrl+K` finds a screen or a book from a few letters, and starting with `>` runs any command from the menus by name, so the menus can stay short |
 | **Help and a tour** | A Help Center (`F1`) with short, searchable guides, and a tour of a made-up catalog that never touches your own books |

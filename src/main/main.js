@@ -21,6 +21,7 @@ const { ToolError } = require('./claude/text');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const quickCalculator = require('./quick-calculator');
 const { Linking, questionFor } = require('./linking');
+const { CatalogError } = require('./catalog');
 const { ImportError } = require('./importer');
 const { Library } = require('./storage/library');
 const { fillSample } = require('./sample');
@@ -207,6 +208,27 @@ if (selfTestArg) {
         if (error instanceof ImportError) return { ok: false, message: error.message };
         console.error('[pick-columns-file]', error);
         return { ok: false, message: "That file couldn't be read, and nothing was imported." };
+      }
+    });
+    // An ad report or a list of counts for Promotion, chosen and read here like any other file.
+    ipcMain.handle('desk:pick-table-file', async (event) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (sample) return { ok: false, message: 'This is a made-up catalog, so there is nothing to import into. Leave it first.' };
+      if (!real) return { ok: false, message: 'Your library is not open.' };
+      const choice = await chooseFile('table', {
+        title: 'Choose a file',
+        properties: ['openFile'],
+        filters: [{ name: 'Tables (.csv, .xlsx)', extensions: ['csv', 'txt', 'tsv', 'xlsx'] }],
+      });
+      if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+      try {
+        const file = choice.filePaths[0];
+        if (fs.statSync(file).size > 20 * 1024 * 1024) return { ok: false, message: 'That file is too big. Export a shorter range of dates.' };
+        return { ok: true, value: real.api.promotion.open(fs.readFileSync(file), path.basename(file)) };
+      } catch (error) {
+        if (error instanceof CatalogError) return { ok: false, message: error.message };
+        console.error('[pick-table-file]', error);
+        return { ok: false, message: "That file couldn't be read, and nothing was brought in." };
       }
     });
     ipcMain.handle('desk:pick-report', async (event) => {

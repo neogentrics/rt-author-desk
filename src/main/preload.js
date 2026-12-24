@@ -58,4 +58,5 @@ contextBridge.exposeInMainWorld('desk', {
   pickBooksFile: () => ipcRenderer.invoke('desk:pick-books-file'),
   pickReport: () => ipcRenderer.invoke('desk:pick-report'),
   pickColumnsFile: () => ipcRenderer.invoke('desk:pick-columns-file'),
+  pickTableFile: () => ipcRenderer.invoke('desk:pick-table-file'),
 });

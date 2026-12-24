@@ -9,6 +9,7 @@ const SCREENS = [
   { key: 'money', hash: 'money', label: 'Money', early: true },
   { key: 'royalties', hash: 'royalties', label: 'Royalties', early: true },
   { key: 'launch', hash: 'launch', label: 'Launch' },
+  { key: 'promotion', hash: 'promotion', label: 'Promotion' },
   { key: 'selling', hash: 'selling', label: 'Direct sales' },
   { key: 'profit', hash: 'profit', label: 'Profit', early: true },
   { key: 'calculator', hash: 'calculator', label: 'Calculator', early: true },

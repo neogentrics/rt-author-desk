@@ -9,6 +9,7 @@ const { Selling } = require('./selling');
 const { Catalog } = require('./catalog');
 const { addDays } = require('../shared/dates');
 const { Launches } = require('./launch');
+const { Promotion } = require('./promotion');
 
 function fillSample(library, today) {
   const c = new Catalog(library);
@@ -92,6 +93,12 @@ function fillSample(library, today) {
     for (const task of library.list('launch_tasks').filter((t) => t.launch_id === launch.id && t.days_before >= 60)) launches.saveTask({ id: task.id, done: true }, { today });
   }
   return { books: 3 };
+
+  // A newsletter feature that ran last month, and a mailing list that is growing.
+  const promotion = new Promotion(library);
+  const feature = promotion.saveCampaign({ name: 'Newsletter feature', channel: 'promotion', starts_on: addDays(today, -40), ends_on: addDays(today, -34), amount: '40', currency: 'USD' });
+  promotion.saveSpend({ campaign_id: feature.id, spent_on: addDays(today, -40), amount: '35', currency: 'USD' });
+  for (const [ago, total] of [[90, 180], [60, 214], [30, 262], [1, 305]]) promotion.saveCount({ measure: 'Mailing list', counted_on: addDays(today, -ago), total });
 }
 
 module.exports = { addDays, fillSample };

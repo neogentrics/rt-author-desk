@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-24
+
+### In short
+- **Campaigns.** Your ads and promotions, each with its dates and budget.
+- **Results.** What a campaign cost, beside what the book earned over the same dates.
+- **Audience.** Your mailing list, followers and downloads over time.
+
+### Added
+
+- **Promotion**, a new screen: campaigns for a book or for all of them, spending typed in or brought in from an ad report by matching its columns, and counts of an audience, typed or from a file.
+- Campaign spending is counted in Profit and in the year's summary, as advertising.
+
+### Changed
+
+- Royalty reports give months, so a campaign's earnings are those of the whole months it ran in, and the screen says so.
+
 ## [1.10.0] - 2026-12-23
 
 ### In short

@@ -1758,13 +1758,41 @@ e2e('a launch is planned in its form, a task is ticked, and a store field is cop
   assert.equal((await app.run("window.desk.copyText('A made-up story.')")).ok, true);
 });
 
+// ---- Promotion ----
+
+const reportFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'rtad-ad-report-'));
+fs.writeFileSync(path.join(reportFolder, 'made-up-ads.csv'), 'Date,Campaign Name,Spend,Clicks\n2027-05-02,Made-up Push,4.50,12\n2027-05-03,Made-up Push,5.50,9\n2027-08-01,Made-up Push,1.00,1\nTotal,,11.00,22\n');
+
+e2e('an ad report is checked and brought into a campaign, and a count is typed', async (app) => {
+  await app.call('saveCampaign', { name: 'Made-up Push', starts_on: '2027-05-01', ends_on: '2027-05-31', amount: '8', currency: 'USD' });
+  await app.goTo('#/promotion');
+  await app.until("document.querySelector('main section.card h2')", 'the campaign');
+  await app.clickText('Bring in an ad report', 'main');
+  await app.until("document.querySelector('dialog #in-spend')", 'the columns');
+  await app.clickText('Check', 'dialog');
+  await app.until("(document.querySelector('dialog [role=status]')?.textContent || '').includes('2 rows to bring in')", 'the check');
+  await app.clickText('Bring them in', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('main dl.facts')?.textContent.includes('10.00')", 'the spending');
+  const campaign = (await app.call('promotion')).campaigns[0];
+  assert.ok(campaign.over_budget.includes('2.00'));
+  assert.equal(campaign.clicks, 21);
+
+  await app.clickText('Add a count', 'main');
+  await app.until("document.querySelector('dialog #f-total')", 'the form');
+  await app.fill('#f-measure', 'Mailing list');
+  await app.fill('#f-total', '250');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('main section[aria-labelledby=audience] h3')", 'the count');
+  assert.equal((await app.call('promotion')).audience[0].latest.total, 250);
+}, { env: { RTAD_TEST_FILES: JSON.stringify({ table: path.join(reportFolder, 'made-up-ads.csv') }) } });
+
 // ---- Looks ----
 
 e2e('every look reaches the whole window on each screen, by the suite\'s own check', async (app) => {
   await app.call('saveBook', { title: 'Made-up Looks' });
   await app.call('addStarterJobs');
   await app.call('saveCost', { amount: '5', currency: 'USD' });
-  for (const hash of ['#/', '#/books', '#/money', '#/royalties', '#/selling', '#/launch', '#/profit', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/money', '#/royalties', '#/selling', '#/launch', '#/promotion', '#/profit', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
     await app.goTo(hash);
     await app.until("document.querySelector('main h1')", hash);
     assert.deepEqual(await app.run("import('./shared/theme/look-check.js').then((m) => m.checkLooks())"), [], hash);
@@ -1862,7 +1890,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/selling', '#/launch', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/selling', '#/launch', '#/promotion', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);

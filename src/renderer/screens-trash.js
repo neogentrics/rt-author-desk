@@ -2,7 +2,7 @@
 // The Trash: what was removed waits here for 30 days, and comes back exactly as it was.
 (() => {
   const { h } = AD;
-  const KIND = { book: 'Book', edition: 'Edition', listing: 'Listing', account: 'Account', job: 'Checklist job', cost: 'Cost', event: 'Event', sale: 'Direct sale', copies: 'Copies', launch: 'Launch plan', task: 'Launch task', check: 'Checklist item' };
+  const KIND = { book: 'Book', edition: 'Edition', listing: 'Listing', account: 'Account', job: 'Checklist job', cost: 'Cost', event: 'Event', sale: 'Direct sale', copies: 'Copies', launch: 'Launch plan', task: 'Launch task', check: 'Checklist item', campaign: 'Campaign', spend: 'Ad spending', count: 'Audience count' };
 
   AD.routes.trash = async () => {
     const items = await AD.call('trash');

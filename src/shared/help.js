@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit', 'selling', 'launch'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit', 'selling', 'launch', 'promotion'];
 
 const GUIDES = [
   {
@@ -480,6 +480,26 @@ const GUIDES = [
         'Each store has its limits and your own checklist, ticked for each edition.',
       ] },
       { type: 'note', text: 'Only limits a store publishes are filled in, and stores change them: check them there. The app never signs in to a store.' },
+    ],
+  },
+  {
+    slug: 'promotion',
+    title: 'Campaigns, results and audience',
+    summary: 'What ads cost against what your books earned, and how your audience grows.',
+    keywords: 'promotion campaign ads advert advertising deal newsletter spend budget results ad report clicks audience mailing list followers downloads',
+    blocks: [
+      { type: 'p', text: '[Promotion](go:promotion) keeps your ads and promotions beside what your books earned over the same dates, and how your audience grows.' },
+      { type: 'h', text: 'A campaign' },
+      { type: 'ul', items: [
+        '**Add a campaign**: its name, kind, book, dates and budget.',
+        '**Add spending** as you pay, or **Bring in an ad report** (.csv or .xlsx): say which column holds the date and the amount, press **Check**, then **Bring them in**.',
+        'Rows outside the campaign\'s dates are left out, and the same row is never counted twice. A whole report can be taken out again.',
+        'What you spend here is counted in [Profit](go:profit). Don\'t type it there as well.',
+      ] },
+      { type: 'h', text: 'Reading the results' },
+      { type: 'p', text: 'Royalty reports give months, so **Earned over the same dates** is everything the book made in those months, from every cause. It shows what happened at the same time, not what the campaign caused.' },
+      { type: 'h', text: 'Audience' },
+      { type: 'p', text: '**Add a count** of your mailing list, followers or downloads, or bring a list of them in from a file. One count of a thing is kept for each day.' },
     ],
   },
   {
