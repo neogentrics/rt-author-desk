@@ -23,7 +23,7 @@ const marginFor = (theme) => (theme.since === '0.1.0' ? 0 : 0.2);
 // What is measured on each screen. A group that matches nothing fails the test: it would be looking at nothing.
 const SCREENS = {
   desk: {
-    'toolbar buttons': '.toolbar .tb-btn', 'the app\'s name in the sidebar': '.side .brand', 'screens in the sidebar': '.side a', 'marks in the sidebar': '.side .tally, .side .count',
+    'toolbar buttons': '.toolbar .tb-btn', 'screens in the sidebar': '.side a', 'marks in the sidebar': '.side .tally, .side .count',
     'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'quiet words': 'main .lead, main .action, main .note', 'chips': 'main .chip', 'links': 'main .card a', 'buttons': 'main button',
   },
   accounts: { 'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'names': 'main .list strong', 'quiet words': 'main .lead, main .note', 'buttons': 'main button' },

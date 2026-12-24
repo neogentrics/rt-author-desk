@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-24
+
+### In short
+
+- **Screens use the whole window.** Lists, tables and cards grow with the window instead of stopping part of the way across.
+- **Bigger pop-ups on a bigger screen.** Forms grow with the window, and Preferences, Help and About are now one size.
+- **Every button answers the pointer.** The filled ones, such as Save and Add, now change under the pointer too.
+
+### Fixed
+
+- The work area stopped at a fixed width, leaving a large empty strip at full screen. Running text still keeps a readable line.
+- Pop-ups stayed one small size however large the window was. About is now the same size as Preferences and Help.
+- Filled and red buttons looked the same with the pointer over them.
+- The app's name was written again at the top of the sidebar, under the title bar that already shows it.
+
 ## [1.12.0] - 2026-12-24
 
 ### In short
