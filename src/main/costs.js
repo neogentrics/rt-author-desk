@@ -118,14 +118,17 @@ class Costs {
     }
     const earnedBy = (book, currency) => entries.reduce((sum, e) => (e.type === 'earned' && e.book === book && e.currency === currency ? sum + e.minor : sum), 0n);
 
-    // What isn't for one book is shared out, or kept apart, after all the earnings are known. Direct sales, copies bought and
-    // events carry their own money, and are counted with what was typed in here.
+    // What isn't for one book is shared out, or kept apart, after all the earnings are known. Direct sales, copies bought, events
+    // and campaign spending carry their own money, and are counted with what was typed in here.
     const bookOf = (edition) => (books.has(editionBook.get(edition)) ? editionBook.get(edition) : 'gone');
+    const campaigns = new Map(this.library.list('campaigns').map((c) => [c.id, c]));
+    const promoted = (id) => (id && !books.has(id) ? 'gone' : id);
     const typed = [
       ...this.library.list('costs'),
       ...this.library.list('direct_sales').map((s) => ({ kind: 'income', spent_on: s.sold_on, amount: s.amount, currency: s.currency, book_id: bookOf(s.edition_id) })),
       ...this.library.list('copy_moves').filter((m) => m.amount != null).map((m) => ({ kind: 'cost', spent_on: m.moved_on, amount: m.amount, currency: m.currency, book_id: bookOf(m.edition_id) })),
       ...this.library.list('events').filter((e) => e.amount != null).map((e) => ({ kind: 'cost', spent_on: e.held_on, amount: e.amount, currency: e.currency })),
+      ...this.library.list('ad_spend').map((s) => ({ kind: 'cost', spent_on: s.spent_on, amount: s.amount, currency: s.currency, book_id: promoted(campaigns.get(s.campaign_id)?.book_id) })),
     ];
     const whole = [];
     for (const cost of typed) {

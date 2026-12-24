@@ -7,6 +7,8 @@ const { Costs } = require('./costs');
 const { Selling } = require('./selling');
 const { Launches } = require('./launch');
 const { Kit } = require('./kit');
+const { Promotion } = require('./promotion');
+const { CHANNELS, COUNT_FIELDS, SPEND_FIELDS } = require('../shared/promotion');
 const { TASK_KINDS } = require('../shared/launch');
 const { readThrough } = require('./year-end');
 const { COPY_KINDS, PAID_BY } = require('../shared/selling');
@@ -45,6 +47,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
   const selling = new Selling(library);
   const launches = new Launches(library);
   const kit = new Kit(library);
+  const promotion = new Promotion(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -275,6 +278,34 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     tickListing: (fields) => (kit.tick(fields, options()), true),
     removeListingCheck: ({ id }) => (trash.removeListingCheck(id), true),
 
+    // ---- Campaigns, results and audience. ----
+    promotion: () => {
+      const campaigns = promotion.campaigns(options());
+      return {
+        campaigns,
+        audience: promotion.audience(),
+        measures: promotion.measureChoices(),
+        channels: CHANNELS,
+        spendFields: SPEND_FIELDS.map(({ key, label, required }) => ({ key, label, required: Boolean(required) })),
+        countFields: COUNT_FIELDS.map(({ key, label, required }) => ({ key, label, required: Boolean(required) })),
+        books: library.list('books').map((b) => ({ id: b.id, title: b.title || 'Untitled' })).sort((a, b) => a.title.localeCompare(b.title)),
+        today: options().today,
+        currency: mostUsed(campaigns.map((c) => c.currency).filter(Boolean)) ?? 'USD',
+      };
+    },
+    saveCampaign: (fields) => ({ id: promotion.saveCampaign(fields).id }),
+    saveSpend: (fields) => ({ id: promotion.saveSpend(fields).id }),
+    saveCount: (fields) => ({ id: promotion.saveCount(fields).id }),
+    removeCampaign: ({ id }) => (trash.removeCampaign(id), true),
+    removeSpend: ({ id }) => (trash.removeSpend(id), true),
+    removeSpendFile: ({ campaign_id, file_name }) => (trash.removeSpendFile(campaign_id, file_name), true),
+    removeCount: ({ id }) => (trash.removeCount(id), true),
+    promotionHeadings: (args) => promotion.headingsAt(args),
+    readSpend: (args) => promotion.readSpend(args, options()),
+    bringInSpend: (args) => promotion.readSpend(args, { ...options(), save: true }),
+    readCounts: (args) => promotion.readCounts(args),
+    bringInCounts: (args) => promotion.readCounts(args, { save: true }),
+
     // ---- The business checklist. ----
     checklist: () => {
       const jobs = checklist.list(options());
@@ -332,7 +363,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
     }
   }
 
-  return { call, names: [...allowed], importer, booksImporter, trash };
+  return { call, names: [...allowed], importer, booksImporter, promotion, trash };
 }
 
 module.exports = { createApi };

@@ -28,6 +28,7 @@ function yearEnd(library, year) {
   }
   for (const move of library.list('copy_moves')) if (move.amount != null) note('Out', 'Author copies', move.currency, move.moved_on, BigInt(move.amount));
   for (const event of library.list('events')) if (event.amount != null) note('Out', 'Events', event.currency, event.held_on, BigInt(event.amount));
+  for (const spend of library.list('ad_spend')) note('Out', label(COST_CATEGORIES, 'advertising'), spend.currency, spend.spent_on, BigInt(spend.amount));
 
   // Two sources can carry one category (a cost typed as an event, and an event's own cost). The map has already joined them.
   return [...rows.values()]

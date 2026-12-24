@@ -112,6 +112,37 @@ class Trash {
     return this.#removeOne('listing_checks', 'check', id, "That item isn't on the checklist.", (check) => check.title);
   }
 
+  removeCampaign(id) {
+    const campaign = this.#need('campaigns', id, "That campaign isn't in your list.");
+    const spend = this.library.list('ad_spend').filter((s) => s.campaign_id === id);
+    return this.library.db.transaction(() => {
+      const item = this.#keep('campaign', campaign.name, { rows: { campaigns: [campaign], ad_spend: spend } });
+      for (const row of spend) this.library.remove('ad_spend', row.id);
+      this.library.remove('campaigns', id);
+      return item;
+    })();
+  }
+
+  removeSpend(id) {
+    return this.#removeOne('ad_spend', 'spend', id, "That isn't in the campaign's spending.", (s) => `Spending on ${this.library.get('campaigns', s.campaign_id)?.name ?? 'a campaign'}, ${s.spent_on}`);
+  }
+
+  // Everything one report brought into a campaign, kept together so it comes back together.
+  removeSpendFile(campaignId, fileName) {
+    const campaign = this.#need('campaigns', campaignId, "That campaign isn't in your list.");
+    const rows = this.library.list('ad_spend').filter((s) => s.campaign_id === campaignId && s.file_name === fileName);
+    if (!fileName || !rows.length) throw new TrashError("That report isn't in the campaign's spending.");
+    return this.library.db.transaction(() => {
+      const item = this.#keep('spend', `${fileName} in ${campaign.name}`, { rows: { ad_spend: rows } });
+      for (const row of rows) this.library.remove('ad_spend', row.id);
+      return item;
+    })();
+  }
+
+  removeCount(id) {
+    return this.#removeOne('audience_counts', 'count', id, "That count isn't in your list.", (c) => `${c.measure}: ${c.total} on ${c.counted_on}`);
+  }
+
   removeEvent(id) {
     return this.#removeOne('events', 'event', id, "That event isn't in your list.", (event) => event.name);
   }
@@ -153,7 +184,7 @@ class Trash {
     const { rows, isbns = [] } = JSON.parse(item.payload);
     const L = this.library;
     L.db.transaction(() => {
-      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'launches', 'launch_tasks', 'listing_checks']) {
+      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'launches', 'launch_tasks', 'listing_checks', 'campaigns', 'ad_spend', 'audience_counts']) {
         for (const row of rows[table] ?? []) {
           const fixed = { ...row };
           // A series or pen name that has gone since leaves the book without one, rather than pointing at nothing.
@@ -231,7 +262,12 @@ class Trash {
     if (item.kind === 'job') return L.get('jobs', rows.jobs[0].id) ? 'This job is already back.' : null;
     if (item.kind === 'cost') return L.get('costs', rows.costs[0].id) ? 'This is already back.' : null;
     if (item.kind === 'launch' && L.list('launches').some((l) => l.book_id === rows.launches[0].book_id)) return 'This book has a launch plan already.';
-    const own = { event: 'events', sale: 'direct_sales', copies: 'copy_moves', launch: 'launches', task: 'launch_tasks', check: 'listing_checks' }[item.kind];
+    const own = { event: 'events', sale: 'direct_sales', copies: 'copy_moves', launch: 'launches', task: 'launch_tasks', check: 'listing_checks', campaign: 'campaigns', spend: 'ad_spend', count: 'audience_counts' }[item.kind];
+    if (item.kind === 'spend' && !L.get('campaigns', rows.ad_spend[0].campaign_id)) return 'Its campaign is gone or in the Trash. Bring the campaign back first.';
+    if (item.kind === 'count') {
+      const { measure, counted_on: day } = rows.audience_counts[0];
+      if (L.list('audience_counts').some((c) => c.measure === measure && c.counted_on === day)) return `There is another count of ${measure} for that day now. Remove it first, or delete this one.`;
+    }
     if (own) return L.get(own, rows[own][0].id) ? 'This is already back.' : null;
     const listing = rows.listings[0];
     if (L.get('listings', listing.id)) return 'This listing is already back.';

@@ -54,6 +54,9 @@ const TABLES = {
   launches: ['book_id', 'release_on', 'notes'],
   launch_tasks: ['launch_id', 'title', 'kind', 'days_before', 'done_on', 'position'],
   launch_rules: ['series_gap_days', 'any_gap_days'],
+  campaigns: ['name', 'channel', 'book_id', 'starts_on', 'ends_on', 'amount', 'currency', 'notes'],
+  ad_spend: ['campaign_id', 'spent_on', 'amount', 'currency', 'clicks', 'views', 'file_name', 'fingerprint'],
+  audience_counts: ['measure', 'counted_on', 'total'],
   store_copy: ['book_id', 'store_id', 'description', 'keywords', 'categories'],
   store_limits: ['store_id', 'description_chars', 'keywords_count', 'keyword_chars', 'keywords_chars', 'categories_count'],
   listing_checks: ['store_id', 'title', 'position'],
@@ -598,6 +601,43 @@ const STEPS = [
 
         CREATE TABLE trash_items_next (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost', 'event', 'sale', 'copies', 'launch', 'task', 'check')),
+          label TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 21,
+    up(db) {
+      // Campaigns, what was spent on them, and counts of an audience over time. A report may only say the month, so a day or
+      // a month is kept as it was given. The Trash learns to hold a campaign, its spending and a count.
+      const stamps = 'created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL';
+      const day = '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]';
+      const when = (name) => `${name} TEXT NOT NULL CHECK (${name} GLOB '${day}' OR ${name} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]')`;
+      const amount = (rule) => `amount TEXT ${rule} CHECK (amount IS NULL OR (amount GLOB '[0-9]*' AND amount NOT GLOB '*[^0-9]*')),
+          currency TEXT ${rule} CHECK (currency IS NULL OR currency GLOB '[A-Z][A-Z][A-Z]')`;
+      db.exec(`
+        CREATE TABLE campaigns (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+          channel TEXT NOT NULL DEFAULT 'ad' CHECK (channel IN ('ad', 'promotion', 'deal', 'other')), book_id TEXT,
+          starts_on TEXT NOT NULL CHECK (starts_on GLOB '${day}'), ends_on TEXT CHECK (ends_on IS NULL OR ends_on GLOB '${day}'),
+          ${amount('')}, notes TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE ad_spend (
+          id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL, ${when('spent_on')}, ${amount('NOT NULL')},
+          clicks INTEGER, views INTEGER, file_name TEXT NOT NULL DEFAULT '', fingerprint TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE audience_counts (
+          id TEXT PRIMARY KEY, measure TEXT NOT NULL CHECK (length(trim(measure)) > 0), ${when('counted_on')},
+          total INTEGER NOT NULL CHECK (total >= 0), ${stamps}
+        );
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost', 'event', 'sale', 'copies', 'launch', 'task', 'check', 'campaign', 'spend', 'count')),
           label TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
         );
         INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)

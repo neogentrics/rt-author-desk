@@ -378,3 +378,7 @@ dialog.help-dialog[open] { width: min(90rem, calc(100vw - 48px)); max-width: non
 
 /* A store's text in the listing kit, kept as it was typed. */
 .listing-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The line of an audience's counts over time. */
+.trend { display: block; width: 100%; max-width: 420px; height: 60px; margin: 4px 0 8px; }
+.trend polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
