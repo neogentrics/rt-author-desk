@@ -1630,6 +1630,7 @@ e2e('the starter list is added, a job waits for another until it is done, and a 
   assert.deepEqual([card.cost, card.currency, card.waiting_for], ['2000', 'USD', ['Get a web address']]);
 
   // Saving the form again without touching it changes nothing, and clearing the tick ends the wait.
+  await app.until(`document.querySelector('[aria-label="Edit Order business cards"]')`, 'the job on the screen');
   await app.click('[aria-label="Edit Order business cards"]');
   await app.until("document.querySelector('dialog #f-title')");
   assert.equal(await app.run("document.querySelectorAll('dialog fieldset input:checked').length"), 1);
@@ -1639,6 +1640,7 @@ e2e('the starter list is added, a job waits for another until it is done, and a 
   card = (await jobs()).find((job) => job.title === 'Order business cards');
   assert.deepEqual([card.waits_on, card.cost], [[], '2000']);
 
+  await app.until(`document.querySelector('[aria-label="Remove Order business cards"]')`, 'the job on the screen');
   await app.click('[aria-label="Remove Order business cards"]');
   await app.until("document.querySelector('dialog[open]')");
   await app.clickText('Remove', 'dialog');
