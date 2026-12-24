@@ -30,4 +30,11 @@ function today(now = new Date()) {
 // The day a stored time was, where the person is. Times are stored in UTC, so cutting one short gives tomorrow's date for an evening west of UTC.
 const localDay = (stored) => today(new Date(stored));
 
-module.exports = { daysBetween, isRealDate, localDay, today };
+// The date a number of days after another (before it, when the number is negative).
+function addDays(day, n) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + n);
+  return date.toISOString().slice(0, 10);
+}
+
+module.exports = { addDays, daysBetween, isRealDate, localDay, today };

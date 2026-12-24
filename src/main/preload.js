@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('desk', {
   runCommand: (key) => ipcRenderer.invoke('desk:run-command', key),
   about: () => ipcRenderer.invoke('desk:about'),
   copyDetails: () => ipcRenderer.invoke('desk:copy-details'),
+  copyText: (text) => ipcRenderer.invoke('desk:copy-text', text),
   startSample: () => ipcRenderer.invoke('desk:start-sample'),
   leaveSample: () => ipcRenderer.invoke('desk:leave-sample'),
   installUpdate: () => ipcRenderer.invoke('desk:install-update'),

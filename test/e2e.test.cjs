@@ -1736,13 +1736,35 @@ e2e('a year is saved as a spreadsheet file, and a second time beside the first',
   assert.match(fs.readFileSync(path.join(summaryFolder, answers[0]), 'utf8'), /Out,Something else,USD/);
 }, { env: { RTAD_TEST_FILES: JSON.stringify({ exportFolder: summaryFolder }) } });
 
+// ---- Launch ----
+
+e2e('a launch is planned in its form, a task is ticked, and a store field is copied', async (app) => {
+  const book = (await app.call('saveBook', { title: 'Made-up Launch' })).id;
+  await app.goTo('#/launch');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  await app.clickText('Plan a launch', 'main');
+  await app.until("document.querySelector('dialog #f-release_on')", 'the form');
+  await app.fill('#f-book_id', book);
+  await app.fill('#f-release_on', '2027-05-01');
+  await app.clickText('Save', 'dialog');
+  await app.until("!document.querySelector('dialog[open]') && document.querySelector('main input[type=checkbox]')", 'the plan');
+  await app.click('main input[type=checkbox]');
+  await app.until("document.querySelector('main input[type=checkbox]').checked && [...document.querySelectorAll('main p.note')].some((p) => p.textContent.includes('Done '))", 'the tick');
+  assert.equal((await app.call('launches')).launches[0].left, 9);
+
+  await app.call('saveListingText', { book_id: book, description: 'A made-up story.' });
+  await app.goTo(`#/kit/${book}`);
+  await app.until("document.querySelector('main details')", 'the stores');
+  assert.equal((await app.run("window.desk.copyText('A made-up story.')")).ok, true);
+});
+
 // ---- Looks ----
 
 e2e('every look reaches the whole window on each screen, by the suite\'s own check', async (app) => {
   await app.call('saveBook', { title: 'Made-up Looks' });
   await app.call('addStarterJobs');
   await app.call('saveCost', { amount: '5', currency: 'USD' });
-  for (const hash of ['#/', '#/books', '#/money', '#/royalties', '#/selling', '#/profit', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/money', '#/royalties', '#/selling', '#/launch', '#/profit', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/trash']) {
     await app.goTo(hash);
     await app.until("document.querySelector('main h1')", hash);
     assert.deepEqual(await app.run("import('./shared/theme/look-check.js').then((m) => m.checkLooks())"), [], hash);
@@ -1840,7 +1862,7 @@ e2e('every screen and every window passes the checks: names, labels, headings, i
 
   await app.run('window.desk.startSample().then(() => { AD.state.sample = true; AD.drawBars(); AD.refresh(); })');
   await settle(900);
-  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/selling', '#/trash']) {
+  for (const hash of ['#/', '#/books', '#/audiobooks', '#/money', '#/royalties', '#/calculator', '#/calendar', '#/clashes', '#/isbns', '#/names', '#/accounts', '#/checklist', '#/profit', '#/selling', '#/launch', '#/trash']) {
     await app.goTo(hash);
     await settle();
     await check(`the screen ${hash}`);

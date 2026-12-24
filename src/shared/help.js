@@ -3,7 +3,7 @@
 // block, **bold** is bold, [words](help:guide-name) opens another guide, and [words](go:books) opens a screen of the app.
 // Written for someone who has never used the app and doesn't care how it works inside.
 
-const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit', 'selling'];
+const SCREENS = ['desk', 'books', 'audiobooks', 'calendar', 'clashes', 'isbns', 'names', 'calculator', 'accounts', 'checklist', 'profit', 'selling', 'launch'];
 
 const GUIDES = [
   {
@@ -456,6 +456,30 @@ const GUIDES = [
       { type: 'h', text: 'Receipts' },
       { type: 'p', text: '**Attach receipt** notes where the file is. The file stays where it is and is not copied into your library or its backups, so keep it safe yourself.' },
       { type: 'note', text: 'Currencies are never added together or converted. This is not tax advice.' },
+    ],
+  },
+  {
+    slug: 'launch',
+    title: 'Launch plans and listing kits',
+    summary: 'Tasks worked back from a release date, and one set of text for every store.',
+    keywords: 'launch release date plan tasks cover proof pre-order blocking spacing listing kit description keywords categories copy limits checklist',
+    blocks: [
+      { type: 'p', text: '[Launch](go:launch) keeps a dated plan for each book you are bringing out, and a listing kit for each book.' },
+      { type: 'h', text: 'A launch plan' },
+      { type: 'ul', items: [
+        '**Plan a launch**: choose the book and its release date. The plan starts from your own template, or a starter plan.',
+        'Change the release date and every task moves with it.',
+        '**Use as my template** keeps a plan for the next book.',
+        '**Release spacing** warns when two books come out closer than your own rule.',
+      ] },
+      { type: 'p', text: 'Tasks that are late or due within a fortnight show on the Desk, covers first.' },
+      { type: 'h', text: 'The listing kit' },
+      { type: 'ul', items: [
+        '**Write the text** once: description, keywords and categories, one to a line.',
+        'Open a store to give it its own version, and use **Copy** to paste each field into the store.',
+        'Each store has its limits and your own checklist, ticked for each edition.',
+      ] },
+      { type: 'note', text: 'Only limits a store publishes are filled in, and stores change them: check them there. The app never signs in to a store.' },
     ],
   },
   {

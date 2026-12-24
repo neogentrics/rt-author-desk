@@ -47,7 +47,7 @@
 
     function draw() {
       const { mode, text } = readQuery(input.value);
-      shown = search(mode === 'commands' ? commands ?? [] : places, text);
+      shown = mode === 'commands' ? search(commands ?? [], text, Infinity) : search(places, text);
       selected = Math.min(selected, Math.max(0, shown.length - 1));
       list.replaceChildren(...(shown.length
         ? shown.map(({ item, hits }, at) => h('li', {

@@ -91,6 +91,27 @@ class Trash {
     })();
   }
 
+  removeLaunch(id) {
+    const launch = this.#need('launches', id, "That launch isn't in your list.");
+    const tasks = this.library.list('launch_tasks').filter((task) => task.launch_id === id);
+    const title = this.library.get('books', launch.book_id)?.title || 'Untitled';
+    return this.library.db.transaction(() => {
+      const item = this.#keep('launch', title, { rows: { launches: [launch], launch_tasks: tasks } });
+      for (const task of tasks) this.library.remove('launch_tasks', task.id);
+      this.library.remove('launches', id);
+      return item;
+    })();
+  }
+
+  removeLaunchTask(id) {
+    return this.#removeOne('launch_tasks', 'task', id, "That task isn't on the plan.", (task) => task.title);
+  }
+
+  // The ticks stay where they are: they mean nothing without the item, and bringing it back brings them back.
+  removeListingCheck(id) {
+    return this.#removeOne('listing_checks', 'check', id, "That item isn't on the checklist.", (check) => check.title);
+  }
+
   removeEvent(id) {
     return this.#removeOne('events', 'event', id, "That event isn't in your list.", (event) => event.name);
   }
@@ -132,7 +153,7 @@ class Trash {
     const { rows, isbns = [] } = JSON.parse(item.payload);
     const L = this.library;
     L.db.transaction(() => {
-      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves']) {
+      for (const table of ['books', 'editions', 'credits', 'recordings', 'listings', 'listing_credits', 'prices', 'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'launches', 'launch_tasks', 'listing_checks']) {
         for (const row of rows[table] ?? []) {
           const fixed = { ...row };
           // A series or pen name that has gone since leaves the book without one, rather than pointing at nothing.
@@ -209,7 +230,8 @@ class Trash {
     if (item.kind === 'account') return L.get('accounts', rows.accounts[0].id) ? 'This account is already back.' : null;
     if (item.kind === 'job') return L.get('jobs', rows.jobs[0].id) ? 'This job is already back.' : null;
     if (item.kind === 'cost') return L.get('costs', rows.costs[0].id) ? 'This is already back.' : null;
-    const own = { event: 'events', sale: 'direct_sales', copies: 'copy_moves' }[item.kind];
+    if (item.kind === 'launch' && L.list('launches').some((l) => l.book_id === rows.launches[0].book_id)) return 'This book has a launch plan already.';
+    const own = { event: 'events', sale: 'direct_sales', copies: 'copy_moves', launch: 'launches', task: 'launch_tasks', check: 'listing_checks' }[item.kind];
     if (own) return L.get(own, rows[own][0].id) ? 'This is already back.' : null;
     const listing = rows.listings[0];
     if (L.get('listings', listing.id)) return 'This listing is already back.';

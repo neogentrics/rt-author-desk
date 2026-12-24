@@ -9,7 +9,7 @@ const TABLES = {
   publisher_names: ['name', 'from_date', 'to_date', 'notes'],
   pen_names: ['name', 'notes'],
   series: ['name', 'pen_name_id', 'notes'],
-  books: ['title', 'subtitle', 'series_id', 'series_number', 'pen_name_id', 'business_status', 'story_link', 'notes', 'description', 'keywords'],
+  books: ['title', 'subtitle', 'series_id', 'series_number', 'pen_name_id', 'business_status', 'story_link', 'notes', 'description', 'keywords', 'categories'],
   stores: ['name', 'kind', 'active', 'notes'],
   editions: [
     'book_id', 'format', 'label', 'page_count', 'trim_size', 'paper', 'length_minutes', 'cover_status', 'files_status', 'upload_files',
@@ -51,6 +51,13 @@ const TABLES = {
     'period', 'renews_on', 'notes'],
   jobs: ['title', 'phase', 'status', 'due_on', 'done_on', 'cost', 'currency', 'waits_on', 'position', 'notes'],
   costs: ['kind', 'category', 'spent_on', 'amount', 'currency', 'book_id', 'series_id', 'description', 'receipt'],
+  launches: ['book_id', 'release_on', 'notes'],
+  launch_tasks: ['launch_id', 'title', 'kind', 'days_before', 'done_on', 'position'],
+  launch_rules: ['series_gap_days', 'any_gap_days'],
+  store_copy: ['book_id', 'store_id', 'description', 'keywords', 'categories'],
+  store_limits: ['store_id', 'description_chars', 'keywords_count', 'keyword_chars', 'keywords_chars', 'categories_count'],
+  listing_checks: ['store_id', 'title', 'position'],
+  listing_ticks: ['check_id', 'edition_id', 'done_on'],
   events: ['name', 'held_on', 'place', 'amount', 'currency', 'notes'],
   direct_sales: ['sold_on', 'edition_id', 'units', 'amount', 'currency', 'paid_by', 'event_id', 'notes'],
   copy_moves: ['kind', 'moved_on', 'edition_id', 'units', 'amount', 'currency', 'notes'],
@@ -547,6 +554,50 @@ const STEPS = [
 
         CREATE TABLE trash_items_next (
           id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost', 'event', 'sale', 'copies')),
+          label TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, label, payload, created_at, updated_at, device_id FROM trash_items;
+        DROP TABLE trash_items;
+        ALTER TABLE trash_items_next RENAME TO trash_items;
+      `);
+    },
+  },
+  {
+    version: 20,
+    up(db) {
+      // Launch plans, the listing kit and each store's checklist. The Trash learns to hold a plan, a task and a checklist item.
+      const stamps = 'created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL';
+      const date = '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]';
+      db.exec(`
+        ALTER TABLE books ADD COLUMN categories TEXT NOT NULL DEFAULT '';
+        CREATE TABLE launches (
+          id TEXT PRIMARY KEY, book_id TEXT NOT NULL, release_on TEXT NOT NULL CHECK (release_on GLOB '${date}'),
+          notes TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE launch_tasks (
+          id TEXT PRIMARY KEY, launch_id TEXT, title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          kind TEXT NOT NULL DEFAULT 'other' CHECK (kind IN ('cover', 'files', 'proof', 'preorder', 'listing', 'promo', 'other')),
+          days_before INTEGER NOT NULL, done_on TEXT CHECK (done_on IS NULL OR done_on GLOB '${date}'),
+          position INTEGER NOT NULL DEFAULT 0, ${stamps}
+        );
+        CREATE TABLE launch_rules (id TEXT PRIMARY KEY, series_gap_days INTEGER, any_gap_days INTEGER, ${stamps});
+        CREATE TABLE store_copy (
+          id TEXT PRIMARY KEY, book_id TEXT NOT NULL, store_id TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+          keywords TEXT NOT NULL DEFAULT '', categories TEXT NOT NULL DEFAULT '', ${stamps}
+        );
+        CREATE TABLE store_limits (
+          id TEXT PRIMARY KEY, store_id TEXT NOT NULL, description_chars INTEGER, keywords_count INTEGER, keyword_chars INTEGER,
+          keywords_chars INTEGER, categories_count INTEGER, ${stamps}
+        );
+        CREATE TABLE listing_checks (
+          id TEXT PRIMARY KEY, store_id TEXT NOT NULL, title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+          position INTEGER NOT NULL DEFAULT 0, ${stamps}
+        );
+        CREATE TABLE listing_ticks (id TEXT PRIMARY KEY, check_id TEXT NOT NULL, edition_id TEXT NOT NULL, done_on TEXT, ${stamps});
+
+        CREATE TABLE trash_items_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('book', 'edition', 'listing', 'account', 'job', 'cost', 'event', 'sale', 'copies', 'launch', 'task', 'check')),
           label TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
         );
         INSERT INTO trash_items_next (rowid, id, kind, label, payload, created_at, updated_at, device_id)

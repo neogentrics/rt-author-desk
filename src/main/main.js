@@ -547,6 +547,13 @@ if (selfTestArg) {
       clipboard.writeText(text);
       return { ok: true, value: text };
     });
+    // The listing kit's Copy buttons. It only ever writes to the clipboard, and only text the app's own window sends.
+    ipcMain.handle('desk:copy-text', (event, text) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (typeof text !== 'string' || text.length > 100_000) return { ok: false, message: 'That is too long to copy.' };
+      clipboard.writeText(text);
+      return { ok: true };
+    });
     ipcMain.handle('desk:commands', (event) => (fromApp(event) ? commandList(commands) : []));
     ipcMain.handle('desk:run-command', (event, key) => (fromApp(event) ? runCommand(commands, key) : false));
 

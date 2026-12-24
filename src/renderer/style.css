@@ -375,3 +375,6 @@ dialog.help-dialog[open] { width: min(90rem, calc(100vw - 48px)); max-width: non
 .help-nav, .help-page { scrollbar-width: thin; }
 .help-page > * { max-width: 52rem; }
 @media (max-width: 760px) { .help-body { grid-template-columns: 1fr; } }
+
+/* A store's text in the listing kit, kept as it was typed. */
+.listing-text { white-space: pre-wrap; overflow-wrap: anywhere; }

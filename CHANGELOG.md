@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-23
+
+### In short
+- **Launch plans.** Tasks worked back from your release date, which move when the date moves.
+- **Listing kits.** One description, keywords and categories for each book, with a Copy button for every store.
+- **Nothing forgotten.** What is holding up a launch shows on the Desk, covers first.
+
+### Added
+
+- **Launch**, a new screen: a dated plan for each book, from a starter plan or your own template, and release spacing rules that warn when two books come out too close.
+- **Listing kit** for each book: your text once, a version for any store that needs its own, each store's limits, and your own checklist for each store, ticked per edition.
+- **Holding up a launch** on the Desk: tasks that are late or due within a fortnight.
+
+### Fixed
+
+- **Go to** lists every command again when there are more than 60.
+
 ## [1.9.0] - 2026-12-23
 
 ### In short
