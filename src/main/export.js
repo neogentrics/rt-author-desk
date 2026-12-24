@@ -17,7 +17,7 @@ class ExportError extends Error {
 
 // In the order a person thinks of them. A table that isn't listed isn't exported.
 const ORDER = ['publisher_names', 'pen_names', 'series', 'books', 'editions', 'people', 'credits', 'isbns', 'stores', 'recordings', 'listings', 'listing_credits', 'prices',
-  'accounts', 'jobs', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
+  'accounts', 'jobs', 'costs', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
 const HIDDEN = { report_files: ['original'] };
 const ID_COLUMNS = ['id', 'created_at', 'updated_at'];
 
@@ -65,6 +65,7 @@ function readableColumns(library) {
     }),
     accounts: (r) => ({ store_name: store(r.store_id), ...money3(r, ['cost'], () => r.currency) }),
     jobs: (r) => ({ ...money3(r, ['cost'], () => r.currency) }),
+    costs: (r) => ({ book: books.get(r.book_id)?.title ?? '', series_name: series.get(r.series_id)?.name ?? '', ...money3(r, ['amount'], () => r.currency) }),
     own_rate_cards: (r) => ({ store_name: store(r.store_id) }),
     report_layouts: (r) => ({ store_name: store(r.store_id) }),
     isbns: (r) => ({ edition: edition(r.edition_id), store_name: store(r.store_id) }),
@@ -92,7 +93,7 @@ csv/           One spreadsheet for each kind of thing, with the names filled in 
 reports/       Each original sales report, exactly as you imported it.
 
 Nothing secret is in here: not your library's key, and not its lock. Keep the folder somewhere private all the same, because it holds
-your catalog, your sales, your checklist and your accounts (with their login emails and account numbers) in the open.
+your catalog, your sales, your costs, your checklist and your accounts (with their login emails and account numbers) in the open.
 
 What is in it: ${Object.entries(counts).filter(([, n]) => n).map(([t, n]) => `${n} ${t.replace(/_/g, ' ')}`).join(', ') || 'nothing yet'}.
 `;

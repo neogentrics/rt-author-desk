@@ -9,7 +9,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Author Desk is the business side of being an author. This page lists the releases, each one something that can be tested
-on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1, 1.6.0 and 1.7.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so accounts came in 1.6. 1.7.0 is the business checklist, so the releases planned after it moved up by one again. The reasons behind it are in the
+on its own. **1.0.0, 1.1.0, 1.2.0, 1.2.1 to 1.2.6, 1.3.0, 1.4.0, 1.5.0, 1.5.1, 1.6.0, 1.7.0 and 1.8.0 are released.** 1.2.1 holds the store readers built since 1.2.0 (Barnes & Noble Press and Lulu, with the checks against counting a month twice), each still to be confirmed on a real file. 1.2.2 holds the suite's shared themes with the Metallic look, and a clearer mark on problem squares in the store grid. 1.2.3 makes Windows and the Linux AppImage find updates again. 1.3.0, released on 22 December 2026, is a feature release: six more typefaces and your own fonts, one picker, the look behind every screen, and the suite's updater. Because it took that number, everything planned from Accounts and the vault on moved up by one, and later by two more for 1.4.0 and 1.5.0, so accounts came in 1.6. 1.7.0 is the business checklist, so the releases planned after it moved up by one again. The reasons behind it are in the
 [product plan](docs/product-plan.md), and the choices are in [decisions](docs/decisions.md).
 
 > [!TIP]
@@ -33,7 +33,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | v1.5 | Calculator, readers, distribution and Claude | **Released as 1.5.0 on 23 December 2026.** The calculator from a book, two more report readers, where services send your books, upload folders and Connect Claude |
 | [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | **Part released as 1.6.0 on 23 December 2026.** Accounts and what they cost. The vault and the app lock are still to do |
 | [v1.7](#v17--the-business-checklist) | The business checklist | **Released on 23 December 2026** as 1.7.0 |
-| [v1.8](#v18--what-a-book-really-made) | What a book really made | Planned |
+| [v1.8](#v18--what-a-book-really-made) | What a book really made | **Part released as 1.8.0 on 23 December 2026.** Costs and profit per book. Direct sales, author copies, events, read-through and the year-end summary are still to do |
 | [v1.9](#v19--launch-a-book) | Launch a book | Planned |
 | [v1.10](#v110--the-recon-towers-suite) | The Recon Towers suite | Planned |
 | [v1.11](#v111--personal-money) | Personal money | Planned |
@@ -217,6 +217,8 @@ review of the vault before release, and the owner decides whether it's enough.
 ## v1.8 — What a book really made
 
 🙋 What a book earned, less what it cost.
+
+**Where it stands.** Costs, money the reports do not show, and profit for each book, series and the business were released in 1.8.0. A receipt is recorded as where its file is, not copied in. The other rows below are not built.
 
 | Feature | Size | Details |
 |---|:-:|---|

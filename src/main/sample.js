@@ -4,6 +4,7 @@
 // dates are counted from today so the Desk always has something coming up.
 const { Accounts } = require('./accounts');
 const { Checklist } = require('./checklist');
+const { Costs } = require('./costs');
 const { Catalog } = require('./catalog');
 
 function addDays(day, n) {
@@ -70,6 +71,13 @@ function fillSample(library, today) {
   const bank = checklist.save({ title: 'Open a bank account kept only for the business', phase: 'money', due_on: addDays(today, 9), waits_on: [] }).id;
   checklist.save({ title: 'Put up a website', phase: 'readers', waits_on: [site] });
   checklist.save({ title: 'Open your store accounts', phase: 'stores', waits_on: [bank] });
+
+  // What one book has cost so far, and one cost of the whole business.
+  const costs = new Costs(library);
+  const [first] = library.list('books');
+  costs.save({ amount: '150', currency: 'USD', spent_on: addDays(today, -60), category: 'cover', book_id: first.id, description: 'Cover artist' });
+  costs.save({ amount: '320', currency: 'USD', spent_on: addDays(today, -45), category: 'editing', book_id: first.id, description: 'Copy edit' });
+  costs.save({ amount: '12', currency: 'USD', spent_on: addDays(today, -20), category: 'software', description: 'Writing software' });
   return { books: 3 };
 }
 

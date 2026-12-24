@@ -222,7 +222,7 @@ tr.attention td { background: var(--check-bg); }
 tr.skipped td { color: var(--text-soft); }
 
 .backup-folder { word-break: break-all; color: var(--text-soft); }
-.tally { background: color-mix(in srgb, var(--text) 18%, transparent); color: inherit; border-radius: 999px; padding: 0 8px; font-size: 0.867rem; font-weight: 700; }
+.tally { background: color-mix(in srgb, var(--text) 18%, transparent); color: inherit; border-radius: 999px; padding: 0 8px; font-size: 0.867rem; font-weight: 700; flex: none; align-self: center; }
 a[aria-current="page"] .tally { background: var(--page); color: var(--text); }
 
 /* The first-run welcome */

@@ -398,6 +398,26 @@ if (selfTestArg) {
       real.library.put('editions', { id: edition.id, upload_files: JSON.stringify(files) });
       return { ok: true, value: true };
     });
+    ipcMain.handle('desk:receipt', async (event, costId, action) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (mine()) return mine();
+      const cost = real.library.get('costs', String(costId));
+      if (!cost) return { ok: false, message: 'That isn\'t in your list of costs.' };
+      // "Show" opens the folder the file is in and never the file itself, which could be anything.
+      if (action === 'show') {
+        if (!cost.receipt || !fs.existsSync(cost.receipt)) return { ok: false, message: 'That file isn\'t where it was. Attach it again.' };
+        shell.showItemInFolder(cost.receipt);
+        return { ok: true, value: null };
+      }
+      let receipt = '';
+      if (action !== 'remove') {
+        const choice = await chooseFile('receipt', { title: 'Choose the receipt', properties: ['openFile'] });
+        if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+        receipt = choice.filePaths[0];
+      }
+      real.library.put('costs', { id: cost.id, receipt });
+      return { ok: true, value: true };
+    });
     ipcMain.handle('desk:export-upload', async (event, bookId, storeId) => {
       if (!fromApp(event)) return NOT_FROM_APP;
       if (mine()) return mine();
