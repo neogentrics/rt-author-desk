@@ -503,6 +503,24 @@ const GUIDES = [
     ],
   },
   {
+    slug: 'find',
+    title: 'Find things and arrange lists',
+    summary: 'Search everything, save views of your books, and set lists out your way.',
+    keywords: 'find search everything isbn store pen name saved view filter sort column arrange drag right-click menu',
+    blocks: [
+      { type: 'h', text: 'Find anything' },
+      { type: 'p', text: 'Press **Ctrl+K** (**Command+K** on a Mac) and type: books, editions, ISBNs, stores, accounts, people and notes are listed under what they are.' },
+      { type: 'h', text: 'Saved views' },
+      { type: 'p', text: 'On [Books](go:books), press **Show only some books**, choose, then **Save this view**. It gets a button on Books and on the Desk.' },
+      { type: 'h', text: 'Lists' },
+      { type: 'ul', items: [
+        'Click a column heading to sort by it, again to turn it round, and once more to put it back.',
+        'Drag a heading to move its column, or use **Columns** to choose which show and in what order.',
+        'Right-click a row, or press the menu key on it, for what you can do with it.',
+      ] },
+    ],
+  },
+  {
     slug: 'selling',
     title: 'Direct sales, events and copies',
     summary: 'Sales you make yourself, the events you go to, and the printed copies you hold.',

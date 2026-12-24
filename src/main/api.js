@@ -8,6 +8,7 @@ const { Selling } = require('./selling');
 const { Launches } = require('./launch');
 const { Kit } = require('./kit');
 const { Promotion } = require('./promotion');
+const { SavedViews, findRecords } = require('./find');
 const { CHANNELS, COUNT_FIELDS, SPEND_FIELDS } = require('../shared/promotion');
 const { TASK_KINDS } = require('../shared/launch');
 const { readThrough } = require('./year-end');
@@ -48,6 +49,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
   const launches = new Launches(library);
   const kit = new Kit(library);
   const promotion = new Promotion(library);
+  const views = new SavedViews(library);
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
   const calculator = new Calculator(library, { locale, now });
@@ -68,7 +70,7 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
 
   const calls = {
     // ---- The Desk and the lists around it ----
-    desk: () => ({ ...desk(library, options()), launchBlockers: launches.blocking(options()), launchesAhead: launches.list(options()).filter((l) => l.days >= 0).length }),
+    desk: () => ({ ...desk(library, options()), launchBlockers: launches.blocking(options()), launchesAhead: launches.list(options()).filter((l) => l.days >= 0).length, views: views.list() }),
     calendar: ({ includePast = false } = {}) => releaseCalendar(library, { today: today(), includePast }),
     audiobooks: () => audiobookTracker(library, { today: today() }),
     clashes: ({ includeDismissed = false } = {}) => findClashes(library, { today: today(), includeDismissed, locale }),
@@ -80,10 +82,17 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
       const series = new Map(library.list('series').map((s) => [s.id, s]));
       const pens = new Map(library.list('pen_names').map((p) => [p.id, p]));
       const clashes = findClashes(library, { today: today() });
+      const numbered = new Set(library.list('isbns').map((i) => i.edition_id).filter(Boolean));
       return library.list('books').map((book) => {
         const editions = catalog.editionsOf(book.id);
+        // What the book still lacks, on any edition; a book with no edition lacks all of it.
+        const needs = [
+          ['cover', (e) => e.cover_status === 'final'], ['files', (e) => e.files_status === 'final'],
+          ['isbn', (e) => numbered.has(e.id)], ['date', (e) => Boolean(e.release_date)],
+        ].filter(([, has]) => !editions.length || !editions.every(has)).map(([key]) => key);
         return {
           ...book,
+          needs,
           series_name: series.get(book.series_id)?.name ?? null,
           pen_name: pens.get(book.pen_name_id)?.name ?? null,
           formats: editions.map((e) => e.format),
@@ -93,6 +102,10 @@ function createApi(library, { now = () => new Date(), locale } = {}) {
         || Number(a.series_number ?? Infinity) - Number(b.series_number ?? Infinity) || a.title.localeCompare(b.title));
     },
     saveBook: (fields) => catalog.saveBook(fields),
+    savedViews: () => views.list(),
+    saveView: (fields) => ({ id: views.save(fields).id }),
+    removeView: ({ id }) => (views.remove(id), true),
+    findRecords: () => findRecords(library, { describeEdition: (id) => catalog.describeEdition(id) }),
     removeBook: ({ id }) => (trash.removeBook(id), true),
     book: ({ id }) => {
       const book = library.get('books', id);

@@ -17,7 +17,7 @@ class ExportError extends Error {
 
 // In the order a person thinks of them. A table that isn't listed isn't exported.
 const ORDER = ['publisher_names', 'pen_names', 'series', 'books', 'editions', 'people', 'credits', 'isbns', 'stores', 'recordings', 'listings', 'listing_credits', 'prices',
-  'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'launches', 'launch_tasks', 'launch_rules', 'campaigns', 'ad_spend', 'audience_counts', 'store_copy', 'store_limits', 'listing_checks', 'listing_ticks', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
+  'accounts', 'jobs', 'costs', 'events', 'direct_sales', 'copy_moves', 'launches', 'launch_tasks', 'launch_rules', 'campaigns', 'ad_spend', 'audience_counts', 'saved_views', 'store_copy', 'store_limits', 'listing_checks', 'listing_ticks', 'own_rate_cards', 'report_layouts', 'dismissed_clashes', 'report_files', 'sale_lines', 'pages_read', 'order_counts', 'payments', 'item_matches', 'catalog_imports', 'trash_items'];
 const HIDDEN = { report_files: ['original'] };
 const ID_COLUMNS = ['id', 'created_at', 'updated_at'];
 

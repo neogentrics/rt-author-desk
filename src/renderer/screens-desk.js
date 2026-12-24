@@ -184,6 +184,10 @@
     if (!home.problems.length && !home.toCheck.length && !next) {
       out.push(h('section', { class: 'card good' }, h('p', null, home.launchesAhead ? 'Nothing clashes. Your launch dates are in Launch.' : 'No releases are dated, and nothing clashes. Add a release date to an edition and it will show here.')));
     }
+    if (home.views.length) {
+      out.push(h('section', { class: 'card', 'aria-labelledby': 'views' }, h('h2', { id: 'views' }, 'Saved views'),
+        h('p', { class: 'row start' }, home.views.map((v) => h('a', { class: 'button small', href: `#/books/${encodeURIComponent(v.id)}` }, v.name)))));
+    }
     return out;
   };
 })();

@@ -8,8 +8,86 @@
   const choices = (values) => values.map((v) => ({ value: v, label: cap(v) }));
   const bookLink = (id) => `#/book/${encodeURIComponent(id)}`;
 
-  AD.routes.books = async () => {
-    const books = await AD.call('books');
+  // What the list is narrowed to. A saved view sets it; changing a box is then this visit's own.
+  let filter = {};
+  let shownView = null;
+  const { NEEDS, cleanFilter, filterBooks } = window.ADArrange;
+
+  function bookTable(books) {
+    const shown = filterBooks(books, filter);
+    const narrowed = Object.keys(cleanFilter(filter)).length > 0;
+    if (!shown.length) return [h('p', { role: 'status' }, 'No book matches. Change the choices above, or show every book.')];
+    return [h('div', { class: 'tablewrap' }, h('table', null,
+      h('caption', { class: 'note' }, narrowed ? `${shown.length} of ${AD.plural(books.length, 'book')}.` : 'Your books, with their series together.'),
+      h('thead', null, h('tr', null, ['Title', 'Series', 'Pen name', 'Formats', 'Where it is', 'Clashes'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', null, shown.map((b) => {
+        const row = h('tr', null,
+          h('td', null, h('a', { href: bookLink(b.id) }, b.title), b.subtitle ? h('span', { class: 'note' }, ` — ${b.subtitle}`) : null),
+          h('td', null, b.series_name ? `${b.series_name}${b.series_number ? ` #${b.series_number}` : ''}` : ''),
+          h('td', null, b.pen_name ?? ''),
+          h('td', null, b.formats.join(', ')),
+          h('td', null, h('span', { class: `chip ${b.business_status === 'live' ? 'live' : ''}` }, cap(b.business_status))),
+          h('td', null, b.clash_count ? h('span', { class: 'chip problem' }, b.clash_count) : ''));
+        row.menuExtras = [['Listing kit', () => { location.hash = `#/kit/${encodeURIComponent(b.id)}`; }]];
+        return row;
+      }))))];
+  }
+
+  function viewBar(books, views) {
+    const results = h('div', null, bookTable(books));
+    const redraw = () => results.replaceChildren(...bookTable(books));
+    const pick = (key, label, options) => h('div', { class: 'field' }, h('label', { for: `filter-${key}` }, label),
+      h('select', { id: `filter-${key}`, onchange: (e) => { filter[key] = e.target.value; redraw(); } },
+        h('option', { value: '' }, 'Any'), options.map(([value, text]) => h('option', { value, selected: filter[key] === value }, text))));
+    const unique = (id, name) => [...new Map(books.filter((b) => b[id]).map((b) => [b[id], b[name]]))].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    const current = views.find((v) => v.id === shownView);
+    const open = Object.keys(cleanFilter(filter)).length > 0;
+    return [
+      views.length ? h('p', { class: 'row start', 'aria-label': 'Saved views', role: 'group' },
+        h('a', { class: 'button small', href: '#/books', onclick: () => { filter = {}; shownView = null; AD.refresh(); } }, 'Every book'),
+        views.map((v) => h('a', { class: 'button small', href: `#/books/${encodeURIComponent(v.id)}`, 'aria-current': v.id === shownView ? 'true' : null }, v.name))) : null,
+      h('p', null, h('button', { type: 'button', class: 'small', 'aria-expanded': String(open), 'aria-controls': 'filters', onclick: (e) => {
+        const panel = document.getElementById('filters');
+        panel.hidden = !panel.hidden;
+        e.target.setAttribute('aria-expanded', String(!panel.hidden));
+      } }, 'Show only some books')),
+      h('section', { class: 'card', id: 'filters', 'aria-label': 'Show only some books', hidden: !open },
+        h('div', { class: 'filters' },
+          h('div', { class: 'field' }, h('label', { for: 'filter-text' }, 'Words in the title, series or pen name'),
+            h('input', { id: 'filter-text', type: 'search', value: filter.text ?? '', autocomplete: 'off', oninput: (e) => { filter.text = e.target.value; redraw(); } })),
+          pick('status', 'Where it is', STATUSES.map((s) => [s, cap(s)])),
+          pick('format', 'Has a format', [...new Set(books.flatMap((b) => b.formats))].sort().map((f) => [f, cap(f)])),
+          pick('series_id', 'Series', unique('series_id', 'series_name')),
+          pick('pen_name_id', 'Pen name', unique('pen_name_id', 'pen_name')),
+          pick('needs', 'Still needs', NEEDS)),
+        h('p', { class: 'row start' },
+          h('button', { type: 'button', class: 'small', onclick: async () => {
+            const saved = await AD.form({
+              title: 'Save this view', values: { name: current?.name ?? '' }, fields: [{ name: 'name', label: 'Name of the view', required: true }],
+              hint: 'It gets a button here and on the Desk. Saving under the same name replaces it.',
+              onSubmit: async (fields) => { shownView = (await AD.call('saveView', { name: fields.name ?? current?.name, filter })).id; },
+            });
+            if (saved) location.hash = `#/books/${encodeURIComponent(shownView)}`;
+            if (saved) AD.refresh();
+          } }, 'Save this view'),
+          current ? h('button', { type: 'button', class: 'small', onclick: async () => {
+            if (!(await AD.confirm(`Remove the view "${current.name}"? Your books are not touched.`))) return;
+            await AD.call('removeView', { id: current.id });
+            filter = {};
+            shownView = null;
+            location.hash = '#/books';
+            AD.refresh();
+          } }, 'Remove this view') : null)),
+      results,
+    ];
+  }
+
+  AD.routes.books = async (id) => {
+    const [books, views] = await Promise.all([AD.call('books'), AD.call('savedViews')]);
+    const view = views.find((v) => v.id === id);
+    // Coming to a view sets the boxes to it; coming back to the whole list from a view clears them.
+    if (view && shownView !== view.id) { filter = { ...view.filter }; shownView = view.id; }
+    else if (!view && shownView) { filter = {}; shownView = null; }
     const out = [h('div', { class: 'row' }, h('h1', null, 'Books'),
       h('span', { class: 'row start' }, h('button', { onclick: AD.importBooks }, 'Bring in books from a file…'), h('button', { class: 'primary', onclick: AD.addBook }, 'Add a book')))];
     if (!books.length) {
@@ -18,16 +96,7 @@
       out.push(await AD.importsCard());
       return out.filter(Boolean);
     }
-    out.push(h('div', { class: 'tablewrap' }, h('table', null,
-      h('caption', { class: 'note' }, 'Your books, with their series together.'),
-      h('thead', null, h('tr', null, ['Title', 'Series', 'Pen name', 'Formats', 'Where it is', 'Clashes'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', null, books.map((b) => h('tr', null,
-        h('td', null, h('a', { href: bookLink(b.id) }, b.title), b.subtitle ? h('span', { class: 'note' }, ` — ${b.subtitle}`) : null),
-        h('td', null, b.series_name ? `${b.series_name}${b.series_number ? ` #${b.series_number}` : ''}` : ''),
-        h('td', null, b.pen_name ?? ''),
-        h('td', null, b.formats.join(', ')),
-        h('td', null, h('span', { class: `chip ${b.business_status === 'live' ? 'live' : ''}` }, cap(b.business_status))),
-        h('td', null, b.clash_count ? h('span', { class: 'chip problem' }, b.clash_count) : '')))))));
+    out.push(...viewBar(books, views));
     out.push(await AD.importsCard());
     return out;
   };

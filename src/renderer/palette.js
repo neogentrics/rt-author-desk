@@ -7,6 +7,16 @@
   const { SCREENS } = window.ADScreens;
   const { prettyShortcut, readQuery, search } = window.ADPalette;
 
+  // Results are listed under what they are.
+  const GROUPS = [['screen', 'Screens'], ['book', 'Books'], ['Edition', 'Editions'], ['ISBN', 'ISBNs'], ['Series', 'Series'], ['Pen name', 'Pen names'], ['Publisher', 'Publisher names'],
+    ['Person', 'People'], ['Store', 'Stores'], ['Account', 'Accounts'], ['Campaign', 'Campaigns'], ['Event', 'Events'], ['Checklist', 'Checklist'], ['Book notes', 'In book notes']];
+  const PER_GROUP = 8;
+  function grouped(items, text) {
+    const found = search(items, text, Infinity);
+    const kinds = [...new Set(found.map((f) => f.item.kind))];
+    return kinds.flatMap((kind) => found.filter((f) => f.item.kind === kind).slice(0, PER_GROUP));
+  }
+
   const screens = SCREENS.map((screen) => ({ kind: 'screen', label: screen.label, detail: screen.early ? 'Screen · early' : 'Screen', hash: screen.hash }));
 
   // The letters that matched are marked, so it is clear why a result is there.
@@ -26,17 +36,19 @@
     }
 
     let places = screens;
+    let books = [];
+    let records = [];
     let commands = null; // until the menus have been asked
     let shown = [];
     let selected = 0;
 
     const input = h('input', {
-      id: 'palette-input', type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', placeholder: 'Go to a screen or a book, or type > for a command…',
-      'aria-label': 'Go to a screen or a book, or type > for a command', 'aria-autocomplete': 'list', 'aria-controls': 'palette-list', 'aria-expanded': 'true',
+      id: 'palette-input', type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', placeholder: 'Find a book, ISBN, store or anything else, or type > for a command…',
+      'aria-label': 'Find anything, or type > for a command', 'aria-autocomplete': 'list', 'aria-controls': 'palette-list', 'aria-expanded': 'true',
     });
     const list = h('ul', { id: 'palette-list', role: 'listbox', 'aria-label': 'Matches' });
     const status = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
-    const hint = h('p', { class: 'palette-hint' }, 'Type to find a screen or a book · > for a command · ↑ ↓ Enter · Esc');
+    const hint = h('p', { class: 'palette-hint' }, 'Type to find anything · > for a command · ↑ ↓ Enter · Esc');
     const dialog = h('dialog', { class: 'palette', id: 'palette', 'aria-label': 'Go to' }, input, list, status, hint);
 
     const empty = () => {
@@ -47,16 +59,21 @@
 
     function draw() {
       const { mode, text } = readQuery(input.value);
-      shown = mode === 'commands' ? search(commands ?? [], text, Infinity) : search(places, text);
+      // With nothing typed: the screens and the books. With something typed: every record, under its kind.
+      shown = mode === 'commands' ? search(commands ?? [], text, Infinity) : text ? grouped([...places, ...records], text) : search(places, text);
       selected = Math.min(selected, Math.max(0, shown.length - 1));
+      const headed = mode !== 'commands' && text;
       list.replaceChildren(...(shown.length
-        ? shown.map(({ item, hits }, at) => h('li', {
-          id: `palette-opt-${at}`, role: 'option', class: `palette-item kind-${item.kind}`, 'aria-selected': String(at === selected), onclick: () => choose(at),
-        }, h('span', { class: 'pi-label' }, marked(item.label, hits)), h('span', { class: 'pi-detail' }, item.detail ?? '')))
+        ? shown.flatMap(({ item, hits }, at) => [
+          headed && item.kind !== shown[at - 1]?.item.kind ? h('li', { class: 'palette-group', role: 'presentation' }, GROUPS.find(([kind]) => kind === item.kind)?.[1] ?? '') : null,
+          h('li', {
+            id: `palette-opt-${at}`, role: 'option', class: 'palette-item', 'aria-selected': String(at === selected), onclick: () => choose(at),
+          }, h('span', { class: 'pi-label' }, marked(item.label, hits)), h('span', { class: 'pi-detail' }, item.detail ?? '')),
+        ]).filter(Boolean)
         : [h('li', { class: 'palette-empty', role: 'option', 'aria-disabled': 'true', 'aria-selected': 'false' }, empty())]));
       input.setAttribute('aria-activedescendant', shown.length ? `palette-opt-${selected}` : '');
       status.textContent = shown.length ? AD.plural(shown.length, 'match', 'matches') : empty();
-      list.children[selected]?.scrollIntoView({ block: 'nearest' });
+      list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
     }
 
     function choose(at) {
@@ -65,6 +82,7 @@
       dialog.close();
       if (pick.kind === 'screen') location.hash = pick.hash ? `#/${pick.hash}` : '#/';
       else if (pick.kind === 'book') location.hash = `#/book/${encodeURIComponent(pick.id)}`;
+      else if (pick.hash) location.hash = pick.hash;
       else window.desk.runCommand(pick.key);
     }
 
@@ -86,9 +104,11 @@
 
     // The books and the commands arrive a moment later, and the list fills in when they do.
     AD.call('books').then((rows) => {
-      places = [...screens, ...rows.map((book) => ({ kind: 'book', label: book.title || 'Untitled', detail: [book.series_name, book.pen_name].filter(Boolean).join(' · ') || 'Book', id: book.id }))];
+      books = rows;
+      places = [...screens, ...books.map((book) => ({ kind: 'book', label: book.title || 'Untitled', detail: [book.series_name, book.pen_name].filter(Boolean).join(' · ') || 'Book', id: book.id }))];
       draw();
     }).catch(() => { /* the screens are still there */ });
+    AD.call('findRecords').then((rows) => { records = rows; draw(); }).catch(() => { /* the screens and books are still there */ });
     window.desk.commands().then((list2) => {
       const state = (command) => (command.kind === 'checkbox' ? (command.checked ? 'On' : 'Off') : command.kind === 'radio' && command.checked ? 'Current' : '');
       commands = list2.map((command) => ({

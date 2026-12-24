@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-24
+
+### In short
+- **Find anything.** Ctrl+K now finds editions, ISBNs, stores, accounts, people and notes, listed by kind.
+- **Saved views.** Keep a filter of your books under a name, with a button on the Desk.
+- **Your lists, your way.** Sort by any column, choose and reorder columns, and right-click a row.
+
+### Added
+
+- Search across everything from **Go to**.
+- **Show only some books** on Books, and saved views of it.
+- Sorting, a **Columns** box and drag to reorder on every list laid out in columns, remembered for each list.
+- A right-click (or menu key) menu on the rows of lists.
+- A test that every screen fits a small window at double size.
+
 ## [1.11.0] - 2026-12-24
 
 ### In short
