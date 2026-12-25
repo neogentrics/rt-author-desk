@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.15.0] - 2026-12-24
+## [1.15.0] - 2026-12-25
 
 ### In short
 
@@ -20,6 +20,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - Preferences, Help and About take the suite's one pop-up size (recon-theme 0.13.0), worked out from the app's window.
+
+### Fixed
+
+- In a book's store grid, the ring round the square under the pointer no longer runs through its "+".
 
 ## [1.14.0] - 2026-12-24
 
