@@ -6,6 +6,8 @@
   const REPO = 'https://github.com/neogentrics/rt-author-desk';
   // The Recon Towers page for this app comes when the app is listed. Until then the link goes to the page that lists the projects.
   const WEBSITE = 'https://recontowers.com/projects/';
+  // The one way to support the work, the same in every Recon Towers app. It opens in the person's own browser and unlocks nothing.
+  const SUPPORT = 'https://www.patreon.com/ReconTowersSoftware';
 
   /** The four links, each with the words that say where it goes. `version` is the one that is running. */
   const aboutLinks = (version) => [
@@ -30,7 +32,7 @@
     info.os,
   ].join('\n');
 
-  const aboutApi = { REPO, WEBSITE, aboutLinks, detailsText, legalLinks, osName };
+  const aboutApi = { REPO, SUPPORT, WEBSITE, aboutLinks, detailsText, legalLinks, osName };
   // The main process and the tests load this as a module, and the window loads it as a plain script.
   if (typeof module !== 'undefined' && module.exports) module.exports = aboutApi;
   else root.ADAbout = aboutApi;

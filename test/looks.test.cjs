@@ -201,6 +201,10 @@ const OPEN = {
     await app.goTo(`#/book/${bookId}`);
     await app.until("document.querySelector('main table')", 'the store grid');
     await app.run("document.querySelector('main table').scrollIntoView({ block: 'center' })"); // the grid is below the window's first view
+    // The pointer rests on an empty square's "+", so every theme is measured with its hover look showing.
+    const at = await app.run("(() => { const r = document.querySelector('main td.gap button span[aria-hidden]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");
+    await app.hover(at[0], at[1]);
+    assert.equal(await app.run('document.documentElement.scrollWidth - document.documentElement.clientWidth'), 0, 'the book page is no wider than its window');
   },
   popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
   'popup lower': async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); await app.run("document.querySelector('#theme-pop').scrollTop = 100000"); },
@@ -218,6 +222,7 @@ const OPEN = {
   goto: async (app) => { await app.run("void AD.openPalette('>the')"); await app.until("document.querySelector('dialog#palette[open] .palette-item .pi-detail')", 'Go to with matches'); },
 };
 const CLOSE = {
+  book: (app) => app.hover(2, 2),
   popup: (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
   'popup lower': (app) => app.run("document.querySelector('#theme-pop').hidePopover()"),
   preferences: (app) => app.run("document.querySelector('dialog#preferences').close()"),

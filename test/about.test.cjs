@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { REPO, WEBSITE, aboutLinks, detailsText, legalLinks, osName } = require('../src/shared/about');
+const { REPO, SUPPORT, WEBSITE, aboutLinks, detailsText, legalLinks, osName } = require('../src/shared/about');
 
 const root = path.join(__dirname, '..');
 
@@ -53,4 +53,8 @@ test('the computer is named the way people name it', () => {
 
 test('the drawing in the About window is the app\'s icon, the very same file', () => {
   assert.equal(fs.readFileSync(path.join(root, 'src', 'renderer', 'icon.svg'), 'utf8'), fs.readFileSync(path.join(root, 'build', 'icon.svg'), 'utf8'));
+});
+
+test('the support button goes to the Recon Towers Patreon page', () => {
+  assert.equal(SUPPORT, 'https://www.patreon.com/ReconTowersSoftware');
 });
