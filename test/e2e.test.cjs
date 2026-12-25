@@ -1157,6 +1157,26 @@ e2e('Preferences keeps one size whichever section is showing, so the tabs stay p
   await app.run("document.querySelector('#preferences').close()");
 });
 
+e2e('Preferences, About and Help are one size, taken from the app window, small or large', async (app) => {
+  const windows = [['void AD.openPreferences()', 'dialog#preferences'], ['void AD.openAbout()', 'dialog#about'], ['void AD.openHelp()', 'dialog.help-dialog']];
+  for (const [width, height] of [[1600, 950], [900, 520]]) {
+    await app.viewport(width, height);
+    const sizes = [];
+    for (const [open, selector] of windows) {
+      await app.run(open);
+      await app.until(`document.querySelector('${selector}[open]')`, selector);
+      sizes.push(await app.run(`(() => { const d = document.querySelector('${selector}'), r = d.getBoundingClientRect();
+        return { width: Math.round(r.width), height: Math.round(r.height), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, sideways: d.scrollWidth > d.clientWidth + 1 }; })()`));
+      await app.run(`document.querySelector('${selector}').close()`);
+      await app.until(`!document.querySelector('${selector}[open]')`, `${selector} to close`);
+    }
+    assert.deepEqual(sizes[1], sizes[0], `About at ${width} by ${height}: ${JSON.stringify(sizes)}`);
+    assert.deepEqual(sizes[2], sizes[0], `Help at ${width} by ${height}: ${JSON.stringify(sizes)}`);
+    assert.equal(sizes[0].inside && !sizes[0].sideways, true, JSON.stringify(sizes[0]));
+    assert.ok(sizes[0].width >= width * 0.8 && sizes[0].height >= height * 0.8, `it fills the window: ${JSON.stringify(sizes[0])} in ${width} by ${height}`);
+  }
+});
+
 e2e('Preferences closes on Escape, on Done, on the cross and on a click outside it, and the focus goes back to the button that opened it', async (app) => {
   const open = async () => {
     await app.run("document.getElementById('tb-prefs').focus()");
@@ -1279,6 +1299,12 @@ e2e('About shows the icon, the name and version, the four links and the legal on
   assert.match(tech, /Node \d+/);
   assert.match(await app.run("document.querySelector('.about-legal').textContent"), new RegExp(`© ${new Date().getFullYear()} Recon Towers\\. All rights reserved\\.`));
 
+  // Support us: a button, not a link, so the call it makes is caught here rather than opening a browser on the test machine.
+  assert.equal(await app.run("document.querySelector('#about-support').firstChild.textContent"), 'Support us on Patreon');
+  await app.run('window.__opened = []; window.__open = window.open; window.open = (url, target) => { window.__opened.push([url, target]); return null; }');
+  await app.click('#about-support');
+  assert.deepEqual(await app.run('window.__opened'), [['https://www.patreon.com/ReconTowersSoftware', '_blank']]);
+  await app.run('window.open = window.__open');
   await app.click('#about-copy');
   await app.until("document.getElementById('toast') && !document.getElementById('toast').hidden && /copied/.test(document.getElementById('toast').textContent)", 'the copied message');
   const copied = (await app.run('window.desk.copyDetails()')).value;

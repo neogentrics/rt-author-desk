@@ -167,8 +167,7 @@ tr.total th, tr.total td { border-top: 2px solid var(--rule-strong); font-weight
 /* Preferences */
 /* Preferences: sections listed down the left, the chosen one on the right, as RT Story Tracker's and RT Markdown Reader's are. The window keeps one size, so the tabs
    stay put, and only the right side scrolls. */
-/* Preferences, Help and About are one size, and it follows the window. */
-dialog.prefs-window, dialog.about[open] { width: min(90rem, calc(100vw - 48px)); max-width: none; height: calc(100vh - 48px); max-height: none; }
+/* Preferences, Help and About take the suite's one window size (the rt-window class, shared/theme/shell.css). No size is set here. */
 dialog.prefs-window { padding: 0; overflow: hidden; }
 dialog.prefs-window[open] { display: flex; flex-direction: column; }
 .prefs-head, .prefs-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 20px; flex: none; }
@@ -206,7 +205,7 @@ dialog.prefs-window[open] { display: flex; flex-direction: column; }
 .tour .actions { margin-top: 10px; flex-wrap: wrap; }
 
 /* The Help Center */
-dialog.help-dialog[open] { width: min(60rem, 96vw); height: min(40rem, 88vh); display: flex; flex-direction: column; }
+dialog.help-dialog[open] { display: flex; flex-direction: column; }
 .help-body { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 18px; flex: 1; min-height: 0; }
 .help-body input[type="search"] { grid-column: 1 / -1; }
 .help-nav { display: grid; align-content: start; gap: 2px; overflow-y: auto; }
@@ -275,6 +274,8 @@ dialog.palette input:focus-visible { outline-offset: -3px; }
 .about-top h2 { margin: 0; }
 .about-version { margin: 2px 0 0; color: var(--text-soft); }
 .about-blurb { margin: 14px 0 6px; }
+.about-support { margin: 6px 0 10px; }
+@media (max-height: 560px) { .about-logo { width: 48px; height: 48px; } .about-blurb { margin: 8px 0 4px; } .about-links { margin: 6px 0; gap: 4px; } .about-support { margin: 4px 0 6px; } .about .actions { padding-top: 8px; } }
 .about-links { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
 .about-links li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
 .about-links span { color: var(--text-soft); font-size: 0.867rem; }
@@ -376,9 +377,8 @@ dialog, .prefs-panes, .help-nav, .help-page { overscroll-behavior: contain; }
 /* The heading row over the edition cards keeps clear of them. */
 section[aria-labelledby="eds"] > .row { margin-bottom: 12px; }
 
-/* The Help Center grows and shrinks with the app window, on a solid background whatever the look. */
-dialog.help-dialog[open] { width: min(90rem, calc(100vw - 48px)); max-width: none; height: calc(100vh - 48px); max-height: none;
-  background: var(--page) !important; backdrop-filter: none !important; }
+/* The Help Center sits on a solid background whatever the look. */
+dialog.help-dialog[open] { background: var(--page) !important; backdrop-filter: none !important; }
 .help-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; }
 .help-head h2 { margin: 0; }
 .help-body { grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); }

@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-24
+
+### In short
+
+- **Support us on Patreon.** About has a button that opens the Recon Towers page in your own browser.
+- **One window size.** Preferences, Help and About are the same size and grow with the app.
+
+### Added
+
+- **Support us on Patreon** in About. It opens in your browser, asks for nothing and unlocks nothing.
+
+### Changed
+
+- Preferences, Help and About take the suite's one pop-up size (recon-theme 0.13.0), worked out from the app's window.
+
 ## [1.14.0] - 2026-12-24
 
 ### In short

@@ -18,8 +18,8 @@ test('the shared files here are exactly what theme.lock says, taken in at a tag'
   const { verify } = await script();
   assert.deepEqual(verify(root), []);
   assert.equal(lock.source, 'neogentrics/recon-theme');
-  assert.equal(lock.tag, 'v0.12.0');
-  assert.equal(lock.commit, '364f764443ef97eba7ffeb199e4c5d274253060b');
+  assert.equal(lock.tag, 'v0.13.0');
+  assert.equal(lock.commit, 'f12a5fa4909a14d918fe67daa60d97ce9c34a27e');
   assert.deepEqual(Object.keys(lock.pieces.theme.files), FILES);
   assert.match(read('.gitattributes'), /^\* text=auto eol=lf$/m, 'a checkout on Windows must not change a line ending, or the hashes would differ');
 });

@@ -234,7 +234,7 @@
     });
     const body = h('div', { class: 'prefs-panes' }, ...panes.values());
 
-    const dialog = h('dialog', { id: 'preferences', class: 'prefs-window', 'aria-labelledby': 'prefs-title' },
+    const dialog = h('dialog', { id: 'preferences', class: 'prefs-window rt-window', 'aria-labelledby': 'prefs-title' },
       h('div', { class: 'prefs-head' }, h('h2', { id: 'prefs-title' }, 'Preferences'),
         h('button', { type: 'button', id: 'prefs-x', class: 'tb-btn', 'aria-label': 'Close', title: 'Close', onclick: () => dialog.close() }, AD.icon('close'))),
       h('div', { class: 'prefs-body' },
