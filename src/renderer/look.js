@@ -77,11 +77,15 @@
     return settings.surface === 'glass' && solidSurface(theme, settings.brand) ? 'solid' : settings.surface;
   };
 
-  // Why the look on the page is not the one chosen, or nothing when it is.
+  // These looks paint the bars their own way (steel, lit tubes, a metal case), over any panel colour.
+  const OWN_BARS = { metallic: 'Metallic', neon: 'Neon', retro: 'Retro', holographic: 'Holographic', carbon: 'Carbon fiber' };
+
+  // Why what you chose is not all on the page, or nothing when it is.
   AD.lookNote = (settings) => {
     const theme = AD.theme(AD.themeName(settings));
     if (theme?.flat) return `${AD.colourName(theme)} stays solid, because a finish would only make it harder to read.`;
     if (theme && settings.surface === 'glass' && solidSurface(theme, settings.brand)) return 'Glass stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.';
+    if (settings.brand?.panel && OWN_BARS[settings.surface]) return `${OWN_BARS[settings.surface]} draws the bars its own way, so your panel colour does not show on them. Solid, Matte and Crystal show it.`;
     return '';
   };
 

@@ -44,7 +44,11 @@ test('the window of the built app opens and draws, with nothing wrong in the con
     await app.run("AD.setLook({ theme: 'plum', surface: 'metallic', brand: { accent: '#ffd166', panel: '#12355b' } }).then(() => true)");
     const themed = await app.run(`({ theme: document.documentElement.dataset.theme, metal: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--m-sheen-bar').trim() !== '',
       panel: getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--page').trim(), fill: getComputedStyle(document.documentElement).getPropertyValue('--accent-fill').trim() })`);
-    assert.deepEqual(themed, { theme: 'plum', metal: true, panel: '#12355b', fill: '#ffd166' });
+    // Metallic draws the bars as steel, over a chosen panel colour, and the app says so. Solid shows the colour.
+    assert.deepEqual([themed.theme, themed.metal, themed.fill], ['plum', true, '#ffd166']);
+    assert.match(await app.run("AD.lookNote({ theme: 'plum', themeMode: 'dark', surface: 'metallic', brand: { panel: '#12355b' } })"), /panel colour does not show/);
+    await app.run("AD.setLook({ surface: 'solid' }).then(() => true)");
+    assert.equal(await app.run("getComputedStyle(document.querySelector('.toolbar')).getPropertyValue('--page').trim()"), '#12355b');
 
     // It is the built copy that is running, with its own version and a library it could open.
     const info = await app.run('window.desk.info()');

@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- With the Metallic, Neon, Retro, Holographic or Carbon fiber look, the bars are drawn the look's own way and a panel colour you chose does not show on them. The app says so where you pick.
 - The themes are the suite's 14 colour families (recon-theme 0.12.0). Your theme keeps its light or dark until you pick Auto.
 - Some older themes are gone and open as the colour that replaces them: Dusk as Plum, Aero as Storm, Evergreen as Forest. The app says so once.
 
