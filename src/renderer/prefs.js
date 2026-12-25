@@ -167,7 +167,7 @@
           h('span', { class: 'help' }, 'Your own accent, panel and background colours.')),
         h('h4', null, 'Text'),
         h('div', { class: 'field' }, h('label', { for: 'pref-size' }, 'Text size'), h('div', { class: 'prefs-range' }, size, sizeText)),
-        h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-usual', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, crystalBlue: DEFAULT_SETTINGS.crystalBlue, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual')),
+        h('p', { class: 'row start' }, h('button', { type: 'button', id: 'pref-usual', onclick: () => change({ theme: DEFAULT_SETTINGS.theme, themeMode: DEFAULT_SETTINGS.themeMode, surface: DEFAULT_SETTINGS.surface, colorSafe: DEFAULT_SETTINGS.colorSafe, crystalBlue: DEFAULT_SETTINGS.crystalBlue, uiFont: DEFAULT_SETTINGS.uiFont, textSize: DEFAULT_SETTINGS.textSize, brand: DEFAULT_SETTINGS.brand }) }, 'Back to the usual')),
       ] },
       { id: 'backups', label: 'Backups', body: () => [
         h('p', { class: 'help' }, 'A backup is one file with your whole library and the key that opens it. It is not secret: anyone who has the file can open it with this app, so keep it where only you can reach. Nothing is backed up until you choose a folder.'),

@@ -15,7 +15,7 @@ function make(options = {}) {
       about: () => done.push('about'), checkForUpdates: () => done.push('updates'), reportProblem: () => done.push('report'),
       changeSettings: (changes) => done.push(changes),
     },
-    settings: { theme: 'system', surface: 'solid', colorSafe: false },
+    settings: { theme: 'light', themeMode: 'auto', surface: 'solid', colorSafe: false },
     version: '1.0.0', platform: 'linux', ...options,
   });
   return { template, told, done };
@@ -132,24 +132,24 @@ test('Go to is Ctrl+K and Find a Command is Ctrl+Shift+K, and the second starts 
 // Every item in a menu, the ones in its own menus included.
 const all = (items) => items.flatMap((item) => (item.submenu ? all(item.submenu) : item.type === 'separator' ? [] : [item]));
 
-test('every theme in the list is in the Theme menu, Auto first, with the one in use ticked and no other', () => {
-  for (const theme of ['system', 'sepia', 'contrast', 'cyber', 'colour-blind-cyan-magenta']) {
-    const { template } = make({ settings: { theme } });
+test('light, dark and auto come first in the Theme menu, then every colour, with the two in use ticked and no other', () => {
+  for (const [theme, themeMode, family] of [['light', 'auto', 'recon'], ['sepia', 'light', 'parchment'], ['contrast', 'dark', 'contrast'], ['colour-blind-cyan-magenta', 'dark', 'colour-blind-cyan-magenta']]) {
+    const { template } = make({ settings: { theme, themeMode } });
     const items = all(named(named(template, 'View').submenu, 'Theme').submenu);
-    assert.equal(items[0].label, 'Auto (follow the system)');
-    assert.deepEqual(items.map((item) => item.id), ['theme-system', ...THEME_LIST.groups.flatMap((g) => THEME_LIST.themes.filter((t) => t.group === g.id).map((t) => `theme-${t.id}`))]);
-    assert.deepEqual(items.filter((item) => item.checked).map((item) => item.id), [`theme-${theme}`]);
-    for (const listed of THEME_LIST.themes) assert.equal(items.find((item) => item.id === `theme-${listed.id}`).label, listed.label);
+    assert.deepEqual(items.slice(0, 3).map((item) => item.label), ['Light', 'Dark', 'Auto (follow the system)']);
+    assert.deepEqual(items.slice(3).map((item) => item.id), THEME_LIST.groups.flatMap((g) => THEME_LIST.families.filter((f) => f.group === g.id).map((f) => `theme-${f.id}`)));
+    assert.deepEqual(items.filter((item) => item.checked).map((item) => item.id), [`theme-mode-${themeMode}`, `theme-${family}`]);
+    for (const listed of THEME_LIST.families) assert.equal(items.find((item) => item.id === `theme-${listed.id}`).label, listed.label);
     // Not radio items: Electron ticks the first of any group of those with nothing chosen, which would show a theme in use that is not.
     assert.ok(items.every((item) => item.type === 'checkbox' && item.choice === true));
   }
 });
 
-test('the themes every app has are in the Theme menu itself, and each other group in the list has a menu of its own, in the list\'s order', () => {
+test('the colours every app has are in the Theme menu itself, and each other group in the list has a menu of its own, in the list\'s order', () => {
   const menu = named(named(make().template, 'View').submenu, 'Theme').submenu;
   const [shared, ...more] = THEME_LIST.groups;
   assert.deepEqual(menu.filter((item) => item.submenu).map((item) => item.label), more.map((group) => group.label));
-  assert.equal(menu.filter((item) => item.id && item.id !== 'theme-system').length, THEME_LIST.themes.filter((t) => t.group === shared.id).length);
+  assert.equal(menu.filter((item) => item.id && !item.id.startsWith('theme-mode-')).length, THEME_LIST.families.filter((f) => f.group === shared.id).length);
 });
 
 test('the Look menu has all nine looks, with the one in use ticked', () => {
@@ -159,31 +159,31 @@ test('the Look menu has all nine looks, with the one in use ticked', () => {
 });
 
 test('choosing a theme, a look or colour-safe colours changes that one setting, from where it is now', () => {
-  const { template, done } = make({ settings: { theme: 'dark', surface: 'glass', colorSafe: false } });
+  const { template, done } = make({ settings: { theme: 'dark', themeMode: 'dark', surface: 'glass', colorSafe: false } });
   const registry = collectCommands(template);
-  runCommand(registry, 'theme-sepia');
-  runCommand(registry, 'theme-system');
-  runCommand(registry, 'theme-aero-sky');
+  runCommand(registry, 'theme-parchment');
+  runCommand(registry, 'theme-mode-auto');
+  runCommand(registry, 'theme-mode-light');
   runCommand(registry, 'look-solid');
   runCommand(registry, 'colour-safe');
-  assert.deepEqual(done, [{ theme: 'sepia' }, { theme: 'system' }, { theme: 'aero-sky' }, { surface: 'solid' }, { colorSafe: true }]);
+  assert.deepEqual(done, [{ theme: 'parchment-dark', themeMode: 'dark' }, { themeMode: 'auto' }, { themeMode: 'light', theme: 'light' }, { surface: 'solid' }, { colorSafe: true }]);
   const view = named(template, 'View').submenu;
   assert.equal(named(view, 'Colour-safe Colours').checked, false);
 });
 
 test('the commands the window is given are the ones with an action, where each is, and nothing it could run by accident', () => {
-  const { template, told, done } = make({ settings: { theme: 'mist', surface: 'glass' } });
+  const { template, told, done } = make({ settings: { theme: 'mist', themeMode: 'light', surface: 'glass' } });
   const registry = collectCommands(template);
   const list = commandList(registry);
   assert.ok(list.every((command) => command.click === undefined), 'the actions stay in the app');
-  for (const key of ['new-book', 'import-books', 'export-all', 'backup-now', 'preferences', 'help-center', 'tutorial', 'shortcuts', 'report-problem', 'check-updates', 'about', 'look-glass', 'look-metallic', 'customize-theme', 'colour-safe', 'theme-mist', 'theme-cyber']) {
+  for (const key of ['new-book', 'import-books', 'export-all', 'backup-now', 'preferences', 'help-center', 'tutorial', 'shortcuts', 'report-problem', 'check-updates', 'about', 'look-glass', 'look-metallic', 'customize-theme', 'colour-safe', 'theme-storm', 'theme-cyber']) {
     assert.ok(list.some((command) => command.key === key), key);
   }
   assert.ok(!list.some((command) => /quit|copy|paste|undo|zoom/i.test(command.key)), 'standard items are the menu\'s own');
-  assert.deepEqual(list.find((command) => command.key === 'theme-mist'), { key: 'theme-mist', label: 'Mist', path: 'View › Theme', accelerator: '', kind: 'radio', checked: true });
+  assert.deepEqual(list.find((command) => command.key === 'theme-storm'), { key: 'theme-storm', label: 'Storm', path: 'View › Theme', accelerator: '', kind: 'radio', checked: true });
   assert.equal(list.find((command) => command.key === 'colour-safe').kind, 'checkbox');
   assert.deepEqual(list.find((command) => command.key === 'look-glass'), { key: 'look-glass', label: 'Glass', path: 'View › Look', accelerator: '', kind: 'radio', checked: true });
-  assert.equal(list.find((command) => command.key === 'theme-cyber').path, 'View › Theme › More dark themes');
+  assert.equal(list.find((command) => command.key === 'theme-cyber').path, 'View › Theme › Special editions');
   assert.equal(list.find((command) => command.key === 'new-book').path, 'File');
   assert.equal(runCommand(registry, 'nothing-like-this'), false);
   assert.equal(runCommand(registry, { key: 'new-book' }), false);

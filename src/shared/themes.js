@@ -11,14 +11,32 @@ const THEME_LIST = typeof require === 'function' ? require('../renderer/shared/t
 const LOOK_LIST = typeof require === 'function' ? require('../renderer/shared/theme/looks.json') : null;
 const FONT_LIST = typeof require === 'function' ? require('../renderer/shared/theme/fonts.json') : null;
 
-// Auto follows the computer, which asks for light or dark. It is saved as 'system', and these are the two themes it uses.
+// Colours come in families, each with a light and a dark theme. `themeMode` says which of the two shows: light, dark, or auto, which follows
+// the computer. Before 1.14 Auto was saved as the theme's name, 'system'.
 const AUTO = 'system';
-const AUTO_THEMES = { light: 'light', dark: 'dark' };
+const MODES = ['light', 'dark', 'auto'];
+const DEFAULT_THEME = 'light';
 // The finish on top of a theme. A theme the list calls flat (High Contrast) takes none.
 const SURFACES = { solid: { label: 'Solid' }, metallic: { label: 'Metallic' }, glass: { label: 'Glass' }, crystal: { label: 'Crystal' }, neon: { label: 'Neon Glow' }, matte: { label: 'Matte' }, retro: { label: 'Retro CRT' }, holographic: { label: 'Holographic' }, carbon: { label: 'Carbon' } };
 
 // The theme a saved name means: its id, or an older name the list says means exactly that theme.
-const themeNamed = (name, list = THEME_LIST) => list.themes.find((theme) => theme.id === name || theme.aliases.includes(name)) ?? null;
+const themeNamed = (name, list = THEME_LIST) => list.themes.find((theme) => theme.id === name) ?? list.themes.find((theme) => theme.aliases.includes(name)) ?? null;
+// The theme that shows: the chosen family's light or dark one, as the mode says. `systemDark` is what the computer asks for.
+const shownTheme = (settings, systemDark, list) => {
+  const theme = themeNamed(settings.theme, list);
+  const family = theme && list.families.find((item) => item.id === theme.family);
+  if (!family) return settings.theme;
+  const tone = settings.themeMode === 'auto' ? (systemDark ? 'dark' : 'light') : settings.themeMode;
+  return family[tone] ?? theme.id;
+};
+// A theme that was saved and has since been taken out gives the family that replaces it. This is the sentence that says so, once, or nothing.
+const replacedNotice = (saved, list = THEME_LIST) => {
+  if (typeof saved !== 'string' || saved === AUTO || list.themes.some((theme) => theme.id === saved)) return '';
+  const now = list.themes.find((theme) => theme.replaces?.includes(saved));
+  if (!now) return '';
+  const was = saved.split('-')[0].replace(/^./, (letter) => letter.toUpperCase());
+  return `The theme ${was} is now ${list.families.find((item) => item.id === now.family).label}. You can change it under Preferences, Appearance.`;
+};
 
 // ---- Names saved by 1.2.1 and before ----------------------------------------------------------------------------------------------
 // Two of this app's names mean something else in the shared list, so they are changed once, in a settings file an older version wrote. Doing it
@@ -61,7 +79,8 @@ const cleanFont = (value) => {
 const BACKUP_EVERY = { off: { label: 'Off' }, hour: { label: 'Every hour' }, day: { label: 'Every day' }, week: { label: 'Every week' } };
 
 const DEFAULT_SETTINGS = {
-  theme: AUTO,
+  theme: DEFAULT_THEME,
+  themeMode: 'auto',
   surface: 'solid',
   colorSafe: false,
   crystalBlue: false, // Crystal's blue version, with orange buttons
@@ -90,8 +109,11 @@ function cleanSettings(input) {
     return Number.isFinite(value) && value >= low && value <= high ? Math.round(value) : DEFAULT_SETTINGS[name];
   };
   const known = (value, table, name) => (typeof value === 'string' && Object.hasOwn(table, value) ? value : DEFAULT_SETTINGS[name]);
+  const follows = source.theme === AUTO || source.theme === 'auto';
+  const named = follows ? null : themeNamed(source.theme);
   return {
-    theme: source.theme === AUTO ? AUTO : themeNamed(source.theme)?.id ?? DEFAULT_SETTINGS.theme, // an unknown name is Auto, never a blank page
+    theme: named?.id ?? DEFAULT_SETTINGS.theme, // an unknown name is the usual one, never a blank page
+    themeMode: !follows && MODES.includes(source.themeMode) ? source.themeMode : named?.tone ?? 'auto', // a theme saved by itself keeps its tone
     surface: known(source.surface, SURFACES, 'surface'),
     colorSafe: source.colorSafe === true,
     crystalBlue: source.crystalBlue === true,
@@ -110,7 +132,7 @@ function cleanSettings(input) {
   };
 }
 
-const themesApi = { AUTO, AUTO_THEMES, BACKUP_EVERY, DEFAULT_SETTINGS, FONT_LIST, LIMITS, LOOK_LIST, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, themeNamed };
+const themesApi = { AUTO, BACKUP_EVERY, DEFAULT_SETTINGS, FONT_LIST, LIMITS, LOOK_LIST, MODES, SURFACES, THEME_LIST, THEME_NAMES, UI_FONTS, cleanSettings, migrateSettings, replacedNotice, shownTheme, themeNamed };
 // The main process loads this as a module, and the window loads it as a plain script.
 if (typeof module !== 'undefined' && module.exports) module.exports = themesApi;
 else window.ADThemes = themesApi;

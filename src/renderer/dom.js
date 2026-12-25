@@ -30,12 +30,12 @@
     return result.value;
   };
 
-  AD.toast = (message) => {
+  AD.toast = (message, ms = 4000) => {
     const el = document.getElementById('toast');
     el.textContent = message;
     el.hidden = false;
     clearTimeout(AD.toast.timer);
-    AD.toast.timer = setTimeout(() => { el.hidden = true; }, 4000);
+    AD.toast.timer = setTimeout(() => { el.hidden = true; }, ms);
   };
 
   // A dialog that closes itself and is removed once it's done. Each has its own title id, because one can open over another (a price

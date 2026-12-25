@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { mergeBrand } = require('../shared/brand');
-const { DEFAULT_SETTINGS, cleanSettings, migrateSettings } = require('../shared/themes');
+const { DEFAULT_SETTINGS, cleanSettings, migrateSettings, replacedNotice, themeNamed } = require('../shared/themes');
 const { writeFileSafely } = require('./storage/keys');
 
 class Settings {
@@ -14,9 +14,10 @@ class Settings {
     const saved = this.read();
     const current = migrateSettings(saved);
     this.values = cleanSettings(current);
+    this.notice = replacedNotice(saved.theme); // said once: the file is rewritten now with the new name
     // A file an older version wrote is rewritten at once, so its theme names are changed one time only. If it can't be written now, it is
     // changed the same way next time, and the next save writes it.
-    if (current !== saved) {
+    if (current !== saved || this.notice) {
       try { this.write(); } catch { /* the look is still right for now */ }
     }
   }
@@ -47,11 +48,24 @@ class Settings {
       const cleaned = cleanSettings({ [key]: raw })[key];
       if (cleaned !== DEFAULT_SETTINGS[key] || String(raw) === String(DEFAULT_SETTINGS[key])) next[key] = cleaned;
     }
+    // A theme chosen by itself means exactly that one, light or dark as it is. A mode sent with it is what decides otherwise.
+    if (changes && Object.hasOwn(changes, 'theme') && !Object.hasOwn(changes, 'themeMode')) {
+      const chosen = themeNamed(changes.theme);
+      if (changes.theme === 'system') next.themeMode = 'auto';
+      else if (chosen) next.themeMode = chosen.tone;
+    }
     this.values = cleanSettings(next);
     this.write();
     return this.values;
   }
 }
+
+// The sentence about a replaced theme, handed over once.
+Settings.prototype.takeNotice = function takeNotice() {
+  const { notice } = this;
+  this.notice = '';
+  return notice;
+};
 
 // What the window may change by itself. The backup folder is chosen in the app's own folder dialog, never by a request from the page.
 Settings.prototype.saveFromWindow = function saveFromWindow(changes) {

@@ -4,7 +4,7 @@
 // Customize Theme go in a stylesheet made here: the page's policy allows that, and writing a style into the page's HTML it does not, which
 // nothing here does.
 (() => {
-  const { AUTO, AUTO_THEMES, UI_FONTS } = window.ADThemes;
+  const { UI_FONTS, shownTheme } = window.ADThemes;
   const { hasBrand, pageAccent, pageCss, solidSurface } = window.ADBrand;
   const dark = window.matchMedia('(prefers-color-scheme: dark)');
   let current = null;
@@ -20,6 +20,7 @@
   AD.loadThemes = async () => {
     const [themes, shared, pickerModule, userModule] = await Promise.all([window.desk.themes(), import('./shared/theme/brand.js'), import('./shared/theme/picker.js'), import('./shared/theme/fonts-user.js')]);
     list = themes;
+    AD.themeNotice = themes.notice; // a saved theme this version no longer has, said once
     suite = shared;
     picker = pickerModule;
     // The fonts a person added are kept by the main process (as plain files in this app's own data folder, never uploaded) and loaded before anything is drawn.
@@ -31,27 +32,25 @@
   };
 
   AD.theme = (id) => list.themes.find((theme) => theme.id === id) ?? null;
-  AD.themeName = (settings) => {
-    if (settings.theme !== AUTO) return settings.theme;
-    return dark.matches ? AUTO_THEMES.dark : AUTO_THEMES.light; // by what the computer asks for
-  };
+  AD.themeName = (settings) => shownTheme(settings, dark.matches, list); // the family's light or dark one
+  // A colour's own name, without "(light)" or "(dark)".
+  AD.colourName = (theme) => list.families?.find((family) => family.id === theme.family)?.label ?? theme.label;
   AD.suiteColors = () => suite;
 
   // The suite's one picker (v0.7.0): the colours, the look and the typeface, each chosen on its own, drawn from the lists the main process sent. This
   // app's own fonts stay the first typefaces and keep the names they have always been saved under; the suite's come after them (its Inter is left
-  // out, since Inter is already one of this app's own). Auto stays the first colour. `id` is the picker's own (the pop-up and Preferences each have one); `sections` says which of the three to draw. Whatever is
+  // out, since Inter is already one of this app's own). Light, dark or auto is its own choice. `id` is the picker's own (the pop-up and Preferences each have one); `sections` says which of the three to draw. Whatever is
   // picked goes through setLook, which saves it and tells everything that shows it. Returns { node, destroy }.
   AD.lookPicker = (id, sections = ['colours', 'looks', 'fonts']) => {
     const host = AD.h('div', { id, class: 'look-picker' });
     // The toolbar is first drawn before the lists have arrived, and drawn again once they have: until then there is nothing to choose from.
     if (!picker || !current || !list.fonts) return { node: host, update: () => {}, destroy: () => {} };
     const ownFonts = { ...list.fonts, defaults: Object.entries(UI_FONTS).map(([id, item]) => ({ id, label: item.label, stack: item.stack })), families: list.fonts.families.filter((family) => family.id !== 'inter') };
-    const choiceOf = (settings) => ({ theme: settings.theme, look: settings.surface, crystal: settings.crystalBlue, font: settings.uiFont });
+    const choiceOf = (settings) => ({ theme: AD.themeName(settings), mode: settings.themeMode, look: settings.surface, crystal: settings.crystalBlue, font: settings.uiFont });
     const mounted = picker.mountPicker(host, {
       themes: list, looks: list.looks, fonts: ownFonts, userFonts, sections, choice: choiceOf(current),
-      auto: { id: AUTO, label: 'Auto (follow the system)' },
       text: { fontsHint: 'The typeface for the whole app. The first ones are this app\u2019s own; the others come from the suite.' },
-      onChange: (next) => AD.setLook({ theme: next.theme, surface: next.look, crystalBlue: next.crystal, uiFont: next.font }),
+      onChange: (next) => AD.setLook({ theme: next.theme, themeMode: next.mode, surface: next.look, crystalBlue: next.crystal, uiFont: next.font }),
     });
     const follow = (event) => mounted.update(choiceOf(event.detail));
     document.addEventListener('ad:look', follow);
@@ -78,11 +77,15 @@
     return settings.surface === 'glass' && solidSurface(theme, settings.brand) ? 'solid' : settings.surface;
   };
 
-  // Why the look on the page is not the one chosen, or nothing when it is.
+  // These looks paint the bars their own way (steel, lit tubes, a metal case), over any panel colour.
+  const OWN_BARS = { metallic: 'Metallic', neon: 'Neon', retro: 'Retro', holographic: 'Holographic', carbon: 'Carbon fiber' };
+
+  // Why what you chose is not all on the page, or nothing when it is.
   AD.lookNote = (settings) => {
     const theme = AD.theme(AD.themeName(settings));
-    if (theme?.flat) return `${theme.label} stays solid, because a finish would only make it harder to read.`;
+    if (theme?.flat) return `${AD.colourName(theme)} stays solid, because a finish would only make it harder to read.`;
     if (theme && settings.surface === 'glass' && solidSurface(theme, settings.brand)) return 'Glass stays solid while you use your own panel or background colour, because frosted colour could make the words hard to read.';
+    if (settings.brand?.panel && OWN_BARS[settings.surface]) return `${OWN_BARS[settings.surface]} draws the bars its own way, so your panel colour does not show on them. Solid, Matte and Crystal show it.`;
     return '';
   };
 
@@ -109,7 +112,7 @@
     // is not a data-font value, so it is handed over as "the theme's own" and the app's stack is set below.
     const font = settings.uiFont;
     const own = UI_FONTS[font];
-    picker.applyChoice(root, { theme: theme.id, look: surfaceFor(theme, settings), crystal: settings.crystalBlue, font: own || font === 'theme' ? 'theme' : font }, { themes: list, looks: list.looks }, userFonts);
+    picker.applyChoice(root, { theme: theme.id, mode: settings.themeMode, look: surfaceFor(theme, settings), crystal: settings.crystalBlue, font: own || font === 'theme' ? 'theme' : font }, { themes: list, looks: list.looks }, userFonts);
     root.dataset.flat = String(theme.flat);
     root.dataset.colors = settings.colorSafe ? 'safe' : 'normal';
     let stack = 'var(--font-sans)';
@@ -123,6 +126,8 @@
 
   // Auto follows the computer when it switches between light and dark.
   dark.addEventListener('change', () => {
-    if (current?.theme === AUTO) AD.applyLook(current);
+    if (current?.themeMode !== 'auto') return;
+    AD.applyLook(current);
+    document.dispatchEvent(new CustomEvent('ad:look', { detail: current })); // the pickers show the one now in use
   });
 })();
