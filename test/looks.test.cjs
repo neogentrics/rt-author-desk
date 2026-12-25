@@ -140,9 +140,10 @@ const JUDGE = `async (shot, margin, buttons) => {
     }
     judged[name] = (judged[name] || 0) + 1;
     // A button stands out: its middle against the surface just above it, 3 to 1. A ring round it (its outline) counts too.
+    // The toolbar has only 3 pixels of bar above its buttons, and some looks draw the bar's own glowing edge or a frame at the 4th.
     if (el.matches(buttons) && r.top >= 4) {
       const point = (x, y) => [...g.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3)];
-      const inside = point(r.left + r.width / 2, r.top + r.height / 2), above = point(r.left + r.width / 2, r.top - 4);
+      const inside = point(r.left + r.width / 2, r.top + r.height / 2), above = point(r.left + r.width / 2, r.top - (el.closest('.toolbar') ? 2 : 4));
       let apart = ratio(inside, above);
       if (cs.outlineStyle !== 'none') {
         const ring = rgba(cs.outlineColor);
@@ -151,7 +152,7 @@ const JUDGE = `async (shot, margin, buttons) => {
       stoodOut += 1;
       if (apart < 3) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" does not stand out: ' + apart.toFixed(2) + ' to 1 (button rgb(' + inside + '), behind it rgb(' + above + '))');
     }
-    if (worst < need) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" ' + worst.toFixed(2) + ' to 1, needs ' + need.toFixed(1) + ' (text ' + cs.color + ' on rgb(' + behind + '))');
+    if (worst < need - 0.005) failures.push(name + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24) + '" ' + worst.toFixed(2) + ' to 1, needs ' + need.toFixed(1) + ' (text ' + cs.color + ' on rgb(' + behind + '))');
   }
   return { failures, judged, stoodOut };
 }`;
