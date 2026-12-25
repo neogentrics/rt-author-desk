@@ -204,6 +204,7 @@ const OPEN = {
     // The pointer rests on an empty square's "+", so every theme is measured with its hover look showing.
     const at = await app.run("(() => { const r = document.querySelector('main td.gap button span[aria-hidden]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");
     await app.hover(at[0], at[1]);
+    assert.equal(await app.run('document.documentElement.scrollWidth - document.documentElement.clientWidth'), 0, 'the book page is no wider than its window');
   },
   popup: async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); },
   'popup lower': async (app) => { await app.click('#theme-button'); await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up'); await app.run("document.querySelector('#theme-pop').scrollTop = 100000"); },

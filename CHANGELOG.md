@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - In a book's store grid, the ring round the square under the pointer no longer runs through its "+".
+- A book's page no longer scrolls sideways past its own window.
 
 ## [1.14.0] - 2026-12-24
 

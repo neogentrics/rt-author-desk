@@ -98,7 +98,7 @@ button.link:hover { box-shadow: none; text-decoration-thickness: 2px; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
 th, td { border: 1px solid var(--rule-strong); padding: 8px 10px; text-align: left; vertical-align: top; }
 th { background: var(--field); font-size: 0.933rem; }
-.tablewrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule-strong); }
+.tablewrap { position: relative; /* holds the hidden words of its squares, which would else widen the page */ overflow-x: auto; border-radius: 10px; border: 1px solid var(--rule-strong); }
 .tablewrap table { border: 0; }
 td.cell { min-width: 112px; }
 .nowrap { white-space: nowrap; }
