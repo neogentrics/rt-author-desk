@@ -124,7 +124,7 @@ if (selfTestArg) {
       available: `Version ${result.version} is available.`,
       off: 'Updates are off in this copy of the app, which is how it behaves when it is run from its source.',
       unsupported: result.message, // a Windows newer versions don't support keeps the copy it has
-      error: `Couldn't check for updates: ${result.message}`,
+      error: result.reason === 'busy' ? result.message : `Couldn't check for updates: ${result.message}`, // busy: the message is already a whole sentence
     };
     // A build that can't replace itself is given the way to the download page here too, since the card may have been put off with Later.
     const offerPage = result.state === 'available';

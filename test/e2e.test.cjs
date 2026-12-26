@@ -1157,7 +1157,7 @@ e2e('Preferences keeps one size whichever section is showing, so the tabs stay p
   await app.run("document.querySelector('#preferences').close()");
 });
 
-e2e('Preferences, About and Help are one size, taken from the app window, small or large', async (app) => {
+e2e('Preferences, About, Help and Theme are one size, taken from the app window, small or large', async (app) => {
   const windows = [['void AD.openPreferences()', 'dialog#preferences'], ['void AD.openAbout()', 'dialog#about'], ['void AD.openHelp()', 'dialog.help-dialog']];
   for (const [width, height] of [[1600, 950], [900, 520]]) {
     await app.viewport(width, height);
@@ -1170,6 +1170,13 @@ e2e('Preferences, About and Help are one size, taken from the app window, small 
       await app.run(`document.querySelector('${selector}').close()`);
       await app.until(`!document.querySelector('${selector}[open]')`, `${selector} to close`);
     }
+    await app.click('#theme-button');
+    await app.until("document.querySelector('#theme-pop:popover-open')", 'the theme pop-up');
+    sizes.push(await app.run(`(() => { const d = document.querySelector('#theme-pop'), r = d.getBoundingClientRect();
+      return { width: Math.round(r.width), height: Math.round(r.height), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, sideways: d.scrollWidth > d.clientWidth + 1 }; })()`));
+    await app.click('#tb-close');
+    await app.until("!document.querySelector('#theme-pop:popover-open')", 'Close to shut the theme pop-up');
+    assert.deepEqual(sizes[3], sizes[0], `Theme at ${width} by ${height}: ${JSON.stringify(sizes)}`);
     assert.deepEqual(sizes[1], sizes[0], `About at ${width} by ${height}: ${JSON.stringify(sizes)}`);
     assert.deepEqual(sizes[2], sizes[0], `Help at ${width} by ${height}: ${JSON.stringify(sizes)}`);
     assert.equal(sizes[0].inside && !sizes[0].sideways, true, JSON.stringify(sizes[0]));

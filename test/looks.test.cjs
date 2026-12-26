@@ -29,7 +29,7 @@ const SCREENS = {
   accounts: { 'headings': 'main h1, main h2', 'words in the cards': 'main .card p', 'names': 'main .list strong', 'quiet words': 'main .lead, main .note', 'buttons': 'main button' },
   book: { 'table headings': 'main th', 'squares of the store grid': 'main td .price, main td.cell.gap, main td .chip', 'headings': 'main h1, main h2', 'buttons': 'main button' },
   // The pop-up scrolls once when the window is short, so it is measured at the top (the themes) and scrolled down (the looks and the links).
-  popup: { 'pop-up labels': '.popover .rt-group', 'the themes': '.popover [aria-label=Colours] [role=radio]' },
+  popup: { 'the heading and Close': '.popover .pop-head h2, .popover .pop-head button', 'pop-up labels': '.popover .rt-group', 'the themes': '.popover [aria-label=Colours] [role=radio]' },
   'popup lower': { 'pop-up labels': '.popover label, .popover .rt-blurb', 'the looks and typefaces': '.popover [aria-label=Look] [role=radio], .popover [aria-label=Typeface] [role=radio]', 'pop-up links': '.popover button.link' },
   // Preferences is a window with a section at a time, so each section is measured as it shows, with the list of sections and the window's own heading beside it.
   // Appearance is longer than the window now (the themes are one list), so it is measured at the top and scrolled down.
