@@ -16,7 +16,7 @@ test('core: the shared code here is exactly what core.lock says, taken in at a t
   const { verifyCore } = await script();
   assert.deepEqual(verifyCore(root), []);
   assert.equal(lock.source, 'neogentrics/recon-core');
-  assert.equal(lock.tag, 'v0.10.0');
+  assert.equal(lock.tag, 'v0.11.2');
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
   assert.deepEqual(Object.keys(lock.pieces), ['link-all', 'updater', 'system-check', 'close-guard', 'whats-new-notes'], 'only the pieces this app takes');
   assert.deepEqual(Object.keys(lock.pieces['link-all'].files), ['link-all.js']);
@@ -99,7 +99,7 @@ test('core page: the update notice here is exactly what core-page.lock says, tak
   const { verifyPage } = await script();
   assert.deepEqual(verifyPage(root), []);
   assert.equal(pageLock.source, 'neogentrics/recon-core');
-  assert.equal(pageLock.tag, 'v0.10.0');
+  assert.equal(pageLock.tag, 'v0.11.2');
   assert.match(pageLock.commit, /^[0-9a-f]{40}$/);
   assert.equal(pageLock.into, 'src/renderer/core');
   assert.deepEqual(Object.keys(pageLock.pieces), ['update-notice', 'whats-new'], 'only the pieces this app takes');

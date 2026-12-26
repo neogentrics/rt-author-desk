@@ -24,6 +24,7 @@
     const safe = h('input', { id: 'tb-safe', type: 'checkbox', onchange: (e) => AD.setLook({ colorSafe: e.target.checked }) });
     const note = h('p', { class: 'help', id: 'tb-look-note' });
     const popup = h('div', { id: 'theme-pop', class: 'popover', popover: 'auto', 'aria-label': 'Theme, look and typeface' },
+      h('div', { class: 'pop-head' }, h('h2', {}, 'Theme'), h('button', { type: 'button', id: 'tb-close', popovertarget: 'theme-pop', popovertargetaction: 'hide' }, 'Close')),
       pickerNow.node, note,
       h('div', { class: 'field check' }, safe, h('label', { for: 'tb-safe' }, 'Colour-safe colours')),
       h('p', { class: 'row start' }, h('button', { type: 'button', class: 'link', id: 'tb-customize', onclick: () => { popup.hidePopover(); AD.openCustomize(); } }, 'Customize Theme…')),

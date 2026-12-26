@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-26
+
+### In short
+
+- **One colour per theme.** The sidebar highlight and New Book now match the theme you picked.
+- **Theme window.** It is now the same size as Preferences, Help and About.
+- **Update check.** When GitHub is busy, the app says so in plain words.
+
+### Changed
+
+- The suite’s newer themes (recon-theme 0.14.0): each theme has one colour on its bars, Storm (dark) is a plain grey, and Metallic buttons have a clearer edge.
+- What’s new wears the theme’s look (recon-core 0.11.2).
+
+### Fixed
+
+- The main window could use a second accent colour, different from the theme chosen.
+- The Theme window was a narrow column that did not grow with the app. It is now the size of the other windows and has a Close button.
+- When GitHub had too many requests to answer, the update check showed its error number. It now asks GitHub’s release pages instead, and if that fails too says to try again later.
+
 ## [1.15.0] - 2026-12-25
 
 ### In short
