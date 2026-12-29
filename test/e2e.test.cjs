@@ -1759,6 +1759,34 @@ e2e('copies are added and sold in their forms, the stock and the profit both cha
   assert.equal((await app.call('trash'))[0].kind, 'copies');
 });
 
+const salesFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ad-sales-')), 'table-sales.csv');
+fs.writeFileSync(salesFile, ['Date,Product,Quantity,Total,Payment Method,Order ID',
+  '03/04/2026,Made-up Pocket Book (Paperback),2,24.00,Visa,T1', '03/05/2026,Fair special,1,9.00,Cash,T2'].join('\n'));
+e2e('a file of sales is brought in: the date order is asked, an unknown product is given its edition, and it can be undone', async (app) => {
+  const book = (await app.call('saveBook', { title: 'Made-up Pocket Book' })).id;
+  await app.call('saveEdition', { book_id: book, format: 'paperback' });
+  await app.goTo('#/selling');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen');
+  await app.clickText('Bring in sales from a file…', 'main');
+  await app.until("document.querySelector('dialog.import-dialog #col-date')", 'the column matching step');
+  await app.clickText('Check what it found', 'dialog');
+  await app.until("document.querySelector('dialog #opt-date')", 'the question about the date');
+  assert.equal(await app.run("document.querySelector('dialog button.primary').disabled"), true, 'nothing is brought in until it is answered');
+  await app.fill('dialog #opt-date', 'month-first');
+  await app.until("!document.querySelector('dialog button.primary').disabled", 'the answer');
+  await app.run("(() => { const s = document.querySelector('dialog tr.attention select'); s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await app.until("[...document.querySelectorAll('dialog button')].some((b) => b.textContent === 'Bring in 2 sales')", 'both sales');
+  await app.clickText('Bring in 2 sales', 'dialog');
+  await app.until("!document.querySelector('dialog') && document.querySelector('main section[aria-labelledby=sales-imports-h]')", 'the list of imports');
+  const view = await app.call('selling');
+  assert.deepEqual(view.sales.map((x) => [x.sold_on, x.units, x.amount_typed, x.paid_by]), [['2026-03-05', 1, '9.00', 'cash'], ['2026-03-04', 2, '24.00', 'card']]);
+  await app.clickText('Undo', 'main section[aria-labelledby=sales-imports-h]');
+  await app.until("document.querySelector('dialog')", 'the question');
+  await app.clickText('Undo the import', 'dialog');
+  await app.until("document.querySelector('main .card.empty')", 'the empty screen again');
+  assert.equal((await app.call('selling')).sales.length, 0);
+}, { env: { RTAD_TEST_FILES: JSON.stringify({ sales: salesFile }) } });
+
 const summaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-year-'));
 e2e('a year is saved as a spreadsheet file, and a second time beside the first', async (app) => {
   await app.call('saveCost', { amount: '5', currency: 'USD', spent_on: '2026-03-04' });

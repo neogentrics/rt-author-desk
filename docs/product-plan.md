@@ -105,7 +105,7 @@ the business work, and the suite page should say so.
 | The lock, recovery key, trusted computer, authenticator | RT Story Tracker's [design](https://github.com/neogentrics/rt-story-tracker/blob/master/docs/design/passwords-and-recovery.md) | The vault, the app lock, personal money |
 | Backups, Trash, installers, self-update, CI | RT Story Tracker | The same way here |
 | Themes and fonts | `src/shared/themes.js` | The look |
-| AI services, including local models | Reader's `ai-providers.js` | AI assist |
+| AI services (local models on hold by the owner, 26 December 2026) | Reader's `ai-providers.js` | AI assist |
 | Claude connector | Reader, and RT Story Tracker's v3.14 plan | The connector |
 | Automations | Reader's n8n and webhook work | Telling your workflows about events |
 | Publishing | Reader, over App Link | Nothing is rebuilt here |

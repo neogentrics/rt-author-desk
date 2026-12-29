@@ -96,8 +96,8 @@ Your automation holds your bank connection, and that part sits outside this app.
 
 ## AI
 
-Off until you turn it on. Before anything goes to an outside service, you see what would be sent. A local model keeps everything on your
-computer. Keys are kept in the system's encrypted storage, as in RT Markdown Reader.
+Off until you turn it on. Before anything goes to an outside service, you see what would be sent. Local models are on hold by the owner,
+26 December 2026. Keys are kept in the system's encrypted storage, as in RT Markdown Reader.
 
 ## Network
 

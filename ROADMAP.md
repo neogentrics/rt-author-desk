@@ -33,18 +33,19 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | v1.5 | Calculator, readers, distribution and Claude | **Released as 1.5.0 on 23 December 2026.** The calculator from a book, two more report readers, where services send your books, upload folders and Connect Claude |
 | [v1.6](#v16--accounts-and-the-vault) | Accounts and the vault | **Part released as 1.6.0 on 23 December 2026.** Accounts and what they cost. The vault and the app lock are still to do |
 | [v1.7](#v17--the-business-checklist) | The business checklist | **Released on 23 December 2026** as 1.7.0 |
-| [v1.8](#v18--what-a-book-really-made) | What a book really made | **Released on 23 December 2026** as 1.8.0 and 1.9.0. Reading direct sales from a file is still to do |
+| [v1.8](#v18--what-a-book-really-made) | What a book really made | **Released on 23 December 2026** as 1.8.0 and 1.9.0. Reading direct sales from a file followed in 1.16.0 |
 | [v1.10](#v110--launch-a-book) | Launch a book | **Released as 1.10.0 and 1.11.0 in December 2026**, all but the writing patterns check, which waits for the owner |
 | [v1.12](#v112--find-and-arrange) | Find and arrange | **Released as 1.12.0 on 24 December 2026**, brought forward because it needs no other app |
 | [v1.13](#v113--never-lose-your-place) | Never lose your place | **Released as 1.13.0 on 24 December 2026**, brought forward because it needs no other app |
 | [v1.14](#v114--light-and-dark-for-every-colour) | Light and dark for every colour | **Released as 1.14.0 on 24 December 2026** |
 | [v1.15](#v115--support-and-one-window-size) | Support and one window size | **Released as 1.15.0 on 24 December 2026** |
-| [v1.16](#v116--the-recon-towers-suite) | The Recon Towers suite | Planned |
-| [v1.17](#v117--personal-money) | Personal money | Planned |
-| [v1.18](#v118--claude-and-ai) | Claude and AI | Planned |
-| [v1.19](#v119--leaving-notion) | Leaving Notion | Planned |
-| [v1.20](#v120--two-computers) | Two computers | Planned |
-| [v1.21](#v121--your-own-words-and-your-own-language) | Your own words and your own language | Planned |
+| [v1.16](#v116--sales-from-a-file) | Sales from a file | Built as 1.16.0 on 28 December 2026. Not released: GitHub builds are paused |
+| [v1.17](#v117--the-recon-towers-suite) | The Recon Towers suite | Planned |
+| [v1.18](#v118--personal-money) | Personal money | Planned |
+| [v1.19](#v119--claude-and-ai) | Claude and AI | Planned |
+| [v1.20](#v120--leaving-notion) | Leaving Notion | Planned |
+| [v1.21](#v121--two-computers) | Two computers | Planned |
+| [v1.22](#v122--your-own-words-and-your-own-language) | Your own words and your own language | Planned |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 
@@ -87,7 +88,7 @@ reference, and it is built: the themes, Follow System, Glass, colour-safe colour
 Help in the suite's order; Go to and the Ctrl+K command palette; an icon toolbar with a visible theme button; the Help Center and tour; the
 full About window; updates with "Restart to update"; and accessibility that is checked by tests, not by eye. Not built: the Apps status
 icon at the right end of the toolbar, which the suite asks this app to build early. Whether it comes before 1.0.0 or with the suite
-release (v1.16) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
+release (v1.17) is the owner's call. Changeable shortcuts and an adjustable toolbar wait for RT Markdown Reader's 3.13
 to ship. The shared theme package is taken in, with the Metallic look, and is **released in 1.2.2**. The owner decided on one shared theme package, with this app's extra themes added to it. The shortcuts and the toolbar are listed under Ongoing.
 
 | Feature | Size | Details |
@@ -296,7 +297,12 @@ Light, Dark or Auto chosen on its own. Released as 1.14.0 on 24 December 2026, s
 A **Support us on Patreon** button in About, and Preferences, Help and About at the suite's one size (recon-theme 0.13.0). Released as
 1.15.0 on 24 December 2026, so the releases planned after it moved up by one.
 
-## v1.16 — The Recon Towers suite
+## v1.16 — Sales from a file
+
+The part of Direct sales that was left: bring in a CSV file of what you sold, from a card reader or your own website. Built as
+1.16.0 on 28 December 2026, so the releases planned after it moved up by one. It is not released: GitHub builds are paused.
+
+## v1.17 — The Recon Towers suite
 
 🙋 The apps know each other, and each fact has one home. Built to
 [the suite's rules](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-suite.md). What's needed is in
@@ -319,7 +325,7 @@ A **Support us on Patreon** button in About, and Preferences, Help and About at 
 **Test:** install each app on a clean computer, in either order, and each finds the other. A locked RT Story Tracker project
 answers nothing. Change an ISBN here and see it in RT Story Tracker's catalog. Put a newer version of one app in a test copy of the versions file: the panel says **Update available** with both numbers, and a link between the two still works. Go offline: the panel says **Couldn't check for updates**, and nothing else changes.
 
-## v1.17 — Personal money
+## v1.18 — Personal money
 
 🙋 Your own budget, bills and debts, kept apart from the business. Off until you turn it on, and it stays hidden from anyone
 who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-money).
@@ -339,7 +345,7 @@ who doesn't want it. [The design](docs/design/vault-and-privacy.md#personal-mone
 Leave a sealed file in the folder and it's taken in with the app closed and reopened. Business totals are the same with the
 section on and off.
 
-## v1.18 — Claude and AI
+## v1.19 — Claude and AI
 
 🙋 Must come before leaving Notion, because Claude reads and updates this work there today. AI is an add-on: it's off until you
 turn it on, and the app is complete without it.
@@ -350,12 +356,12 @@ turn it on, and the app is complete without it.
 | 🙋🛡️ Your choice of access | M | **Off** (the default), **Read only**, **Suggest** (you accept or reject each change), or **Read and write**. Personal money has its own switch, off unless you turn it on. |
 | A record of changes | S | Every change an AI makes is labelled and can be undone. |
 | AI assist | M | Draft a description, suggest keywords, or explain a month's numbers. You see what would be sent, and you accept the result. |
-| 🙋 Your choice of AI | M | Claude, ChatGPT, Gemini, Mistral, OpenRouter, or a local model through Ollama or LM Studio. Your own account and key, using RT Markdown Reader's way of doing it. |
+| 🙋 Your choice of AI | M | Claude, ChatGPT, Gemini, Mistral or OpenRouter. Your own account and key, using RT Markdown Reader's way of doing it. A local model through Ollama or LM Studio is **on hold by the owner, 26 December 2026**. |
 
 **Test:** a Claude session reads a book's listings, suggests a change, and it appears to accept, then at each other level.
-It can't reach the vault at any level. Draft a description with a local model and the computer offline.
+It can't reach the vault at any level. (The offline test with a local model is on hold by the owner, 26 December 2026.)
 
-## v1.19 — Leaving Notion
+## v1.20 — Leaving Notion
 
 🙋 The goal. Everything is ready, so now it moves.
 
@@ -368,7 +374,7 @@ It can't reach the vault at any level. Draft a description with a local model an
 
 **Test:** a month of business work with Notion closed, and nothing missing.
 
-## v1.20 — Two computers
+## v1.21 — Two computers
 
 🙋 The same desk on a desktop and a laptop, with no account.
 
@@ -380,7 +386,7 @@ It can't reach the vault at any level. Draft a description with a local model an
 
 **Test:** change different things on two computers offline, reconnect and check both. Then change the same price on both.
 
-## v1.21 — Your own words and your own language
+## v1.22 — Your own words and your own language
 
 | Feature | Size | Details |
 |---|:-:|---|

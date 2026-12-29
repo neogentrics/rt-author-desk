@@ -10,6 +10,7 @@ const { buildMenu, commandList, runCommand } = require('./menu');
 const { Settings } = require('./settings');
 const { FONT_LIST, LOOK_LIST, THEME_LIST } = require('../shared/themes');
 const { BookImportError } = require('./books-import');
+const { SalesImportError } = require('./sales-import');
 const { BackupError, BackupSchedule, restoreBackup, verifyBackup } = require('./backups');
 const { saveWindowState, windowPlace } = require('./window-state');
 const { ExportError, exportAll } = require('./export');
@@ -273,6 +274,27 @@ if (selfTestArg) {
       } catch (error) {
         if (error instanceof BookImportError) return { ok: false, message: error.message };
         console.error('[pick-books-file]', error);
+        return { ok: false, message: "That file couldn't be read, and nothing was brought in." };
+      }
+    });
+
+    // And a file of direct sales.
+    ipcMain.handle('desk:pick-sales-file', async (event) => {
+      if (!fromApp(event)) return NOT_FROM_APP;
+      if (!active()) return { ok: false, message: 'Your library is not open.' };
+      const choice = await chooseFile('sales', {
+        title: 'Choose a file of sales',
+        properties: ['openFile'],
+        filters: [{ name: 'Spreadsheets saved as CSV', extensions: ['csv', 'txt', 'tsv'] }],
+      });
+      if (choice.canceled || !choice.filePaths[0]) return { ok: true, value: null };
+      try {
+        const file = choice.filePaths[0];
+        if (fs.statSync(file).size > 20 * 1024 * 1024) return { ok: false, message: 'That file is too big to be a list of sales.' };
+        return { ok: true, value: active().api.salesImporter.open(fs.readFileSync(file), path.basename(file)) };
+      } catch (error) {
+        if (error instanceof SalesImportError) return { ok: false, message: error.message };
+        console.error('[pick-sales-file]', error);
         return { ok: false, message: "That file couldn't be read, and nothing was brought in." };
       }
     });

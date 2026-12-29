@@ -85,13 +85,15 @@
     const buttons = () => h('span', { class: 'row start' },
       h('button', { class: 'primary', onclick: () => editSale(data, null) }, 'Add a sale'),
       h('button', { onclick: () => editEvent(data, null) }, 'Add an event'),
-      h('button', { onclick: () => editCopies(data, null) }, 'Add copies'));
+      h('button', { onclick: () => editCopies(data, null) }, 'Add copies'),
+      h('button', { onclick: () => AD.importSales() }, 'Bring in sales from a file…'));
     const out = [
       h('div', { class: 'row' }, h('h1', null, 'Direct sales'), buttons()),
       h('p', { class: 'lead' }, 'Sales at signings, tables and your own site, the events you go to, and the printed copies you hold. The money is counted in Profit.'),
     ];
     if (!data.events.length && !data.sales.length && !data.moves.length) {
       out.push(AD.emptyCard('Nothing sold in person yet', 'Add the copies you have bought, an event you are going to, or a sale you made yourself.', buttons()));
+      out.push(await AD.salesImportsCard());
       return out;
     }
     if (data.stock.length) {
@@ -115,6 +117,7 @@
       h('div', { class: 'row' }, h('span', null, h('strong', null, `${move.kind_label}: ${move.units}`), ` × ${move.edition}`),
         actions(`${move.kind_label.toLowerCase()} ${move.units}`, () => editCopies(data, move), () => remove('removeCopies', move.id, 'this entry'))),
       note(AD.longDate(move.moved_on), move.amount_shown, move.notes)))));
+    out.push(await AD.salesImportsCard());
     return out;
   };
 })();

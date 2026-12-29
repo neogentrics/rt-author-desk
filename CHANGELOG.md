@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-28
+
+### In short
+
+- **Sales from a file.** Bring in what a card reader or your own website says you sold, instead of typing each sale.
+- **Nothing twice.** A sale already in your list is left out, and an import can be undone.
+
+### Added
+
+- **Bring in sales from a file** on Direct sales and in the File menu: match the columns, say which book and edition each product is, check what will be added, and accept. ISBNs and titles with their format are matched by themselves. Refunds, returns and free copies are left out with the reason. A Help page explains it.
+
+### Changed
+
+- The suite’s theme 0.14.1 (recon-theme): hint text in empty boxes follows the theme.
+
 ## [1.15.1] - 2026-12-26
 
 ### In short

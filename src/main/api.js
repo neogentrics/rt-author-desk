@@ -23,6 +23,7 @@ const { ROUTES, placeName, routeFor } = require('../shared/distribution');
 const { KINDS, PERIODS, PRIORITIES, STATUSES } = require('../shared/accounts');
 const { ClashError, dismissClash, findClashes, restoreClash } = require('./clashes');
 const { BookImportError, BookImporter } = require('./books-import');
+const { SalesImportError, SalesImporter } = require('./sales-import');
 const { Calculator, CalculatorError } = require('./calculator');
 const { ImportError, Importer } = require('./importer');
 const { RoyaltyError, royalties } = require('./royalties');
@@ -34,7 +35,7 @@ const { saleFormat, suggestEditions } = require('../shared/sale-format');
 const { displayIsbn } = require('../shared/isbn');
 const { MoneyError, format, toDecimalString } = require('../shared/money');
 
-const FRIENDLY = [BookImportError, CalculatorError, CatalogError, ClashError, ImportError, MoneyError, RoyaltyError];
+const FRIENDLY = [BookImportError, SalesImportError, CalculatorError, CatalogError, ClashError, ImportError, MoneyError, RoyaltyError];
 
 function mostUsed(values) {
   const counts = new Map();
@@ -56,6 +57,7 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
   const finished = () => (made?.list() ?? []).map((r) => ({ ...r, match: suggestBook(library, made, r) }));
   const importer = new Importer(library, { locale, now });
   const booksImporter = new BookImporter(library);
+  const salesImporter = new SalesImporter(library);
   const calculator = new Calculator(library, { locale, now });
   const trash = new Trash(library, { now });
   const today = () => todayOf(now());
@@ -274,6 +276,11 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
         currency: mostUsed([...view.sales, ...view.moves, ...view.events].map((r) => r.currency).filter(Boolean)) ?? 'USD',
       };
     },
+    // A file of sales is chosen and read in the main process (salesImporter.open), as a file of books is.
+    planSalesImport: (args) => salesImporter.plan(args, salesContext()),
+    acceptSalesImport: (args) => library.during('file import', () => salesImporter.accept(args, salesContext())),
+    undoSalesImport: ({ id }) => salesImporter.undo({ id }),
+    salesImports: () => salesImporter.history(),
     saveEvent: (fields) => ({ id: selling.saveEvent(fields, options()).id }),
     saveSale: (fields) => ({ id: selling.saveSale(fields, options()).id }),
     saveCopies: (fields) => ({ id: selling.saveCopies(fields, options()).id }),
@@ -372,6 +379,11 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
     dropDraft: ({ key }) => library.dropDraft(key),
   };
 
+  // What reading a file of sales needs to know beyond the file: today, the usual currency and how to write money.
+  function salesContext() {
+    return { today: options().today, currency: mostUsed(library.list('direct_sales').map((s) => s.currency)) ?? 'USD', locale };
+  }
+
   const allowed = new Set(Object.keys(calls));
 
   // The one entry point. A problem the person can fix comes back in plain words; anything else is logged and answered
@@ -387,7 +399,7 @@ function createApi(library, { now = () => new Date(), locale, made = null } = {}
     }
   }
 
-  return { call, names: [...allowed], importer, booksImporter, promotion, trash };
+  return { call, names: [...allowed], importer, booksImporter, salesImporter, promotion, trash };
 }
 
 module.exports = { createApi };

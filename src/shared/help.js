@@ -66,6 +66,24 @@ const GUIDES = [
     ],
   },
   {
+    slug: 'bring-in-sales',
+    title: 'Bring in sales from a file',
+    summary: 'Use the export from a card reader or your own website instead of typing each sale.',
+    keywords: 'import csv sales square paypal shopify stripe export file columns signing website direct undo',
+    blocks: [
+      { type: 'p', text: 'If a card reader or your own website can give you a list of what you sold as a **CSV file**, you can bring it in. Sales through a store such as KDP are not this: bring those in as reports on the Money page.' },
+      { type: 'ol', items: [
+        'Choose **Bring in sales from a file…** on the [Direct sales](go:selling) page, or **Bring In Sales from a File…** in the File menu.',
+        '**Match your columns.** The date, the money taken, and either a product name or an ISBN are needed. Say whether the money in a row is for the whole row or for one copy, and which currency to use where the file says none.',
+        '**Say what each product is.** An ISBN in your register is matched by itself, and so is a title with its format, such as "My Book (Paperback)". For anything else, choose the book and edition, or leave it out.',
+        '**Bring them in.** It all happens in one step, or not at all.',
+      ] },
+      { type: 'h', text: 'Nothing is counted twice' },
+      { type: 'p', text: 'A sale already in your list is left out: the same order number and edition, or, where there is no order number, the same day, edition, number of copies and money. So you can bring in a newer export that repeats older sales.' },
+      { type: 'note', text: 'Refunds, returns and free copies are left out, with the reason shown. **Sales you brought in** on the Direct sales page has an **Undo**, which takes the import back and leaves any sale you have changed since.' },
+    ],
+  },
+  {
     slug: 'editions-and-isbns',
     title: 'Editions and ISBNs',
     summary: 'One format of a book, and the numbers that identify it.',
@@ -551,7 +569,7 @@ const GUIDES = [
       ] },
       { type: 'h', text: 'Where the money goes' },
       { type: 'p', text: 'Sales, copies bought and the cost of events are counted in [Costs and profit](go:profit). Do not type them there again, or they count twice.' },
-      { type: 'note', text: 'What one copy cost is the average of all you have paid for that edition. Sales from a file are not read yet: type them in.' },
+      { type: 'note', text: 'What one copy cost is the average of all you have paid for that edition. A list of sales from a card reader or your own website can be brought in: see **Bring in sales from a file** in Help.' },
     ],
   },
   {

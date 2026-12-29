@@ -55,6 +55,7 @@ function menuTemplate({ send, actions = {}, settings = {}, version = '', platfor
       submenu: [
         tell('new-book', 'New Book…', 'CmdOrCtrl+N'),
         tell('import-books', 'Bring In Books from a File…', 'CmdOrCtrl+Shift+I'),
+        tell('import-sales', 'Bring In Sales from a File…'),
         separator,
         tell('export-all', 'Export Everything…', 'CmdOrCtrl+E'),
         tell('backup-now', 'Back Up Now'),

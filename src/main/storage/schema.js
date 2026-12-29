@@ -670,6 +670,24 @@ const STEPS = [
       `);
     },
   },
+  {
+    version: 24,
+    up(db) {
+      // The log of what was brought in from a file learns a second kind: direct sales.
+      db.exec(`
+        CREATE TABLE catalog_imports_next (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('books-csv', 'sales-csv')), file_name TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'accepted' CHECK (status IN ('accepted', 'undone')),
+          counts TEXT NOT NULL DEFAULT '{}', created TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL, device_id TEXT NOT NULL
+        );
+        INSERT INTO catalog_imports_next (rowid, id, kind, file_name, status, counts, created, created_at, updated_at, device_id)
+          SELECT rowid, id, kind, file_name, status, counts, created, created_at, updated_at, device_id FROM catalog_imports;
+        DROP TABLE catalog_imports;
+        ALTER TABLE catalog_imports_next RENAME TO catalog_imports;
+      `);
+    },
+  },
 ];
 
 module.exports = { BUILT_IN_STORES, STEPS, TABLES };

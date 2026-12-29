@@ -96,6 +96,7 @@
     else if (name === 'made-arrived') { AD.toast('RT Press sent a finished book. It is waiting on your Desk.'); if (['', '#', '#/'].includes(location.hash)) AD.refresh(); }
     else if (name === 'new-book') AD.addBook();
     else if (name === 'import-books') AD.importBooks();
+    else if (name === 'import-sales') AD.importSales();
     else if (name === 'export-all') AD.exportAll();
     else if (name === 'backup-now') AD.backUpNow();
     else if (name === 'palette') AD.openPalette(where ?? '');

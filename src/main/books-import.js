@@ -140,18 +140,18 @@ const statusOf = (text, overrides = {}) => {
 
 // ---- Guessing the columns ---------------------------------------------------------------------------------------------
 
-function guessMapping(headers) {
+function guessMapping(headers, fields = FIELDS) {
   const norm = headers.map(normalize);
   const used = new Set();
-  const mapping = Object.fromEntries(FIELDS.map((field) => [field.key, null]));
+  const mapping = Object.fromEntries(fields.map((field) => [field.key, null]));
   const take = (field, fits) => {
     if (mapping[field.key] !== null) return;
     const at = norm.findIndex((h, i) => !used.has(i) && fits(h));
     if (at >= 0) { mapping[field.key] = at; used.add(at); }
   };
   // Every heading that is exactly a known name is claimed first, so "Number in the series" isn't taken for the series.
-  for (const field of FIELDS) take(field, (h) => field.names.includes(h));
-  for (const field of FIELDS) take(field, (h) => field.names.some((n) => n.length >= 5 && (h.startsWith(`${n} `) || h.endsWith(` ${n}`))));
+  for (const field of fields) take(field, (h) => field.names.includes(h));
+  for (const field of fields) take(field, (h) => field.names.some((n) => n.length >= 5 && (h.startsWith(`${n} `) || h.endsWith(` ${n}`))));
   return mapping;
 }
 
@@ -398,7 +398,7 @@ class BookImporter {
   // Takes the whole import back: what it made goes. A book you've added editions or listings to since is left alone, and said so.
   undo({ id } = {}) {
     const log = this.library.get('catalog_imports', id);
-    if (!log) throw new BookImportError("That import isn't in your library.");
+    if (!log || log.kind !== 'books-csv') throw new BookImportError("That import isn't in your library.");
     if (log.status === 'undone') throw new BookImportError('That import was already undone.');
     const created = JSON.parse(log.created);
     const catalog = new Catalog(this.library);
@@ -437,7 +437,7 @@ class BookImporter {
   }
 
   history() {
-    return this.library.list('catalog_imports').reverse().map((row) => ({
+    return this.library.list('catalog_imports').filter((row) => row.kind === 'books-csv').reverse().map((row) => ({
       id: row.id, fileName: row.file_name, status: row.status, counts: JSON.parse(row.counts), on: localDay(row.created_at),
     }));
   }
