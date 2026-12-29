@@ -16,7 +16,8 @@ const SURFACES = ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'ret
 // The buttons the suite's buttons.css styles in this app: the toolbar's (.tb-btn, with .tb-primary the main one) and a dialog's main button (.big-btn).
 // Each has to stand out from the surface it sits on, 3 to 1 (WCAG 1.4.11), in every theme and every look, Solid included.
 const BUTTONS = '.tb-btn:not(:disabled), .big-btn';
-// LOOKS_THEMES=cyber,slate measures just those.
+// LOOKS_THEMES=cyber,slate measures just those. On a busy computer the whole run can pass its 25 minutes: give it more with
+// LOOKS_MINUTES=60, or finish what was left with LOOKS_THEMES=... and LOOKS_OWN=1 (your own colours, which a named list leaves out).
 const ONLY = process.env.LOOKS_THEMES ? process.env.LOOKS_THEMES.split(',') : null;
 const marginFor = (theme) => (theme.since === '0.1.0' ? 0 : 0.2);
 
@@ -303,7 +304,7 @@ async function everyScreen(app, bookId, theme, surface, brand = { accent: '', pa
 }
 
 test('the words on the app\'s screens can be read in every theme in the list, in Solid, Metallic and Glass, and with colours of your own',
-  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: 25 * 60_000 }, async (t) => {
+  { skip: !enabled && 'run npm run test:looks (or set RTAD_LOOKS=1) to measure the real app', timeout: Number(process.env.LOOKS_MINUTES || 25) * 60_000 }, async (t) => {
     let bookId = null;
     const app = await launch({
       seed: async (userData) => {
@@ -327,7 +328,7 @@ test('the words on the app\'s screens can be read in every theme in the list, in
           assert.deepEqual(bad, [], `words that can't be read well:\n  ${bad.join('\n  ')}`);
         });
       }
-      if (!ONLY) {
+      if (!ONLY || process.env.LOOKS_OWN) {
         // Customize Theme: a pale panel with a dark page behind, and a dark panel with a bright accent, on a light theme and a dark one.
         const own = [{ accent: '#e8590c', panel: '#e6dcc8', background: '#14161c' }, { accent: '#ffd166', panel: '#12355b', background: '' }];
         for (const theme of LIST.themes.filter((item) => ['0.1.0'].includes(item.since) && !item.flat).filter((item, at, all) => at === 0 || at === all.findIndex((x) => x.tone === 'dark'))) {

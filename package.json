@@ -22,16 +22,16 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test \"test/*.test.cjs\"",
+    "test": "node scripts/run-tests.mjs \"test/*.test.cjs\"",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:linux": "node scripts/trim-appimage.cjs && electron-builder --linux AppImage deb rpm --x64 --publish never",
     "check:install": "node scripts/check-install.cjs",
     "icons": "electron scripts/make-icons.cjs",
-    "test:e2e": "node --test test/e2e.test.cjs",
-    "test:looks": "node --test test/looks.test.cjs",
+    "test:e2e": "node scripts/run-tests.mjs test/e2e.test.cjs",
+    "test:looks": "node scripts/run-tests.mjs test/looks.test.cjs",
     "screenshots": "node scripts/screenshots.cjs",
-    "test:packaged": "node --test test/packaged.test.cjs",
+    "test:packaged": "node scripts/run-tests.mjs test/packaged.test.cjs",
     "notices": "node scripts/make-notices.cjs"
   },
   "build": {
